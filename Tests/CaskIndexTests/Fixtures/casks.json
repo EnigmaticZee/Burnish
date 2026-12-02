@@ -2,6 +2,13 @@
  {
   "artifacts": [
    {
+    "uninstall": [
+     {
+      "quit": "com.google.Chrome"
+     }
+    ]
+   },
+   {
     "app": [
      "Google Chrome.app"
     ],
@@ -70,7 +77,7 @@
   "token": "google-chrome",
   "url": "https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg",
   "variations": {},
-  "version": "156.0.8078.80"
+  "version": "158.0.8127.108"
  },
  {
   "artifacts": [
@@ -144,7 +151,7 @@
   "token": "google-chrome@beta",
   "url": "https://dl.google.com/chrome/mac/universal/beta/googlechromebeta.dmg",
   "variations": {},
-  "version": "158.0.8127.2"
+  "version": "159.0.8154.33"
  },
  {
   "artifacts": [
@@ -218,7 +225,7 @@
   "token": "google-chrome@canary",
   "url": "https://dl.google.com/chrome/mac/universal/canary/googlechromecanary.dmg",
   "variations": {},
-  "version": "159.0.8136.0"
+  "version": "160.0.8195.4"
  },
  {
   "artifacts": [
@@ -292,7 +299,7 @@
   "token": "google-chrome@dev",
   "url": "https://dl.google.com/chrome/mac/universal/dev/googlechromedev.dmg",
   "variations": {},
-  "version": "159.0.8130.0"
+  "version": "160.0.8171.0"
  },
  {
   "artifacts": [
@@ -359,11 +366,11 @@
   "name": [
    "Mozilla Firefox"
   ],
-  "sha256": "0772404ae6e068d7cc03cecf4bb06a855f10287a77b624ffa41c6d092a64ea13",
+  "sha256": "18f398ada9ba9faa5458dc01c2a68fc7df35517283be2e7a421a0867c5f47f83",
   "token": "firefox",
-  "url": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/159.0/mac/en-US/Firefox%20159.0.dmg",
+  "url": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/161.0/mac/en-US/Firefox%20161.0.dmg",
   "variations": {},
-  "version": "159.0"
+  "version": "161.0"
  },
  {
   "artifacts": [
@@ -414,11 +421,11 @@
   "name": [
    "Mozilla Firefox Beta"
   ],
-  "sha256": "d85eecf8433dcb7f09974b3c134ec3ac701c68c1f07b8146a4a1d7fcd4eb187b",
+  "sha256": "5933d6b9548c1a0c5f00673ca3e088770e7120b0348b293f75c695f12e86ce53",
   "token": "firefox@beta",
-  "url": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/160.0b3/mac/en-US/Firefox%20160.0b3.dmg",
+  "url": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/162.0b4/mac/en-US/Firefox%20162.0b4.dmg",
   "variations": {},
-  "version": "160.0b3"
+  "version": "162.0b4"
  },
  {
   "artifacts": [
@@ -477,11 +484,11 @@
    "Mozilla Firefox ESR",
    "Mozilla Firefox Extended Support Release"
   ],
-  "sha256": "e61f4490ae4c73ba8a98fd3c5682f40c3c3c3089e307018d4341583f605f6828",
+  "sha256": "697d584970b54874ee42b27a112c995362430c4119eb1c469dd692ece92cd132",
   "token": "firefox@esr",
-  "url": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/153.6.0esr/mac/en-US/Firefox%20153.6.0esr.dmg",
+  "url": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/153.8.0esr/mac/en-US/Firefox%20153.8.0esr.dmg",
   "variations": {},
-  "version": "153.6.0"
+  "version": "153.8.0"
  },
  {
   "artifacts": [
@@ -531,11 +538,11 @@
   "name": [
    "Mozilla Firefox Nightly"
   ],
-  "sha256": "d4d27fd576bad8ce7a521c3ddbfe717f6e105b27c6fac90e32d218f192f6be81",
+  "sha256": "8bfaf6e85190672f4b60725ac2ce4ae420da6b1d4fe15d5cd68153ce7400de86",
   "token": "firefox@nightly",
-  "url": "https://ftp.mozilla.org/pub/firefox/nightly/2026/11/2026-11-01-08-59-33-mozilla-central/firefox-161.0a1.en-US.mac.dmg",
+  "url": "https://ftp.mozilla.org/pub/firefox/nightly/2026/11/2026-11-30-21-17-06-mozilla-central/firefox-163.0a1.en-US.mac.dmg",
   "variations": {},
-  "version": "161.0a1,2026-11-01-08-59-33"
+  "version": "163.0a1,2026-11-30-21-17-06"
  },
  {
   "artifacts": [
@@ -585,73 +592,11 @@
   "name": [
    "Mozilla Firefox Developer Edition"
   ],
-  "sha256": "1ac016815efa1458eebb89a6046cc8aaaabd78928667c3474297eaed0c602387",
+  "sha256": "1cb966575ca9b8f6f30f9bea146447abbd01809aa7cc0794999839f08b687a63",
   "token": "firefox@developer-edition",
-  "url": "https://download-installer.cdn.mozilla.net/pub/devedition/releases/160.0b3/mac/en-US/Firefox%20160.0b3.dmg",
+  "url": "https://download-installer.cdn.mozilla.net/pub/devedition/releases/162.0b4/mac/en-US/Firefox%20162.0b4.dmg",
   "variations": {},
-  "version": "160.0b3"
- },
- {
-  "artifacts": [
-   {
-    "uninstall": [
-     {
-      "quit": "org.mozilla.firefox"
-     }
-    ]
-   },
-   {
-    "app": [
-     "Firefox.app"
-    ],
-    "target": "/Applications/Firefox.app"
-   },
-   {
-    "zap": [
-     {
-      "rmdir": [
-       "~/Library/Application Support/Mozilla",
-       "~/Library/Caches/Mozilla",
-       "~/Library/Caches/Mozilla/updates",
-       "~/Library/Caches/Mozilla/updates/Applications"
-      ],
-      "trash": [
-       "/Library/Logs/DiagnosticReports/firefox_*",
-       "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/org.mozilla.firefox.sfl*",
-       "~/Library/Application Support/CrashReporter/firefox_*",
-       "~/Library/Application Support/Firefox",
-       "~/Library/Caches/Firefox",
-       "~/Library/Caches/Mozilla/updates/Applications/Firefox",
-       "~/Library/Caches/org.mozilla.crashreporter",
-       "~/Library/Caches/org.mozilla.firefox",
-       "~/Library/Preferences/org.mozilla.crashreporter.plist",
-       "~/Library/Preferences/org.mozilla.firefox.plist",
-       "~/Library/Saved Application State/org.mozilla.firefox.savedState",
-       "~/Library/WebKit/org.mozilla.firefox"
-      ]
-     }
-    ]
-   }
-  ],
-  "auto_updates": true,
-  "caveats_rosetta": null,
-  "container": null,
-  "depends_on": {
-   "macos": {}
-  },
-  "deprecated": false,
-  "deprecation_reason": null,
-  "disable_reason": "no_longer_available",
-  "disabled": true,
-  "homepage": "https://www.firefox.com.cn/",
-  "name": [
-   "firefox-cn"
-  ],
-  "sha256": "no_check",
-  "token": "firefox@cn",
-  "url": "https://download-ssl.firefox.com.cn/releases/firefox/116.0/zh-CN/Firefox-latest.dmg",
-  "variations": {},
-  "version": "116.0"
+  "version": "162.0b4"
  },
  {
   "artifacts": [
@@ -698,39 +643,39 @@
   "name": [
    "Brave"
   ],
-  "sha256": "d775e6b73a902054eede08f669e2050ed6c369125f84b6c4b0a7746e24c157b9",
+  "sha256": "976e78ec17ee5bc5e758acb7a7ece8fbd36ae0134cfd4e523b2f411b4fcefc02",
   "token": "brave-browser",
-  "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable-arm64/198.63/Brave-Browser-arm64.dmg",
+  "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable-arm64/200.59/Brave-Browser-arm64.dmg",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "golden_gate": {
-    "sha256": "fb99c49e090f6529fdd56051c4b7777d5d21de59be909eb80f81a04d55aff87c",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/198.63/Brave-Browser-x64.dmg"
+    "sha256": "717ccf8b7aacc31d940c57a59e39ea695be26b6668f64446177dbe938f457f20",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/200.59/Brave-Browser-x64.dmg"
    },
    "sequoia": {
-    "sha256": "fb99c49e090f6529fdd56051c4b7777d5d21de59be909eb80f81a04d55aff87c",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/198.63/Brave-Browser-x64.dmg"
+    "sha256": "717ccf8b7aacc31d940c57a59e39ea695be26b6668f64446177dbe938f457f20",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/200.59/Brave-Browser-x64.dmg"
    },
    "sonoma": {
-    "sha256": "fb99c49e090f6529fdd56051c4b7777d5d21de59be909eb80f81a04d55aff87c",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/198.63/Brave-Browser-x64.dmg"
+    "sha256": "717ccf8b7aacc31d940c57a59e39ea695be26b6668f64446177dbe938f457f20",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/200.59/Brave-Browser-x64.dmg"
    },
    "tahoe": {
-    "sha256": "fb99c49e090f6529fdd56051c4b7777d5d21de59be909eb80f81a04d55aff87c",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/198.63/Brave-Browser-x64.dmg"
+    "sha256": "717ccf8b7aacc31d940c57a59e39ea695be26b6668f64446177dbe938f457f20",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/200.59/Brave-Browser-x64.dmg"
    },
    "ventura": {
-    "sha256": "fb99c49e090f6529fdd56051c4b7777d5d21de59be909eb80f81a04d55aff87c",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/198.63/Brave-Browser-x64.dmg"
+    "sha256": "717ccf8b7aacc31d940c57a59e39ea695be26b6668f64446177dbe938f457f20",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/200.59/Brave-Browser-x64.dmg"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/198.63/Brave-Browser-x64.dmg"
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/stable/200.59/Brave-Browser-x64.dmg"
    }
   },
-  "version": "1.98.63.0"
+  "version": "1.100.59.0,200.59"
  },
  {
   "artifacts": [
@@ -777,45 +722,39 @@
   "name": [
    "Brave Beta"
   ],
-  "sha256": "3d9d047c4e4620c3de7979e421545cd0d7761e5cab0869f6e0849bcdb9da49c6",
+  "sha256": "a13d4d3f21a147f1acd814b19f137bd624b39e5498a1635eb527df4baf4feb14",
   "token": "brave-browser@beta",
-  "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta-arm64/199.53/Brave-Browser-Beta-arm64.dmg",
+  "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta-arm64/201.57/Brave-Browser-Beta-arm64.dmg",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "golden_gate": {
-    "sha256": "41496ae3ebc11a46a883d205f09523a3ba631bd06add0001918fc4121cfe4f06",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/199.44/Brave-Browser-Beta-x64.dmg",
-    "version": "1.99.44.0"
+    "sha256": "71921f34b9175f48c71225b430f5ba5b6b01ecb25c65d1a722c5f6997b133d18",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/201.57/Brave-Browser-Beta-x64.dmg"
    },
    "sequoia": {
-    "sha256": "41496ae3ebc11a46a883d205f09523a3ba631bd06add0001918fc4121cfe4f06",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/199.44/Brave-Browser-Beta-x64.dmg",
-    "version": "1.99.44.0"
+    "sha256": "71921f34b9175f48c71225b430f5ba5b6b01ecb25c65d1a722c5f6997b133d18",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/201.57/Brave-Browser-Beta-x64.dmg"
    },
    "sonoma": {
-    "sha256": "41496ae3ebc11a46a883d205f09523a3ba631bd06add0001918fc4121cfe4f06",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/199.44/Brave-Browser-Beta-x64.dmg",
-    "version": "1.99.44.0"
+    "sha256": "71921f34b9175f48c71225b430f5ba5b6b01ecb25c65d1a722c5f6997b133d18",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/201.57/Brave-Browser-Beta-x64.dmg"
    },
    "tahoe": {
-    "sha256": "41496ae3ebc11a46a883d205f09523a3ba631bd06add0001918fc4121cfe4f06",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/199.44/Brave-Browser-Beta-x64.dmg",
-    "version": "1.99.44.0"
+    "sha256": "71921f34b9175f48c71225b430f5ba5b6b01ecb25c65d1a722c5f6997b133d18",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/201.57/Brave-Browser-Beta-x64.dmg"
    },
    "ventura": {
-    "sha256": "41496ae3ebc11a46a883d205f09523a3ba631bd06add0001918fc4121cfe4f06",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/199.44/Brave-Browser-Beta-x64.dmg",
-    "version": "1.99.44.0"
+    "sha256": "71921f34b9175f48c71225b430f5ba5b6b01ecb25c65d1a722c5f6997b133d18",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/201.57/Brave-Browser-Beta-x64.dmg"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/199.44/Brave-Browser-Beta-x64.dmg",
-    "version": "1.99.44.0"
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Browser/beta/201.57/Brave-Browser-Beta-x64.dmg"
    }
   },
-  "version": "1.99.53.0"
+  "version": "1.101.57.0,201.57"
  },
  {
   "artifacts": [
@@ -862,39 +801,39 @@
   "name": [
    "Brave Origin"
   ],
-  "sha256": "ffb44957c1b6c5ccd5f321d4d67196bfb63ae443b101d3e586c512c02fea92c8",
+  "sha256": "0087e265246147a8d8fd46dc880cf07912b58ffcbf375090acda404276f15779",
   "token": "brave-origin",
-  "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable-arm64/198.63/Brave-Origin-arm64.dmg",
+  "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable-arm64/200.59/Brave-Origin-arm64.dmg",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "golden_gate": {
-    "sha256": "19bc32ba571fc1b386ade0dd2b96cf32b7b4cd625c328f83b61b57b5e136ebcb",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/198.63/Brave-Origin-x64.dmg"
+    "sha256": "5de4cdfcf3c31afc43575ad977eff8ac6ee086784a3135d854a82a499ccb214c",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/200.59/Brave-Origin-x64.dmg"
    },
    "sequoia": {
-    "sha256": "19bc32ba571fc1b386ade0dd2b96cf32b7b4cd625c328f83b61b57b5e136ebcb",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/198.63/Brave-Origin-x64.dmg"
+    "sha256": "5de4cdfcf3c31afc43575ad977eff8ac6ee086784a3135d854a82a499ccb214c",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/200.59/Brave-Origin-x64.dmg"
    },
    "sonoma": {
-    "sha256": "19bc32ba571fc1b386ade0dd2b96cf32b7b4cd625c328f83b61b57b5e136ebcb",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/198.63/Brave-Origin-x64.dmg"
+    "sha256": "5de4cdfcf3c31afc43575ad977eff8ac6ee086784a3135d854a82a499ccb214c",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/200.59/Brave-Origin-x64.dmg"
    },
    "tahoe": {
-    "sha256": "19bc32ba571fc1b386ade0dd2b96cf32b7b4cd625c328f83b61b57b5e136ebcb",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/198.63/Brave-Origin-x64.dmg"
+    "sha256": "5de4cdfcf3c31afc43575ad977eff8ac6ee086784a3135d854a82a499ccb214c",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/200.59/Brave-Origin-x64.dmg"
    },
    "ventura": {
-    "sha256": "19bc32ba571fc1b386ade0dd2b96cf32b7b4cd625c328f83b61b57b5e136ebcb",
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/198.63/Brave-Origin-x64.dmg"
+    "sha256": "5de4cdfcf3c31afc43575ad977eff8ac6ee086784a3135d854a82a499ccb214c",
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/200.59/Brave-Origin-x64.dmg"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/198.63/Brave-Origin-x64.dmg"
+    "url": "https://updates-cdn.bravesoftware.com/sparkle/Brave-Origin/stable/200.59/Brave-Origin-x64.dmg"
    }
   },
-  "version": "1.98.63.0"
+  "version": "1.100.59.0,200.59"
  },
  {
   "artifacts": [
@@ -958,9 +897,9 @@
    "Microsoft Visual Studio Code",
    "VS Code"
   ],
-  "sha256": "cf2a21dbcb23c4213b91243e3cdd37197e9169f905652587113f16329fc92b87",
+  "sha256": "5a6d11ecf8bed45860f81379bc55d1551e561c37076cb4ab8e2c562b3017e183",
   "token": "visual-studio-code",
-  "url": "https://update.code.visualstudio.com/1.144.0/darwin-arm64/stable",
+  "url": "https://update.code.visualstudio.com/1.148.0/darwin-arm64/stable",
   "variations": {
    "arm64_big_sur": {
     "sha256": "35dd438808dde1dd1f65490ffe7713ed64102324c0809efbec0b4eb2809b218b",
@@ -980,28 +919,28 @@
     "version": "1.106.3"
    },
    "golden_gate": {
-    "sha256": "a15a04aaa109641bfbe5d1d6204fa96e7ff14e9fd7c495d89fa2376c3edc580b",
-    "url": "https://update.code.visualstudio.com/1.144.0/darwin/stable"
+    "sha256": "6fbb0b8ef92530b28c8eb944fc47f129e40305b1913987af2b0e1553ca14ad6b",
+    "url": "https://update.code.visualstudio.com/1.148.0/darwin/stable"
    },
    "monterey": {
-    "sha256": "a15a04aaa109641bfbe5d1d6204fa96e7ff14e9fd7c495d89fa2376c3edc580b",
-    "url": "https://update.code.visualstudio.com/1.144.0/darwin/stable"
+    "sha256": "6fbb0b8ef92530b28c8eb944fc47f129e40305b1913987af2b0e1553ca14ad6b",
+    "url": "https://update.code.visualstudio.com/1.148.0/darwin/stable"
    },
    "sequoia": {
-    "sha256": "a15a04aaa109641bfbe5d1d6204fa96e7ff14e9fd7c495d89fa2376c3edc580b",
-    "url": "https://update.code.visualstudio.com/1.144.0/darwin/stable"
+    "sha256": "6fbb0b8ef92530b28c8eb944fc47f129e40305b1913987af2b0e1553ca14ad6b",
+    "url": "https://update.code.visualstudio.com/1.148.0/darwin/stable"
    },
    "sonoma": {
-    "sha256": "a15a04aaa109641bfbe5d1d6204fa96e7ff14e9fd7c495d89fa2376c3edc580b",
-    "url": "https://update.code.visualstudio.com/1.144.0/darwin/stable"
+    "sha256": "6fbb0b8ef92530b28c8eb944fc47f129e40305b1913987af2b0e1553ca14ad6b",
+    "url": "https://update.code.visualstudio.com/1.148.0/darwin/stable"
    },
    "tahoe": {
-    "sha256": "a15a04aaa109641bfbe5d1d6204fa96e7ff14e9fd7c495d89fa2376c3edc580b",
-    "url": "https://update.code.visualstudio.com/1.144.0/darwin/stable"
+    "sha256": "6fbb0b8ef92530b28c8eb944fc47f129e40305b1913987af2b0e1553ca14ad6b",
+    "url": "https://update.code.visualstudio.com/1.148.0/darwin/stable"
    },
    "ventura": {
-    "sha256": "a15a04aaa109641bfbe5d1d6204fa96e7ff14e9fd7c495d89fa2376c3edc580b",
-    "url": "https://update.code.visualstudio.com/1.144.0/darwin/stable"
+    "sha256": "6fbb0b8ef92530b28c8eb944fc47f129e40305b1913987af2b0e1553ca14ad6b",
+    "url": "https://update.code.visualstudio.com/1.148.0/darwin/stable"
    },
    "x86_64_linux": {
     "sha256": null,
@@ -1009,7 +948,7 @@
     "version": null
    }
   },
-  "version": "1.144.0"
+  "version": "1.148.0"
  },
  {
   "artifacts": [
@@ -1068,11 +1007,11 @@
   "name": [
    "iTerm2"
   ],
-  "sha256": "bb6102e9f57bbe41979ba7c7b1c25d4112e9a5c2142606eeccbe18dc7ee0706f",
+  "sha256": "beb96a1089b061c80e030101947aee13d54ba5e4058ad00b82e79633be29d3d2",
   "token": "iterm2",
-  "url": "https://iterm2.com/downloads/stable/iTerm2-3_7_6.zip",
+  "url": "https://iterm2.com/downloads/stable/iTerm2-3_7_9.zip",
   "variations": {},
-  "version": "3.7.6"
+  "version": "3.7.9"
  },
  {
   "artifacts": [
@@ -1122,11 +1061,11 @@
   "name": [
    "iTerm2"
   ],
-  "sha256": "298db20038167ca24f7d5c804cc7aa18f7c6122ba68e04a070b564ce520ca77f",
+  "sha256": "3578eb67ac3078eecec669a451c7963ba31aecf30e21c9f062d667041611fb69",
   "token": "iterm2@beta",
-  "url": "https://iterm2.com/downloads/beta/iTerm2-3_7_7beta2.zip",
+  "url": "https://iterm2.com/downloads/beta/iTerm2-3_7_10beta2.zip",
   "variations": {},
-  "version": "3.7.7beta2"
+  "version": "3.7.10beta2"
  },
  {
   "artifacts": [
@@ -1181,9 +1120,9 @@
   "name": [
    "Slack"
   ],
-  "sha256": "f2a0a12038b7f3dee5742ce7ceaa29daf38363dec09249f12812c9c0f960328a",
+  "sha256": "b358a20e933a889e76faa46c581e3d9c59f036dd3be1692eb593db900646006a",
   "token": "slack",
-  "url": "https://downloads.slack-edge.com/desktop-releases/mac/arm64/4.53.276/Slack-4.53.276-macOS.dmg",
+  "url": "https://downloads.slack-edge.com/desktop-releases/mac/arm64/4.53.292/Slack-4.53.292-macOS.dmg",
   "variations": {
    "arm64_big_sur": {
     "sha256": "31a3f08f49e27a1c0d6224a5f0677329217599eccab481620266730566f0abd0",
@@ -1210,8 +1149,8 @@
     "version": "4.45.69"
    },
    "golden_gate": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "monterey": {
     "sha256": "1780f8d8dcb0057875f566ecf49623bab8d190e0327e89e0bb3b094a485a73a9",
@@ -1220,20 +1159,20 @@
     "version": "4.51.191"
    },
    "sequoia": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "sonoma": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "tahoe": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "ventura": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "x86_64_linux": {
     "sha256": null,
@@ -1242,7 +1181,7 @@
     "version": null
    }
   },
-  "version": "4.53.276"
+  "version": "4.53.292"
  },
  {
   "artifacts": [
@@ -1302,39 +1241,39 @@
   "name": [
    "Slack"
   ],
-  "sha256": "f2a0a12038b7f3dee5742ce7ceaa29daf38363dec09249f12812c9c0f960328a",
+  "sha256": "b358a20e933a889e76faa46c581e3d9c59f036dd3be1692eb593db900646006a",
   "token": "slack@beta",
-  "url": "https://downloads.slack-edge.com/desktop-releases/mac/arm64/4.53.276/Slack-4.53.276-macOS.dmg",
+  "url": "https://downloads.slack-edge.com/desktop-releases/mac/arm64/4.53.292/Slack-4.53.292-macOS.dmg",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "golden_gate": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "sequoia": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "sonoma": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "tahoe": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "ventura": {
-    "sha256": "de4aa109d13651936faad32df94b64f8a28033a94c99eaa9ff1ec266516262ac",
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "sha256": "2b792eaa69d55fd466248a2f59bde219b0bc9f7569ec02eee6307d0097e0ae51",
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.276/Slack-4.53.276-macOS.dmg"
+    "url": "https://downloads.slack-edge.com/desktop-releases/mac/x64/4.53.292/Slack-4.53.292-macOS.dmg"
    }
   },
-  "version": "4.53.276"
+  "version": "4.53.292"
  },
  {
   "artifacts": [
@@ -1409,43 +1348,43 @@
   "name": [
    "1Password"
   ],
-  "sha256": "4cdfbc60fa7cb5d43218177fb88b7cf409c7f58f4b3092f2cda8f034c5eecf9a",
+  "sha256": "c7c5f569a04873d32b741d82d010164eef5e38d0c92e20b538ddc32c96dc4ad2",
   "token": "1password",
-  "url": "https://downloads.1password.com/mac/1Password-8.12.42-aarch64.zip",
+  "url": "https://downloads.1password.com/mac/1Password-8.12.48-aarch64.zip",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "golden_gate": {
-    "sha256": "12a822a53f2e3339410d3fbc4c7be3bab6cfec6c04ab0490b67ba52618eb5033",
-    "url": "https://downloads.1password.com/mac/1Password-8.12.42-x86_64.zip"
+    "sha256": "7f20b2ac0ae9ad37407353cbdfd3862ab4bd7ae33f1ab64fadaab02afe841fdc",
+    "url": "https://downloads.1password.com/mac/1Password-8.12.48-x86_64.zip"
    },
    "monterey": {
-    "sha256": "12a822a53f2e3339410d3fbc4c7be3bab6cfec6c04ab0490b67ba52618eb5033",
-    "url": "https://downloads.1password.com/mac/1Password-8.12.42-x86_64.zip"
+    "sha256": "7f20b2ac0ae9ad37407353cbdfd3862ab4bd7ae33f1ab64fadaab02afe841fdc",
+    "url": "https://downloads.1password.com/mac/1Password-8.12.48-x86_64.zip"
    },
    "sequoia": {
-    "sha256": "12a822a53f2e3339410d3fbc4c7be3bab6cfec6c04ab0490b67ba52618eb5033",
-    "url": "https://downloads.1password.com/mac/1Password-8.12.42-x86_64.zip"
+    "sha256": "7f20b2ac0ae9ad37407353cbdfd3862ab4bd7ae33f1ab64fadaab02afe841fdc",
+    "url": "https://downloads.1password.com/mac/1Password-8.12.48-x86_64.zip"
    },
    "sonoma": {
-    "sha256": "12a822a53f2e3339410d3fbc4c7be3bab6cfec6c04ab0490b67ba52618eb5033",
-    "url": "https://downloads.1password.com/mac/1Password-8.12.42-x86_64.zip"
+    "sha256": "7f20b2ac0ae9ad37407353cbdfd3862ab4bd7ae33f1ab64fadaab02afe841fdc",
+    "url": "https://downloads.1password.com/mac/1Password-8.12.48-x86_64.zip"
    },
    "tahoe": {
-    "sha256": "12a822a53f2e3339410d3fbc4c7be3bab6cfec6c04ab0490b67ba52618eb5033",
-    "url": "https://downloads.1password.com/mac/1Password-8.12.42-x86_64.zip"
+    "sha256": "7f20b2ac0ae9ad37407353cbdfd3862ab4bd7ae33f1ab64fadaab02afe841fdc",
+    "url": "https://downloads.1password.com/mac/1Password-8.12.48-x86_64.zip"
    },
    "ventura": {
-    "sha256": "12a822a53f2e3339410d3fbc4c7be3bab6cfec6c04ab0490b67ba52618eb5033",
-    "url": "https://downloads.1password.com/mac/1Password-8.12.42-x86_64.zip"
+    "sha256": "7f20b2ac0ae9ad37407353cbdfd3862ab4bd7ae33f1ab64fadaab02afe841fdc",
+    "url": "https://downloads.1password.com/mac/1Password-8.12.48-x86_64.zip"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://downloads.1password.com/mac/1Password-8.12.42-x86_64.zip"
+    "url": "https://downloads.1password.com/mac/1Password-8.12.48-x86_64.zip"
    }
   },
-  "version": "8.12.42"
+  "version": "8.12.48"
  },
  {
   "artifacts": [
@@ -1497,11 +1436,11 @@
   "name": [
    "Rectangle"
   ],
-  "sha256": "9f820a2e56bd2c27cdda4fb4556de3cbcfcbac052d9eeb2179d49e2dae277abc",
+  "sha256": "4dec773a2f550d64147d88e07d987ce8119bdff045f1c6993a9a5eeb9f68496c",
   "token": "rectangle",
-  "url": "https://github.com/rxhanson/Rectangle/releases/download/v2.0.4/Rectangle2.0.4.dmg",
+  "url": "https://github.com/rxhanson/Rectangle/releases/download/v2.0.5/Rectangle2.0.5.dmg",
   "variations": {},
-  "version": "2.0.4"
+  "version": "2.0.5"
  },
  {
   "artifacts": [
@@ -1573,11 +1512,11 @@
   "name": [
    "AdGuard"
   ],
-  "sha256": "735aab5f60baa115fc238b2b91d1f8571b00309a8ed71797ff38ed114faba7b0",
+  "sha256": "f9aafce65f3ab326ce28dc8da93954188d474beac49d51473e0303de769db935",
   "token": "adguard",
-  "url": "https://static.adguard.com/mac/release/AdGuard-2.20.2.2629.dmg",
+  "url": "https://static.adguard.com/mac/release/AdGuard-2.20.4.2641.dmg",
   "variations": {},
-  "version": "2.20.2.2629"
+  "version": "2.20.4.2641"
  },
  {
   "artifacts": [
@@ -1609,6 +1548,7 @@
    {
     "zap": [
      {
+      "delete": "/Library/Preferences/com.adguard.mac.adguard.helper.plist",
       "trash": [
        "/Library/Logs/com.adguard.mac.adguard",
        "~/Library/Application Scripts/*.com.adguard.mac",
@@ -1654,11 +1594,11 @@
   "name": [
    "Adguard"
   ],
-  "sha256": "6010669c38cd47ca1c6e631a2f70f26af18db7bf011fe0ee5189e7632ef81dac",
+  "sha256": "03e760da70edda7bb9ddf250a42d4a39ab45e61c1231c1670cc907fefaa60a6f",
   "token": "adguard@nightly",
-  "url": "https://static.adguard.com/mac/nightly/AdGuard-2.21.0.2632.dmg",
+  "url": "https://static.adguard.com/mac/nightly/AdGuard-2.21.0.2643.dmg",
   "variations": {},
-  "version": "2.21.0.2632"
+  "version": "2.21.0.2643"
  },
  {
   "artifacts": [
@@ -1728,11 +1668,11 @@
   "name": [
    "CleanMyMac"
   ],
-  "sha256": "34809a5113e07e539abcfd77b1fdc5a1eb0c6b721bda9b0c51600fb4d99dedb7",
+  "sha256": "a26df5c3a810b010dc07e85b0a247a1de6715a8edb4d7e372b4191ab1d07a567",
   "token": "cleanmymac",
-  "url": "https://updates.cleanmymac.com/com.macpaw.cleanmymac5/releases/CleanMyMac5_50703.0.2610281229.zip",
+  "url": "https://updates.cleanmymac.com/com.macpaw.cleanmymac5/releases/CleanMyMac5_50705.0.2612010949.zip",
   "variations": {},
-  "version": "5.7.3,50703.0.2610281229"
+  "version": "5.7.5,50705.0.2612010949"
  },
  {
   "artifacts": [
@@ -1817,7 +1757,6 @@
       "trash": [
        "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.hnc.discord.sfl*",
        "~/Library/Application Support/discord",
-       "~/Library/Application%20Support/discord",
        "~/Library/Caches/com.hnc.Discord",
        "~/Library/Caches/com.hnc.Discord.ShipIt",
        "~/Library/Cookies/com.hnc.Discord.binarycookies",
@@ -1850,25 +1789,35 @@
   "name": [
    "Discord"
   ],
-  "sha256": "f1f809f79873a375ebaff8dd09858bf1cd9ac91167853a928f747b9f891c8dc8",
+  "sha256": "771f23f0f5e9c79560e61c991b75f313c05ecf3f7c923518acf0d4c0775f3e6e",
   "token": "discord",
-  "url": "https://dl.discordapp.net/apps/osx/0.0.420/Discord.dmg",
+  "url": "https://stable.dl2.discordapp.net/distro/app/stable/osx/universal/0.0.425/Discord.dmg",
   "variations": {
    "arm64_linux": {
     "sha256": null,
-    "url": "https://dl.discordapp.net/apps/osx//Discord.dmg",
+    "url": null,
+    "url_specs": null,
     "version": null
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://dl.discordapp.net/apps/osx//Discord.dmg",
+    "url": null,
+    "url_specs": null,
     "version": null
    }
   },
-  "version": "0.0.420"
+  "version": "0.0.425"
  },
  {
   "artifacts": [
+   {
+    "uninstall": [
+     {
+      "launchctl": "com.discord.discord.ShipIt",
+      "quit": "com.hnc.DiscordCanary"
+     }
+    ]
+   },
    {
     "app": [
      "Discord Canary.app"
@@ -1910,11 +1859,11 @@
   "name": [
    "Discord Canary"
   ],
-  "sha256": "30a352764fe39f20dec68bb18758098662b7f2e39bfa82addb6694e82308e1ae",
+  "sha256": "babe97fe2d06d9cfaa9d2d12e4b0f238e22812d39569b5f3db986cfa02cdb4e6",
   "token": "discord@canary",
-  "url": "https://dl-canary.discordapp.net/apps/osx/0.0.1428/DiscordCanary.dmg",
+  "url": "https://canary.dl2.discordapp.net/distro/app/canary/osx/universal/0.0.1599/DiscordCanary.dmg",
   "variations": {},
-  "version": "0.0.1428"
+  "version": "0.0.1599"
  },
  {
   "artifacts": [
@@ -1957,11 +1906,11 @@
   "name": [
    "Discord PTB"
   ],
-  "sha256": "55e066c3e64f684b351558281165e3b803c5ad4d1f16e56217746185c92b4e6c",
+  "sha256": "d3bf923acee85dab7a747fe698c41c8c6d507ba233f1209d793863acddb755d1",
   "token": "discord@ptb",
-  "url": "https://dl-ptb.discordapp.net/apps/osx/0.0.269/DiscordPTB.dmg",
+  "url": "https://ptb.dl2.discordapp.net/distro/app/ptb/osx/universal/0.0.274/DiscordPTB.dmg",
   "variations": {},
-  "version": "0.0.269"
+  "version": "0.0.274"
  },
  {
   "artifacts": [
@@ -2012,47 +1961,47 @@
   "name": [
    "Figma"
   ],
-  "sha256": "2f8dfb7f737a750bdc30a0572ae5d3179ff1b8282c6001e5536880b394a63445",
+  "sha256": "d52d56de2bf91e5e5d6feb2215c14d49a009a2cee9a3e5708e24f54f514bc2cc",
   "token": "figma",
-  "url": "https://desktop.figma.com/mac-arm/Figma-126.10.13.zip",
+  "url": "https://desktop.figma.com/mac-arm/Figma-126.11.11.zip",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "big_sur": {
-    "sha256": "f160596f4f16d36a4347d9e01719d771b2fdea3d402b569dd98e5ba2e2b471e5",
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "sha256": "a24750da90bd989c75ca13964e71358924a0f300ce677e4a1e15d5eaa92dec59",
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    },
    "golden_gate": {
-    "sha256": "f160596f4f16d36a4347d9e01719d771b2fdea3d402b569dd98e5ba2e2b471e5",
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "sha256": "a24750da90bd989c75ca13964e71358924a0f300ce677e4a1e15d5eaa92dec59",
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    },
    "monterey": {
-    "sha256": "f160596f4f16d36a4347d9e01719d771b2fdea3d402b569dd98e5ba2e2b471e5",
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "sha256": "a24750da90bd989c75ca13964e71358924a0f300ce677e4a1e15d5eaa92dec59",
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    },
    "sequoia": {
-    "sha256": "f160596f4f16d36a4347d9e01719d771b2fdea3d402b569dd98e5ba2e2b471e5",
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "sha256": "a24750da90bd989c75ca13964e71358924a0f300ce677e4a1e15d5eaa92dec59",
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    },
    "sonoma": {
-    "sha256": "f160596f4f16d36a4347d9e01719d771b2fdea3d402b569dd98e5ba2e2b471e5",
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "sha256": "a24750da90bd989c75ca13964e71358924a0f300ce677e4a1e15d5eaa92dec59",
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    },
    "tahoe": {
-    "sha256": "f160596f4f16d36a4347d9e01719d771b2fdea3d402b569dd98e5ba2e2b471e5",
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "sha256": "a24750da90bd989c75ca13964e71358924a0f300ce677e4a1e15d5eaa92dec59",
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    },
    "ventura": {
-    "sha256": "f160596f4f16d36a4347d9e01719d771b2fdea3d402b569dd98e5ba2e2b471e5",
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "sha256": "a24750da90bd989c75ca13964e71358924a0f300ce677e4a1e15d5eaa92dec59",
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://desktop.figma.com/mac/Figma-126.10.13.zip"
+    "url": "https://desktop.figma.com/mac/Figma-126.11.11.zip"
    }
   },
-  "version": "126.10.13"
+  "version": "126.11.11"
  },
  {
   "artifacts": [
@@ -2088,7 +2037,7 @@
   "depends_on": {
    "macos": {
     ">=": [
-     "12"
+     "13"
     ]
    }
   },
@@ -2100,43 +2049,39 @@
   "name": [
    "Figma Beta"
   ],
-  "sha256": "34915c0adf2a6a2466e40a363fb37fb769b234ef36e61ac573d5fb9a49a9e582",
+  "sha256": "4b78c073c5017a7148339accbe4f63c4a4998375861e66e5902817b4ddd08134",
   "token": "figma@beta",
-  "url": "https://desktop.figma.com/mac-arm/beta/FigmaBeta-126.11.5.zip",
+  "url": "https://desktop.figma.com/mac-arm/beta/FigmaBeta-126.13.1.zip",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "golden_gate": {
-    "sha256": "3e11f11de277fed9c74dc0a040a8477ffb0d51552170a4c7ada10e454d2c019f",
-    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.11.5.zip"
-   },
-   "monterey": {
-    "sha256": "3e11f11de277fed9c74dc0a040a8477ffb0d51552170a4c7ada10e454d2c019f",
-    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.11.5.zip"
+    "sha256": "f197cee0ee22e4a6858e72b90bdf49c88f0f73599adc8a7cadf88f49b7388db9",
+    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.13.1.zip"
    },
    "sequoia": {
-    "sha256": "3e11f11de277fed9c74dc0a040a8477ffb0d51552170a4c7ada10e454d2c019f",
-    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.11.5.zip"
+    "sha256": "f197cee0ee22e4a6858e72b90bdf49c88f0f73599adc8a7cadf88f49b7388db9",
+    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.13.1.zip"
    },
    "sonoma": {
-    "sha256": "3e11f11de277fed9c74dc0a040a8477ffb0d51552170a4c7ada10e454d2c019f",
-    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.11.5.zip"
+    "sha256": "f197cee0ee22e4a6858e72b90bdf49c88f0f73599adc8a7cadf88f49b7388db9",
+    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.13.1.zip"
    },
    "tahoe": {
-    "sha256": "3e11f11de277fed9c74dc0a040a8477ffb0d51552170a4c7ada10e454d2c019f",
-    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.11.5.zip"
+    "sha256": "f197cee0ee22e4a6858e72b90bdf49c88f0f73599adc8a7cadf88f49b7388db9",
+    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.13.1.zip"
    },
    "ventura": {
-    "sha256": "3e11f11de277fed9c74dc0a040a8477ffb0d51552170a4c7ada10e454d2c019f",
-    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.11.5.zip"
+    "sha256": "f197cee0ee22e4a6858e72b90bdf49c88f0f73599adc8a7cadf88f49b7388db9",
+    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.13.1.zip"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.11.5.zip"
+    "url": "https://desktop.figma.com/mac/beta/FigmaBeta-126.13.1.zip"
    }
   },
-  "version": "126.11.5"
+  "version": "126.13.1"
  },
  {
   "artifacts": [
@@ -2202,11 +2147,11 @@
   "name": [
    "NordVPN"
   ],
-  "sha256": "4d74b9d96e858a5079b5e6af2f30d41ead99eaa83e6192751141b5adfe94e0af",
+  "sha256": "423810aafc560e47a9bf04ebc3af06f70f1a63c64554c96a9db3478702be98bb",
   "token": "nordvpn",
-  "url": "https://downloads.nordcdn.com/apps/macos/generic/NordVPN-OpenVPN/10.14.1/NordVPN.pkg",
+  "url": "https://downloads.nordcdn.com/apps/macos/generic/NordVPN-OpenVPN/10.16.0/NordVPN.pkg",
   "variations": {},
-  "version": "10.14.1"
+  "version": "10.16.0"
  },
  {
   "artifacts": [
@@ -2329,7 +2274,7 @@
     "version": null
    }
   },
-  "version": "2.9.994631"
+  "version": "2.9.1013853"
  },
  {
   "artifacts": [
@@ -2372,11 +2317,11 @@
   "name": [
    "PasteNow"
   ],
-  "sha256": "17d5380ff9c0f6b857b53ed59b187862e4d6c48adf1b105a623bbabe52ea5459",
+  "sha256": "5aef93f5000b5f0222b57b01613680d5958e23f228e1104fa69a83084d41bfc9",
   "token": "pastenow",
-  "url": "https://pastenow.app/api/release_manager/downloads/app.pastenow.PasteNow/766.zip",
+  "url": "https://pastenow.app/api/release_manager/downloads/app.pastenow.PasteNow/921.zip",
   "variations": {},
-  "version": "2.35,766"
+  "version": "2.42,921"
  },
  {
   "artifacts": [
@@ -2436,6 +2381,17 @@
        }
       ],
       "target": "/$HOME/Applications/qBittorrent.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": [
+         "~/.cache/qBittorrent",
+         "~/.config/qBittorrent",
+         "~/.local/share/qBittorrent"
+        ]
+       }
+      ]
      }
     ],
     "depends_on": {
@@ -2481,6 +2437,17 @@
        }
       ],
       "target": "/$HOME/Applications/qBittorrent.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": [
+         "~/.cache/qBittorrent",
+         "~/.config/qBittorrent",
+         "~/.local/share/qBittorrent"
+        ]
+       }
+      ]
      }
     ],
     "depends_on": {
@@ -2559,6 +2526,17 @@
        }
       ],
       "target": "/$HOME/Applications/qBittorrent.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": [
+         "~/.cache/qBittorrent",
+         "~/.config/qBittorrent",
+         "~/.local/share/qBittorrent"
+        ]
+       }
+      ]
      }
     ],
     "depends_on": {
@@ -2604,6 +2582,17 @@
        }
       ],
       "target": "/$HOME/Applications/qBittorrent.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": [
+         "~/.cache/qBittorrent",
+         "~/.config/qBittorrent",
+         "~/.local/share/qBittorrent"
+        ]
+       }
+      ]
      }
     ],
     "depends_on": {
@@ -2665,9 +2654,9 @@
   "name": [
    "qBittorrent Enhanced Edition"
   ],
-  "sha256": "992313bf75509dbc1435a90bedf659921b54b1999e86f0247651c746112f7098",
+  "sha256": "edd2bef5f5e8a73b8c1bf9d2284d1bf363341cb3154a27de4d903a56ee6d0e72",
   "token": "c0re100-qbittorrent",
-  "url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/releases/download/release-5.2.4.10/qBittorrent-Enhanced-Edition-release-5.2.4.10-macOS-universal.dmg",
+  "url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/releases/download/release-5.3.1.10/qBittorrent-Enhanced-Edition-release-5.3.1.10-macOS-universal.dmg",
   "variations": {
    "arm64_linux": {
     "artifacts": [
@@ -2679,6 +2668,17 @@
        }
       ],
       "target": "/$HOME/Applications/qBittorrent.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": [
+         "~/.cache/qBittorrent",
+         "~/.config/qBittorrent",
+         "~/.local/share/qBittorrent"
+        ]
+       }
+      ]
      }
     ],
     "depends_on": {},
@@ -2686,8 +2686,8 @@
     "disable_date": null,
     "disable_reason": null,
     "disabled": false,
-    "sha256": "27d6edcf160a298b1f7e2c22fe51340940266ee145013843b6322d20e1cdfc6d",
-    "url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/releases/download/release-5.2.4.10/qBittorrent-Enhanced-Edition-aarch64.AppImage"
+    "sha256": "3db041cf9917754539226ace6e0c44ffb7b98c600f0795f6faa98990f58327d6",
+    "url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/releases/download/release-5.3.1.10/qBittorrent-Enhanced-Edition-aarch64.AppImage"
    },
    "x86_64_linux": {
     "artifacts": [
@@ -2699,6 +2699,17 @@
        }
       ],
       "target": "/$HOME/Applications/qBittorrent.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": [
+         "~/.cache/qBittorrent",
+         "~/.config/qBittorrent",
+         "~/.local/share/qBittorrent"
+        ]
+       }
+      ]
      }
     ],
     "depends_on": {},
@@ -2706,11 +2717,11 @@
     "disable_date": null,
     "disable_reason": null,
     "disabled": false,
-    "sha256": "648502c598e974f538a79c878e7bff506d968b4acbb33f751d23b9d51074a20d",
-    "url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/releases/download/release-5.2.4.10/qBittorrent-Enhanced-Edition-x86_64.AppImage"
+    "sha256": "569b12853ed3bdebb0fe379d79d5c444c43c61a656cf17a5f2d13504c4b2c579",
+    "url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/releases/download/release-5.3.1.10/qBittorrent-Enhanced-Edition-x86_64.AppImage"
    }
   },
-  "version": "5.2.4.10"
+  "version": "5.3.1.10"
  },
  {
   "artifacts": [
@@ -2840,9 +2851,9 @@
   "name": [
    "Stremio"
   ],
-  "sha256": "f8e46050e76642d81792bc357f071289cf700dfcef9f4b18650a26fafc1f7ed3",
+  "sha256": "7f8e6231c5db46fd040f9468dfeda16d0a788c93ef4c26301a78b77c7450a8b9",
   "token": "stremio@beta",
-  "url": "https://dl.strem.io/stremio-shell-macos/v5.1.30/Stremio_arm64.dmg",
+  "url": "https://dl.strem.io/stremio-shell-macos/v5.1.31/Stremio_arm64.dmg",
   "variations": {
    "arm64_big_sur": {
     "sha256": "ec1364e430dada83056260d94e5c0d43aeab496cb02497980779659844fa7f69",
@@ -2886,8 +2897,8 @@
     "version": "5.1.27"
    },
    "golden_gate": {
-    "sha256": "b1c5b5c15bf3a246a16a134e979add06f72533ffac39d3fa015d9f6c63300b1f",
-    "url": "https://dl.strem.io/stremio-shell-macos/v5.1.30/Stremio_x64.dmg"
+    "sha256": "150e399ffa4a8ebb772bc43723104471eafe9660337411aafcc8cf3d355d6420",
+    "url": "https://dl.strem.io/stremio-shell-macos/v5.1.31/Stremio_x64.dmg"
    },
    "monterey": {
     "sha256": "14d0ea2d0b4a3bc39ebee29742627c201b5f3ca3493b876c9f56dc8fad597528",
@@ -2908,8 +2919,8 @@
     "version": "5.1.27"
    },
    "tahoe": {
-    "sha256": "b1c5b5c15bf3a246a16a134e979add06f72533ffac39d3fa015d9f6c63300b1f",
-    "url": "https://dl.strem.io/stremio-shell-macos/v5.1.30/Stremio_x64.dmg"
+    "sha256": "150e399ffa4a8ebb772bc43723104471eafe9660337411aafcc8cf3d355d6420",
+    "url": "https://dl.strem.io/stremio-shell-macos/v5.1.31/Stremio_x64.dmg"
    },
    "ventura": {
     "sha256": "14d0ea2d0b4a3bc39ebee29742627c201b5f3ca3493b876c9f56dc8fad597528",
@@ -2923,7 +2934,7 @@
     "version": null
    }
   },
-  "version": "5.1.30"
+  "version": "5.1.31"
  },
  {
   "artifacts": [
@@ -2980,47 +2991,47 @@
   "name": [
    "UniConverter"
   ],
-  "sha256": "4f0712291c0c98932514964f5bb80a79dc88e795399609931b0909eb20d1a9f4",
+  "sha256": "7b00f0dba597583064f7a37ea82626bba20c22cb59037ed5fc20ee9c4581198c",
   "token": "wondershare-uniconverter",
-  "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_arm_18.0.1_full14207.zip",
+  "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_arm_18.0.5_full14207.zip",
   "variations": {
    "arm64_linux": {
     "sha256": null
    },
    "big_sur": {
-    "sha256": "1b10bebf26df57db689599ed19a825216d38a3adfd7055971f80be2e46ed91b0",
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "sha256": "58fd4daa3037ed3b5507ce7f8b5fcf96e0385a1eecb2f00624f2fdc181f2c4b4",
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    },
    "golden_gate": {
-    "sha256": "1b10bebf26df57db689599ed19a825216d38a3adfd7055971f80be2e46ed91b0",
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "sha256": "58fd4daa3037ed3b5507ce7f8b5fcf96e0385a1eecb2f00624f2fdc181f2c4b4",
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    },
    "monterey": {
-    "sha256": "1b10bebf26df57db689599ed19a825216d38a3adfd7055971f80be2e46ed91b0",
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "sha256": "58fd4daa3037ed3b5507ce7f8b5fcf96e0385a1eecb2f00624f2fdc181f2c4b4",
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    },
    "sequoia": {
-    "sha256": "1b10bebf26df57db689599ed19a825216d38a3adfd7055971f80be2e46ed91b0",
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "sha256": "58fd4daa3037ed3b5507ce7f8b5fcf96e0385a1eecb2f00624f2fdc181f2c4b4",
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    },
    "sonoma": {
-    "sha256": "1b10bebf26df57db689599ed19a825216d38a3adfd7055971f80be2e46ed91b0",
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "sha256": "58fd4daa3037ed3b5507ce7f8b5fcf96e0385a1eecb2f00624f2fdc181f2c4b4",
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    },
    "tahoe": {
-    "sha256": "1b10bebf26df57db689599ed19a825216d38a3adfd7055971f80be2e46ed91b0",
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "sha256": "58fd4daa3037ed3b5507ce7f8b5fcf96e0385a1eecb2f00624f2fdc181f2c4b4",
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    },
    "ventura": {
-    "sha256": "1b10bebf26df57db689599ed19a825216d38a3adfd7055971f80be2e46ed91b0",
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "sha256": "58fd4daa3037ed3b5507ce7f8b5fcf96e0385a1eecb2f00624f2fdc181f2c4b4",
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    },
    "x86_64_linux": {
     "sha256": null,
-    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.1_full14207.zip"
+    "url": "https://download.wondershare.com/cbs_down/uniconverter-mac_18.0.5_full14207.zip"
    }
   },
-  "version": "18.0.1"
+  "version": "18.0.5"
  },
  {
   "artifacts": [
@@ -3132,44 +3143,58 @@
   "name": [
    "Obsidian"
   ],
-  "sha256": "be79e6410d80fa705218aa4e8cb24ce8418cf16e13be4036227a5659b1f6aab2",
+  "sha256": "e05c7e3e2262b14c965bb246dcb74a30fc9098bd669e42957c4d9f788d04fdf4",
   "token": "obsidian",
-  "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.14.5/Obsidian-1.14.5.dmg",
+  "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1.dmg",
   "variations": {
    "arm64_linux": {
     "artifacts": [
      {
       "app_image": [
-       "Obsidian-1.14.5-arm64.AppImage",
+       "Obsidian-1.15.1-arm64.AppImage",
        {
         "target": "Obsidian.AppImage"
        }
       ],
       "target": "/$HOME/Applications/Obsidian.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": "~/.config/obsidian"
+       }
+      ]
      }
     ],
     "depends_on": {},
-    "sha256": "378d88c6c01c26783d3565c4b7a8de865e163e67c8ffb447ae06675d52623665",
-    "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.14.5/Obsidian-1.14.5-arm64.AppImage"
+    "sha256": "2a0c0cae8329c708035c8aff905ba6bdec4153be300657cccb5a94ff0bbba898",
+    "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1-arm64.AppImage"
    },
    "x86_64_linux": {
     "artifacts": [
      {
       "app_image": [
-       "Obsidian-1.14.5.AppImage",
+       "Obsidian-1.15.1.AppImage",
        {
         "target": "Obsidian.AppImage"
        }
       ],
       "target": "/$HOME/Applications/Obsidian.AppImage"
+     },
+     {
+      "zap": [
+       {
+        "trash": "~/.config/obsidian"
+       }
+      ]
      }
     ],
     "depends_on": {},
-    "sha256": "306815f60d15dea8610d72886ef5e50ef4b7e7185e952ffc3bb21bee1582d952",
-    "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.14.5/Obsidian-1.14.5.AppImage"
+    "sha256": "515ff49bb263d08841069adc46002dae94562e5041fb7762b3a1dcb7be10a51a",
+    "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1.AppImage"
    }
   },
-  "version": "1.14.5"
+  "version": "1.15.1"
  },
  {
   "artifacts": [
@@ -3457,7 +3482,7 @@
     "url": "https://download.scdn.co/Spotify.dmg"
    }
   },
-  "version": "1.3.6.1921"
+  "version": "1.3.11.2657"
  },
  {
   "artifacts": [
@@ -3609,11 +3634,11 @@
   "name": [
    "Telegram for macOS"
   ],
-  "sha256": "79ebcfe5e9f19371e83410f9678e7f3de13fa22535f2d84f84316543405be722",
+  "sha256": "ff6e505ec131c14e95a1223efd4a0a630a861bd097f85a521b247b3d6e43c293",
   "token": "telegram",
-  "url": "https://osx.telegram.org/updates/Telegram-13.1.0.283357.app.zip",
+  "url": "https://osx.telegram.org/updates/Telegram-13.3.0.283611.app.zip",
   "variations": {},
-  "version": "13.1.0,283357"
+  "version": "13.3.0,283611"
  },
  {
   "artifacts": [
@@ -4058,7 +4083,8 @@
      "13",
      "14",
      "15",
-     "26"
+     "26",
+     "27"
     ]
    }
   },
@@ -4072,7 +4098,7 @@
   ],
   "sha256": "no_check",
   "token": "calhash",
-  "url": "https://www.titanium-software.fr/download/26/CalHash.dmg",
+  "url": "https://www.titanium-software.fr/download/27/CalHash.dmg",
   "variations": {
    "arm64_big_sur": {
     "skip_livecheck": true,
@@ -4099,6 +4125,11 @@
     "url": "https://www.titanium-software.fr/download/14/CalHash.dmg",
     "version": "1.3.4"
    },
+   "arm64_tahoe": {
+    "skip_livecheck": true,
+    "url": "https://www.titanium-software.fr/download/26/CalHash.dmg",
+    "version": "1.5.8"
+   },
    "arm64_ventura": {
     "skip_livecheck": true,
     "url": "https://www.titanium-software.fr/download/13/CalHash.dmg",
@@ -4124,6 +4155,11 @@
     "url": "https://www.titanium-software.fr/download/14/CalHash.dmg",
     "version": "1.3.4"
    },
+   "tahoe": {
+    "skip_livecheck": true,
+    "url": "https://www.titanium-software.fr/download/26/CalHash.dmg",
+    "version": "1.5.8"
+   },
    "ventura": {
     "skip_livecheck": true,
     "url": "https://www.titanium-software.fr/download/13/CalHash.dmg",
@@ -4135,6 +4171,6 @@
     "version": null
    }
   },
-  "version": "1.5.8"
+  "version": "1.6.1"
  }
 ]
