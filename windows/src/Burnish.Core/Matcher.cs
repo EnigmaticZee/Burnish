@@ -12,6 +12,8 @@ namespace Burnish.Core
         public Confidence Confidence;
         /// <summary>Why, in plain words, for the details of a row.</summary>
         public string Reason = "";
+        /// <summary>When Burnish isn't sure: the packages worth asking about, likeliest first.</summary>
+        public IReadOnlyList<Package> Candidates = new Package[0];
         public bool CanRaiseAlert => Confidence >= Confidence.Medium;
         public static readonly Match None = new Match { Reason = "Not in WinGet's catalogue" };
     }
@@ -51,11 +53,12 @@ namespace Burnish.Core
             var medium = Choose(app, both);
             if (medium != null) return new Match { Package = medium, Confidence = Confidence.Medium, Reason = "Same name and publisher" };
 
-            var maybe = agreeing.Concat(both).Concat(byName).Concat(byCode).FirstOrDefault(p => LineFits(p, app));
-            if (maybe == null) return Match.None;
+            var maybe = agreeing.Concat(both).Concat(byName).Concat(byCode).Where(p => LineFits(p, app))
+                .GroupBy(p => p.Row).Select(g => g.First()).Take(4).ToList();
+            if (maybe.Count == 0) return Match.None;
             string why = agreeing.Count > 0 || both.Count > 0 ? "Several packages fit equally well"
                 : byName.Count > 0 ? "Only the name matches" : "Only the product code matches";
-            return new Match { Package = maybe, Confidence = Confidence.Low, Reason = why };
+            return new Match { Package = maybe[0], Candidates = maybe, Confidence = Confidence.Low, Reason = why };
         }
 
         static bool NamesAgree(string name, Package p) => name.Length > 0 && p.Names.Any(n => n.Length > 0 &&

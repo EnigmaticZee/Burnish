@@ -12,6 +12,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Burnish.Core\Burnish.Core.csproj" />
+    <ProjectReference Include="..\Burnish.Windows\Burnish.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Resource Include="Assets\Burnish.ico" />
   </ItemGroup>
 </Project>

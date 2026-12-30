@@ -13,7 +13,9 @@ namespace Burnish.Windows
     {
         public static string DataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Burnish");
 
-        public static async Task<List<CheckResult>> RunAsync(Action<string> note)
+        /// <param name="note">Told about anything that couldn't be read, in plain words.</param>
+        /// <param name="choices">The person's own answers, used only where Burnish isn't sure.</param>
+        public static async Task<List<CheckResult>> RunAsync(Action<string> note, Choices choices = null)
         {
             var problems = new List<string>();
             var apps = Inventory.Read(problems);
@@ -21,7 +23,8 @@ namespace Burnish.Windows
             using (var catalogue = await WinGetCatalogue.OpenAsync(DataFolder, note).ConfigureAwait(false))
             {
                 var matcher = new Matcher(catalogue, IsArm());
-                return apps.Select(a => Decider.Decide(a, a.Kind == InstallKind.StoreApp ? Match.None : matcher.Find(a))).ToList();
+                Match Find(InstalledApp a) => choices == null ? matcher.Find(a) : choices.Answer(a, matcher.Find(a));
+                return apps.Select(a => Decider.Decide(a, a.Kind == InstallKind.StoreApp ? Match.None : Find(a))).ToList();
             }
         }
 

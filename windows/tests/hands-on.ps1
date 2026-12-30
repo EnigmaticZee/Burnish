@@ -1,6 +1,6 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
-# in this user's list of installed apps, and changes the light or dark setting.
+# in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -24,9 +24,60 @@ function Window-Of($p) {
   $both = New-Object Windows.Automation.AndCondition $byPid, $byName
   [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children, $both)
 }
-function Wait-Until([scriptblock]$test) {
-  for ($i = 0; $i -lt 40; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 250 }
+function Wait-Until([scriptblock]$test, $tries = 40) {
+  for ($i = 0; $i -lt $tries; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 250 }
   return $false
+}
+function Find($p, $name) {
+  $w = Window-Of $p
+  if ($w) { $w.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name)) }
+}
+function Names($p) {
+  $w = Window-Of $p
+  if ($w) { $w.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } }
+}
+function Find-Row($p, $name) {
+  # A long list only holds the rows near the screen, so page through it.
+  $found = Find $p $name
+  if ($found) { return $found }
+  $isList = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::List)
+  foreach ($l in (Window-Of $p).FindAll([Windows.Automation.TreeScope]::Descendants, $isList)) {
+    $scroll = $null
+    if (-not $l.TryGetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern, [ref]$scroll)) { continue }
+    if (-not $scroll.Current.VerticallyScrollable) { continue }
+    $scroll.SetScrollPercent(-1, 0)
+    for ($i = 0; $i -lt 60; $i++) {
+      Start-Sleep -Milliseconds 200
+      $found = Find $p $name
+      if ($found) { return $found }
+      if ($scroll.Current.VerticalScrollPercent -ge 100) { break }
+      $scroll.Scroll('NoAmount', 'LargeIncrement')
+    }
+  }
+}
+function Press($e) { $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
+function Choose($e) { $e.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 }
+function Checked($p) { Wait-Until { (Names $p) -match '^Checked ' } 240 }
+
+# ---- Every screen, with made-up apps ----
+$p = Start-Process $App -ArgumentList '--render-previews', "$PWD\hands-on\screens" -PassThru
+Check 'the pictures finish' ($p.WaitForExit(120000))
+if (Test-Path hands-on\screens\failed.txt) { Get-Content hands-on\screens\failed.txt | Write-Host }
+Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 24)
+
+# ---- Test entries whose right answer is known ----
+$list = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+$entries = @(
+  @{ Key = 'BurnishTest1'; Name = 'VLC media player'; Publisher = 'VideoLAN'; Version = '3.0.1'; Want = 'UpdateAvailable' }
+  @{ Key = 'BurnishTest2'; Name = 'Audacity 99.0'; Publisher = 'Audacity Team'; Version = '99.0'; Want = 'UpToDate' }
+  @{ Key = 'BurnishTest3'; Name = 'Obsidian'; Publisher = 'Somebody Else'; Version = '0.0.1'; Want = 'NeedsConfirmation' }
+  @{ Key = 'BurnishTest4'; Name = 'Burnish Made Up App'; Publisher = 'Nobody'; Version = '1.0'; Want = 'CantCheck' }
+)
+foreach ($e in $entries) {
+  New-Item -Force "$list\$($e.Key)" | Out-Null
+  Set-ItemProperty "$list\$($e.Key)" DisplayName $e.Name
+  Set-ItemProperty "$list\$($e.Key)" Publisher $e.Publisher
+  Set-ItemProperty "$list\$($e.Key)" DisplayVersion $e.Version
 }
 
 # ---- The app ----
@@ -37,6 +88,7 @@ foreach ($light in 1, 0) {
   Set-ItemProperty $themes AppsUseLightTheme $light -Type DWord
   $p = Start-Process $App -PassThru
   Check "${theme}: the window opens" (Wait-Until { Window-Of $p })
+  Check "${theme}: the first check finishes" (Checked $p)
   Start-Sleep 2; Shot "window-$theme"
   (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
   Check "${theme}: closing hides the window" (Wait-Until { -not (Window-Of $p) })
@@ -58,6 +110,36 @@ $p = Start-Process $App -ArgumentList '--minimized' -PassThru; Start-Sleep 4
 Check '--minimized starts without a window' ((-not $p.HasExited) -and (-not (Window-Of $p)))
 Stop-Process -Id $p.Id -Force
 
+# ---- The pages, with this machine's real apps and the test entries ----
+Remove-Item "$env:LOCALAPPDATA\Burnish\choices.json" -ErrorAction SilentlyContinue
+Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
+$p = Start-Process $App -PassThru
+Check 'pages: the check finishes' (Checked $p)
+Check 'pages: the old VLC is under Updates' ([bool](Find-Row $p 'VLC media player'))
+Choose (Find-Row $p 'VLC media player'); Shot 'updates'
+$update = (Window-Of $p).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
+  Where-Object { $_.Current.Name -match '^Update( \d+ apps?)?$' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
+Check 'pages: Update is off, because this build cannot install' ($update -and -not $update.Current.IsEnabled)
+$skip = (Names $p) -match '^Skip \S+$' | Select-Object -First 1
+Press (Find $p $skip)
+Check 'pages: a skipped update leaves Updates' (-not (Find-Row $p 'VLC media player'))
+Choose (Find $p 'Skipped'); Shot 'skipped'
+Check 'pages: and waits under Skipped' ([bool](Find-Row $p 'VLC media player'))
+Choose (Find $p 'Installed'); Shot 'installed'
+Choose (Find $p 'Questions'); Shot 'questions'
+Check 'pages: the unsure Obsidian is a question' ([bool](Find-Row $p 'Obsidian'))
+Choose (Find-Row $p 'Obsidian'); Choose (Find $p 'No'); Press (Find $p 'Save answer'); [void](Checked $p); Start-Sleep 1
+Check 'pages: an answered question goes away' (-not (Find-Row $p 'Obsidian'))
+Choose (Find $p 'Settings'); Shot 'settings'
+Choose (Find $p 'Installing'); Choose (Find $p 'Show me each installer'); Start-Sleep 1; Shot 'settings-installing'
+Stop-Process -Id $p.Id -Force; $p.WaitForExit()
+$p = Start-Process $App -PassThru; [void](Checked $p)
+Check 'pages: the installer choice is saved' ((Get-Content -Raw "$env:LOCALAPPDATA\Burnish\choices.json") -match '"RunInstallers":false')
+Check 'pages: a skipped update is still skipped after a restart' (-not (Find-Row $p 'VLC media player'))
+Choose (Find $p 'Skipped'); Press (Find $p 'Bring it back'); Choose (Find $p 'Updates')
+Check 'pages: Bring it back brings it back' ([bool](Find-Row $p 'VLC media player'))
+Stop-Process -Id $p.Id -Force; $p.WaitForExit()
+
 # ---- The catalogue file ----
 $ErrorActionPreference = 'Continue'
 Invoke-WebRequest -UseBasicParsing 'https://cdn.winget.microsoft.com/cache/source2.msix' -OutFile hands-on\good.msix
@@ -69,19 +151,6 @@ $bytes[$middle] = $bytes[$middle] -bxor 1; [IO.File]::WriteAllBytes("$PWD\hands-
 Check 'one changed byte and it is refused' ($LASTEXITCODE -ne 0 -and -not (Test-Path hands-on\bad.db))
 
 # ---- The check, with test entries whose right answer is known ----
-$list = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
-$entries = @(
-  @{ Key = 'BurnishTest1'; Name = 'VLC media player'; Publisher = 'VideoLAN'; Version = '3.0.1'; Want = 'UpdateAvailable' }
-  @{ Key = 'BurnishTest2'; Name = 'Audacity 99.0'; Publisher = 'Audacity Team'; Version = '99.0'; Want = 'UpToDate' }
-  @{ Key = 'BurnishTest3'; Name = 'Obsidian'; Publisher = 'Somebody Else'; Version = '0.0.1'; Want = 'NeedsConfirmation' }
-  @{ Key = 'BurnishTest4'; Name = 'Burnish Made Up App'; Publisher = 'Nobody'; Version = '1.0'; Want = 'CantCheck' }
-)
-foreach ($e in $entries) {
-  New-Item -Force "$list\$($e.Key)" | Out-Null
-  Set-ItemProperty "$list\$($e.Key)" DisplayName $e.Name
-  Set-ItemProperty "$list\$($e.Key)" Publisher $e.Publisher
-  Set-ItemProperty "$list\$($e.Key)" DisplayVersion $e.Version
-}
 $time = Measure-Command { & $Cli check --all --csv | Set-Content -Encoding UTF8 hands-on\check.csv }
 Check 'the check finishes' ($LASTEXITCODE -eq 0)
 Write-Host "First check, with the catalogue download: $([math]::Round($time.TotalSeconds, 1)) s"

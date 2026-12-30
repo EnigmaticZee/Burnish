@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+
+namespace Burnish.Core
+{
+    /// <summary>What to do when one app has an update.</summary>
+    public enum Policy { Ask, Install, Never }
+
+    public enum Look { SameAsWindows, Pale, Dark }
+
+    /// <summary>Where an app belongs in the window.</summary>
+    public enum Place { Update, Question, Skipped, UpToDate, CantCheck }
+
+    /// <summary>
+    /// Everything the person has chosen, kept in one small file on this PC: the settings, the updates
+    /// they skipped and the questions they answered.
+    /// </summary>
+    [DataContract]
+    public sealed class Choices
+    {
+        /// <summary>0 means only when asked.</summary>
+        [DataMember] public int CheckEveryHours { get; set; }
+        [DataMember] public bool Notify { get; set; }
+        [DataMember] public Look Look { get; set; }
+        [DataMember] public bool KeepBurnishUpdated { get; set; }
+        /// <summary>Burnish runs verified installers itself, or opens each one. Null until it has been asked.</summary>
+        [DataMember] public bool? RunInstallers { get; set; }
+        [DataMember] public bool UpdateWithoutAsking { get; set; }
+        [DataMember] public int WaitDays { get; set; }
+        [DataMember] public bool KeepOldVersions { get; set; }
+        [DataMember] public bool CommunityFixes { get; set; }
+
+        /// <summary>By app: the version that was skipped.</summary>
+        [DataMember] public Dictionary<string, string> Skipped { get; private set; }
+        /// <summary>By app: the package the person said it is.</summary>
+        [DataMember] public Dictionary<string, string> Confirmed { get; private set; }
+        /// <summary>Apps whose question was answered with "leave it alone".</summary>
+        [DataMember] public HashSet<string> LeftAlone { get; private set; }
+        [DataMember] public Dictionary<string, Policy> Policies { get; private set; }
+        /// <summary>By app: the version last mentioned in a notification.</summary>
+        [DataMember] public Dictionary<string, string> Announced { get; private set; }
+        [DataMember] public DateTime LastAnnounced { get; set; }
+
+        public Choices() => SetDefaults(default);
+
+        // Reading a file skips the constructor, so anything the file doesn't mention gets its default here.
+        [OnDeserializing]
+        void SetDefaults(StreamingContext context)
+        {
+            CheckEveryHours = 24;
+            Notify = KeepBurnishUpdated = KeepOldVersions = CommunityFixes = true;
+            WaitDays = 3;
+            Skipped = new Dictionary<string, string>();
+            Confirmed = new Dictionary<string, string>();
+            LeftAlone = new HashSet<string>();
+            Policies = new Dictionary<string, Policy>();
+            Announced = new Dictionary<string, string>();
+            // Not DateTime.MinValue: saving that fails in every time zone ahead of UTC.
+            LastAnnounced = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        }
+
+        /// <summary>
+        /// The same app keeps the same key after an update. Product codes don't: many installers get a
+        /// new one with every version.
+        /// </summary>
+        public static string KeyOf(InstalledApp app) => NameCleaner.Name(app.Name) + "|" + NameCleaner.Publisher(app.Publisher);
+
+        /// <summary>Uses the person's answer when Burnish wasn't sure. A sure match is never changed.</summary>
+        public Match Answer(InstalledApp app, Match match)
+        {
+            if (match.CanRaiseAlert || match.Package == null) return match;
+            string key = KeyOf(app);
+            if (LeftAlone.Contains(key)) return new Match { Reason = "You asked Burnish to leave it alone" };
+            if (Confirmed.TryGetValue(key, out var id) && match.Candidates.FirstOrDefault(p => p.Id == id) is Package chosen)
+                return new Match { Package = chosen, Confidence = Confidence.High, Reason = "You said this is the one" };
+            return match;
+        }
+
+        public Place PlaceOf(CheckResult result)
+        {
+            switch (result.Status)
+            {
+                case Status.UpToDate: return Place.UpToDate;
+                case Status.NeedsConfirmation: return Place.Question;
+                case Status.UpdateAvailable: return IsQuiet(result) ? Place.Skipped : Place.Update;
+                default: return Place.CantCheck;
+            }
+        }
+
+        bool IsQuiet(CheckResult result)
+        {
+            string key = KeyOf(result.App);
+            if (PolicyOf(result.App) == Policy.Never) return true;
+            if (!Skipped.TryGetValue(key, out var version)) return false;
+            if (version == result.NewVersion) return true;
+            // Anything newer than the skipped version shows again.
+            var verdict = UpdateComparator.Compare(version, result.NewVersion);
+            return verdict == Verdict.Same || verdict == Verdict.Older;
+        }
+
+        public Policy PolicyOf(InstalledApp app) => Policies.TryGetValue(KeyOf(app), out var policy) ? policy : Policy.Ask;
+
+        public void SetPolicy(InstalledApp app, Policy policy)
+        {
+            if (policy == Policy.Ask) Policies.Remove(KeyOf(app));
+            else Policies[KeyOf(app)] = policy;
+        }
+
+        public void Skip(CheckResult result) => Skipped[KeyOf(result.App)] = result.NewVersion;
+
+        /// <summary>Undoes Skip and Never tell me.</summary>
+        public void BringBack(InstalledApp app)
+        {
+            Skipped.Remove(KeyOf(app));
+            if (PolicyOf(app) == Policy.Never) SetPolicy(app, Policy.Ask);
+        }
+
+        public void Confirm(InstalledApp app, Package package)
+        {
+            Confirmed[KeyOf(app)] = package.Id;
+            LeftAlone.Remove(KeyOf(app));
+        }
+
+        public void LeaveAlone(InstalledApp app)
+        {
+            LeftAlone.Add(KeyOf(app));
+            Confirmed.Remove(KeyOf(app));
+        }
+
+        public bool WasAnswered(InstalledApp app) => LeftAlone.Contains(KeyOf(app)) || Confirmed.ContainsKey(KeyOf(app));
+
+        public void AskAgain(InstalledApp app)
+        {
+            LeftAlone.Remove(KeyOf(app));
+            Confirmed.Remove(KeyOf(app));
+        }
+
+        public bool IsCheckDue(DateTime? last, DateTime now) =>
+            CheckEveryHours > 0 && (last == null || now < last || now - last >= TimeSpan.FromHours(CheckEveryHours));
+
+        /// <summary>The updates worth a notification: at most one a day, and never the same version twice.</summary>
+        public List<CheckResult> TakeNews(IEnumerable<CheckResult> updates, DateTime now)
+        {
+            var none = new List<CheckResult>();
+            if (!Notify || (now >= LastAnnounced && now - LastAnnounced < TimeSpan.FromHours(24))) return none;
+            var news = updates.Where(u => !Announced.TryGetValue(KeyOf(u.App), out var said) || said != u.NewVersion).ToList();
+            if (news.Count == 0) return none;
+            foreach (var u in news) Announced[KeyOf(u.App)] = u.NewVersion;
+            LastAnnounced = now;
+            return news;
+        }
+
+        static DataContractJsonSerializer Json() =>
+            new DataContractJsonSerializer(typeof(Choices), new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
+
+        /// <summary>Reads the saved choices. A damaged file is put aside, not deleted, and the defaults are used.</summary>
+        public static Choices Load(string path)
+        {
+            if (!File.Exists(path)) return new Choices();
+            try
+            {
+                using (var file = File.OpenRead(path)) return (Choices)Json().ReadObject(file) ?? new Choices();
+            }
+            catch (Exception e) when (e is SerializationException || e is FormatException || e is InvalidCastException)
+            {
+                string aside = path + ".damaged";
+                File.Delete(aside);
+                File.Move(path, aside);
+                return new Choices();
+            }
+        }
+
+        /// <summary>Writes a new file first, so a crash half way never damages the saved one.</summary>
+        public void Save(string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string next = path + ".new";
+            using (var file = File.Create(next)) Json().WriteObject(file, this);
+            if (File.Exists(path)) File.Replace(next, path, null);
+            else File.Move(next, path);
+        }
+    }
+}

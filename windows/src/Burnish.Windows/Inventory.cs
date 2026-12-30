@@ -62,6 +62,7 @@ namespace Burnish.Windows
             if (release.EndsWith("Update", StringComparison.OrdinalIgnoreCase) || release.Equals("Hotfix", StringComparison.OrdinalIgnoreCase)) return null;
 
             string program = ProgramPath(Text("DisplayIcon"));
+            var (iconPath, iconIndex) = IconPath(Text("DisplayIcon"));
             return new InstalledApp
             {
                 Name = display,
@@ -69,20 +70,29 @@ namespace Burnish.Windows
                 ListedVersion = Text("DisplayVersion"),
                 FileVersion = FileVersion(program),
                 ProgramPath = program,
+                IconPath = iconPath,
+                IconIndex = iconIndex,
                 ProductCode = code,
                 UpgradeCode = upgradeCodes.TryGetValue(code.ToUpperInvariant(), out var upgrade) ? upgrade : null,
                 Kind = InstallKind.Desktop,
             };
         }
 
+        /// <summary>Splits "C:\App\app.exe,2" into the file and the icon's place in it.</summary>
+        internal static (string Path, int Index) IconPath(string icon)
+        {
+            if (string.IsNullOrEmpty(icon)) return (null, 0);
+            string path = Environment.ExpandEnvironmentVariables(icon).Trim();
+            int index = 0, comma = path.LastIndexOf(',');
+            if (comma > 0 && int.TryParse(path.Substring(comma + 1).Trim(), out index)) path = path.Substring(0, comma);
+            return (path.Trim().Trim('"'), index);
+        }
+
         /// <summary>The program an entry's icon comes from, or null when that isn't the app itself.</summary>
         internal static string ProgramPath(string icon)
         {
             if (string.IsNullOrEmpty(icon)) return null;
-            string path = Environment.ExpandEnvironmentVariables(icon).Trim();
-            int comma = path.LastIndexOf(',');
-            if (comma > 0 && int.TryParse(path.Substring(comma + 1).Trim(), out _)) path = path.Substring(0, comma);
-            path = path.Trim().Trim('"');
+            string path = IconPath(icon).Path;
             if (!path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
             string file = path.Substring(path.LastIndexOf('\\') + 1).ToLowerInvariant();
             // An installer's own version says nothing about the app's.
@@ -153,12 +163,15 @@ namespace Burnish.Windows
                         string signedBy = package.SignatureKind.ToString();
                         if (signedBy == "System") continue; // part of Windows
                         dynamic id = package.Id, v = id.Version;
+                        string logo = null;
+                        try { logo = ((Uri)package.Logo)?.LocalPath; } catch (Exception) { /* no picture, so the plain icon is used */ }
                         apps.Add(new InstalledApp
                         {
                             Name = (string)package.DisplayName,
                             Publisher = (string)package.PublisherDisplayName,
                             ListedVersion = $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}",
                             FamilyName = (string)id.FamilyName,
+                            IconPath = logo,
                             Kind = signedBy == "Store" ? InstallKind.StoreApp : InstallKind.Sideloaded,
                         });
                     }

@@ -6,7 +6,10 @@ What exists so far:
 
 - **The check command**, `burnish-cli check`: lists the apps on a PC and which are out of date, using
   Microsoft's WinGet catalogue. It only reads; it changes nothing.
-- **An empty app:** a tray icon and a window with nothing in it.
+- **The app:** the bell by the clock with its pop-up, and a window with Updates, Installed, Questions,
+  Skipped and Settings, in pale and dark. It checks for updates. **It can't install them yet**, so the
+  Update buttons are off, and the settings about installing, community fixes and Burnish's own updates
+  are saved but do nothing until those parts exist.
 
 ## What it connects to
 
@@ -18,7 +21,14 @@ No account, no telemetry, no server of our own. This is every request it makes:
 
 The list of installed apps never leaves the PC.
 
+## Files it keeps
+
+In `%LOCALAPPDATA%\Burnish`: the saved catalogue and `choices.json` (settings, skipped updates and
+answers). Turning on "Start with Windows" adds Burnish to this user's list of startup apps.
+
 ## Tests
 
 `dotnet test tests/Burnish.Core.Tests` runs the rules on Windows, a Mac or Linux. On every push, GitHub
 also builds the app and uses it on a clean Windows machine (`tests/hands-on.ps1`).
+
+`Burnish.exe --render-previews <folder>` saves a picture of every screen, with made-up apps.

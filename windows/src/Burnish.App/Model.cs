@@ -1,0 +1,525 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using Burnish.Core;
+using Burnish.Windows;
+
+namespace Burnish.App
+{
+    /// <summary>Installs updates. There isn't one yet: it comes with the refusal tests in the next stage.</summary>
+    interface IUpdater
+    {
+        Task RunAsync(UpdateRun run, bool runInstallers);
+    }
+
+    /// <summary>One thing Burnish did to an app, for its history.</summary>
+    sealed class PastUpdate
+    {
+        public string When { get; set; }
+        public string Version { get; set; }
+        public bool InUse { get; set; }
+    }
+
+    /// <summary>One package the person can choose when Burnish isn't sure.</summary>
+    sealed class Answer : Observable
+    {
+        bool chosen;
+        public Package Package;
+        public string Text { get; set; }
+        public string More { get; set; }
+        public bool Chosen { get => chosen; set => Set(ref chosen, value); }
+    }
+
+    sealed class Option
+    {
+        public string Text { get; set; }
+        public object Value { get; set; }
+    }
+
+    /// <summary>One app as the window shows it.</summary>
+    sealed class AppItem : Observable
+    {
+        readonly Model model;
+        ImageSource icon;
+        bool ticked;
+
+        public AppItem(Model model, CheckResult result)
+        {
+            this.model = model;
+            Result = result;
+            ticked = !result.IsMajorUpgrade; // may cost money, so never by default
+            if (result.Status != Status.NeedsConfirmation) return;
+            foreach (var p in result.Match.Candidates)
+                Answers.Add(new Answer { Package = p, Text = p.Name, More = $"{p.Id}, newest version {p.LatestVersion}" });
+            Answers.Add(new Answer { Text = Answers.Count == 1 ? "No" : "None of these", More = $"Leave {Name} alone and stop asking" });
+            // Nothing is chosen for the person: a guess here would become an alert.
+        }
+
+        public CheckResult Result { get; }
+        public InstalledApp App => Result.App;
+        public Place Place => model.Choices.PlaceOf(Result);
+        /// <summary>The catalogue's tidy name when Burnish is sure which app it is.</summary>
+        public string Name => Result.Match.CanRaiseAlert && Result.Match.Package.Name.Length > 0 ? Result.Match.Package.Name : App.Name;
+        public string Version => App.Version ?? "";
+        public string NewVersion => Result.NewVersion;
+        public string Title => Name + " " + NewVersion;
+        public ImageSource Icon { get => icon; set => Set(ref icon, value); }
+        public bool Ticked { get => ticked; set { Set(ref ticked, value); model.TicksChanged(); } }
+
+        // What only some updates have; the window leaves out what is missing.
+        public string Released { get; set; }
+        public int Megabytes { get; set; }
+        public List<string> Notes { get; set; } = new List<string>();
+        public string NotesAddress { get; set; }
+        public string Safety { get; set; }
+        public List<PastUpdate> Past { get; set; } = new List<PastUpdate>();
+        public string SkippedOn { get; set; }
+
+        public string YouHave => $"You have {(Version.Length > 0 ? Version : "an unknown version")}."
+            + (Released == null ? "" : $" Released {Released}{(Megabytes > 0 ? $", {Megabytes} MB" : "")}.");
+        public string Major => Result.IsMajorUpgrade ? "This is a major upgrade, which may cost money. Burnish leaves it unticked." : "";
+        public string SafetyTitle => Safety != null ? "Is it safe?" : "Where it comes from";
+        public string SafetyText => Safety ?? $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}.";
+        public string SkipText => "Skip " + NewVersion;
+
+        // Skipped
+        public bool IsMuted => model.Choices.PolicyOf(App) == Policy.Never;
+        public string SkippedLine => $"You have {Version}." + (IsMuted ? " You asked never to be told." : SkippedOn == null ? " You skipped this one." : $" Skipped on {SkippedOn}.");
+        public string NextText => IsMuted ? $"Burnish stays quiet about every update to {Name} until you bring it back."
+            : $"Burnish stays quiet about {NewVersion}. When something newer comes out, it shows up in Updates again.";
+
+        // Questions
+        public List<Answer> Answers { get; } = new List<Answer>();
+        public string Question => Answers.Count == 2 ? $"Is this {Answers[0].Text}?" : $"Which {Name} is this?";
+        public string QuestionShort => Answers.Count == 2 ? "Is this the right app?" : "Which one is it?";
+        public string QuestionLine => $"You have {Version}. " + (Answers.Count == 2 ? "Burnish found one app that could be it." : $"{Answers.Count - 1} apps fit it.");
+
+        // Installed
+        public string StateText
+        {
+            get
+            {
+                switch (Place)
+                {
+                    case Place.UpToDate: return "Up to date.";
+                    case Place.Update: return NewVersion + " is available.";
+                    case Place.Skipped: return NewVersion + " is skipped.";
+                    case Place.Question: return "Burnish has a question about it.";
+                    default: return Result.Reason.TrimEnd('.') + ".";
+                }
+            }
+        }
+        public string InstalledLine => (Version.Length > 0 ? $"Version {Version}. " : "") + StateText;
+        public bool CanHaveUpdates => Place != Place.CantCheck && Place != Place.Question;
+        public string PolicyLine => "Just for " + Name;
+        public Policy Policy { get => model.Choices.PolicyOf(App); set => model.SetPolicy(this, value); }
+        public bool WasAnswered => model.Choices.WasAnswered(App);
+
+        // The row in each list
+        public string Label
+        {
+            get
+            {
+                if (model.Page != Page.Installed) return "";
+                if (App.Kind == InstallKind.StoreApp) return "Store";
+                switch (Place)
+                {
+                    case Place.Update: return "Update";
+                    case Place.Question: return "Question";
+                    case Place.Skipped: return "Skipped";
+                    case Place.CantCheck: return "Can't check";
+                    default: return "";
+                }
+            }
+        }
+        public string RowLine => model.Page == Page.Installed ? Version : model.Page == Page.Questions ? QuestionShort : NewVersion;
+
+        public void Refresh() => Changed();
+    }
+
+    enum Stage { Waiting, Downloading, Checking, Installing, Updated, Refused, Skipped }
+
+    /// <summary>One app's way through an update.</summary>
+    sealed class RunItem : Observable
+    {
+        Stage stage;
+        double part;
+        string problem = "";
+
+        public RunItem(AppItem app) => App = app;
+        public AppItem App { get; }
+        public string Name => App.Name;
+        public string From { get; set; } = "";
+        public string Signer { get; set; }
+        public Stage Stage { get => stage; set { stage = value; Changed(); } }
+        /// <summary>How much is downloaded, from 0 to 1.</summary>
+        public double Part { get => part; set { part = value; Changed(); } }
+        /// <summary>Why it was refused, in plain words.</summary>
+        public string Problem { get => problem; set { problem = value; Changed(); } }
+
+        public bool IsDone => stage == Stage.Updated;
+        string Size => App.Megabytes > 0 ? $"{(int)(part * App.Megabytes)} of {App.Megabytes} MB" : $"{(int)(part * 100)}%";
+        public string Line => stage == Stage.Waiting ? "Waiting" : stage == Stage.Downloading ? "Downloading, " + Size : stage == Stage.Checking ? "Checking"
+            : stage == Stage.Installing ? "Installing" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not installed";
+        public string Where => stage == Stage.Refused ? problem : From.Length > 0 ? "From " + From : "";
+        public string SizeLine => stage < Stage.Downloading ? "" : Size;
+        public List<Step> Steps => new List<Step>
+        {
+            new Step("Download", stage, Stage.Downloading),
+            new Step("Check nobody changed the file", stage, Stage.Checking),
+            new Step(Signer == null ? "Check the source, as it isn't signed" : "Check it is signed by " + Signer, stage, Stage.Checking),
+            new Step("Install " + App.NewVersion, stage, Stage.Installing),
+        };
+    }
+
+    sealed class Step
+    {
+        public Step(string text, Stage now, Stage own)
+        {
+            Text = text;
+            IsDone = now == Stage.Updated || (now > own && now < Stage.Updated);
+            IsNow = now == own;
+            When = IsDone ? "Done" : IsNow ? "Now" : "";
+        }
+        public string Text { get; }
+        public string When { get; }
+        public bool IsDone { get; }
+        public bool IsNow { get; }
+        public bool IsLater => !IsDone && !IsNow;
+    }
+
+    /// <summary>Everything being updated at the moment.</summary>
+    sealed class UpdateRun : Observable
+    {
+        RunItem selected;
+        bool stopping;
+
+        public UpdateRun(IEnumerable<AppItem> apps)
+        {
+            Items = apps.Select(a => new RunItem(a)).ToList();
+            foreach (var item in Items) item.PropertyChanged += (s, e) => { Changed(nameof(Summary)); Changed(nameof(Overall)); };
+            selected = Items.FirstOrDefault();
+        }
+        public List<RunItem> Items { get; }
+        public RunItem Selected { get => selected; set => Set(ref selected, value); }
+        /// <summary>The person asked to stop once the app being updated is finished.</summary>
+        public bool Stopping { get => stopping; set { Set(ref stopping, value); Changed(nameof(CanStop)); } }
+        public bool CanStop => !stopping;
+        public string Summary => $"{Items.Count(i => i.IsDone)} of {Items.Count} done";
+        public double Overall => Items.Count == 0 ? 0 : Items.Sum(i => i.Stage >= Stage.Updated ? 1 : i.Part * 0.8) / Items.Count;
+    }
+
+    enum Page { Updates, Installed, Questions, Skipped, Settings }
+
+    /// <summary>What the window and the pop-up show. Lives on the window's thread.</summary>
+    sealed class Model : Observable
+    {
+        readonly string choicesPath;
+        List<AppItem> all = new List<AppItem>();
+        Page page;
+        bool checking;
+        string problem = "", search = "";
+        DateTime? checkedAt, triedAt;
+        AppItem update, installed, question, skipped;
+        UpdateRun run;
+
+        /// <param name="path">Where choices are saved; null keeps them in memory.</param>
+        public Model(Choices choices, string path)
+        {
+            Choices = choices;
+            choicesPath = path;
+            Settings = new SettingsModel(this);
+            CheckAgain = new Do(() => _ = CheckAsync());
+            UpdateTicked = new Do(() => StartUpdate(Updates.Where(u => u.Ticked)));
+            UpdateOne = new Do(o => { if (o is AppItem item) StartUpdate(new[] { item }); });
+            Skip = new Do(() => { if (Update != null) { Choices.Skip(Update.Result); SaveAndRefresh(); } });
+            BringBack = new Do(() => { if (SkippedApp != null) { Choices.BringBack(SkippedApp.App); SaveAndRefresh(); } });
+            SaveAnswer = new Do(() => _ = AnswerAsync());
+            AskAgain = new Do(() => { if (InstalledApp != null) { Choices.AskAgain(InstalledApp.App); Save(); _ = CheckAsync(); } });
+            StopRun = new Do(() => { if (Run != null) Run.Stopping = true; });
+        }
+
+        public Choices Choices { get; }
+        public SettingsModel Settings { get; }
+        public IUpdater Updater { get; set; }
+        /// <summary>Asks the first-update question. True when it was answered.</summary>
+        public Func<bool> AskHowToInstall { get; set; } = () => false;
+        /// <summary>Raised with the updates worth a notification.</summary>
+        public event Action<List<AppItem>> News;
+
+        public Do CheckAgain { get; }
+        public Do UpdateTicked { get; }
+        public Do UpdateOne { get; }
+        public Do Skip { get; }
+        public Do BringBack { get; }
+        public Do SaveAnswer { get; }
+        public Do AskAgain { get; }
+        public Do StopRun { get; }
+
+        public Page Page { get => page; set { page = value; foreach (var a in all) a.Refresh(); Changed(); } }
+
+        // ---- The lists ----
+        public List<AppItem> Updates { get; private set; } = new List<AppItem>();
+        public List<AppItem> Installed { get; private set; } = new List<AppItem>();
+        public List<AppItem> Questions { get; private set; } = new List<AppItem>();
+        public List<AppItem> Skipped { get; private set; } = new List<AppItem>();
+        public AppItem Update { get => update; set { if (value != null || Updates.Count == 0) Set(ref update, value); } }
+        public AppItem InstalledApp { get => installed; set { if (value != null || Installed.Count == 0) Set(ref installed, value); } }
+        public AppItem Question { get => question; set { if (value != null || Questions.Count == 0) Set(ref question, value); } }
+        public AppItem SkippedApp { get => skipped; set { if (value != null || Skipped.Count == 0) Set(ref skipped, value); } }
+        public int InstalledCount => all.Count;
+        public string SearchHint => $"Search {all.Count} apps";
+        public string Search
+        {
+            get => search;
+            set { search = value ?? ""; FilterInstalled(); Changed(nameof(Search)); Changed(nameof(Installed)); Changed(nameof(InstalledApp)); }
+        }
+
+        void FilterInstalled()
+        {
+            Installed = all.Where(a => a.Name.IndexOf(search.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0).ToList();
+            InstalledApp = Keep(Installed, InstalledApp);
+        }
+
+        // ---- The words ----
+        public bool IsChecking { get => checking; private set { checking = value; Changed(); } }
+        public bool CanCheck => !checking && run == null;
+        public string CheckedText => checking ? "Checking now…" : checkedAt == null ? (problem.Length > 0 ? "The last check didn't finish" : "Not checked yet") : "Checked " + Ago(DateTime.UtcNow - checkedAt.Value);
+        public string Problem { get => problem; private set { problem = value; Changed(); } }
+        public string PopupTitle => Updates.Count > 0 ? Count(Updates.Count, "update") : checking ? "Checking" : checkedAt == null ? "Burnish" : "Everything is up to date";
+        public string EmptyTitle => checking ? "Looking for updates" : checkedAt == null ? "Not checked yet" : "Everything is up to date";
+        public string EmptyText => problem.Length > 0 ? problem : checking ? "This takes a few seconds." : checkedAt == null ? "Press Check again to look for updates."
+            : all.Any(a => a.Place == Place.CantCheck) ? $"{Count(all.Count(a => a.Place == Place.CantCheck), "app")} can't be checked. Installed shows which." : "Burnish will tell you when something new comes out.";
+        public bool CanInstall => Updater != null && run == null;
+        int TickedCount => Updates.Count(u => u.Ticked);
+        public bool CanUpdateTicked => CanInstall && TickedCount > 0;
+        public string UpdateButton => TickedCount == 0 ? "Update" : "Update " + Count(TickedCount, "app");
+        public string TickedText
+        {
+            get
+            {
+                if (TickedCount == 0) return "Nothing selected";
+                int size = Updates.Where(u => u.Ticked).Sum(u => u.Megabytes);
+                return $"{TickedCount} selected{(size > 0 ? $", {size} MB" : "")}" + (Updater == null ? ". This early build only checks. It can't install yet." : "");
+            }
+        }
+        public string SkippedText => Skipped.Count + " skipped";
+        public string InstalledSummary
+        {
+            get
+            {
+                var parts = new List<string> { all.Count(a => a.Place == Place.UpToDate) + " up to date" };
+                if (Updates.Count > 0) parts.Add(Count(Updates.Count, "update"));
+                if (Questions.Count > 0) parts.Add(Count(Questions.Count, "question"));
+                if (Skipped.Count > 0) parts.Add(Skipped.Count + " skipped");
+                int cant = all.Count(a => a.Place == Place.CantCheck);
+                if (cant > 0) parts.Add(cant + " can't be checked");
+                return string.Join(", ", parts);
+            }
+        }
+        /// <summary>The first few updates, for the pop-up.</summary>
+        public List<AppItem> TopUpdates => Updates.Take(6).ToList();
+        public string MoreText => Updates.Count > 6 ? $"And {Updates.Count - 6} more in Burnish" : "";
+
+        static string Count(int n, string what) => n + " " + what + (n == 1 ? "" : "s");
+        static string Ago(TimeSpan t) => t.TotalMinutes < 1 ? "just now" : t.TotalMinutes < 60 ? Count((int)t.TotalMinutes, "minute") + " ago"
+            : t.TotalHours < 24 ? Count((int)t.TotalHours, "hour") + " ago" : Count((int)t.TotalDays, "day") + " ago";
+
+        /// <summary>Called when a tick changes and as time passes.</summary>
+        public void TicksChanged()
+        {
+            foreach (var name in new[] { nameof(CanUpdateTicked), nameof(UpdateButton), nameof(TickedText) }) Changed(name);
+        }
+        public void TimePassed() => Changed(nameof(CheckedText));
+
+        // ---- Checking ----
+        public async Task CheckAsync()
+        {
+            if (!CanCheck) return;
+            problem = "";
+            triedAt = DateTime.UtcNow;
+            IsChecking = true;
+            var notes = new List<string>();
+            try
+            {
+                var results = await Task.Run(() => Checker.RunAsync(notes.Add, Choices));
+                Show(results, DateTime.UtcNow);
+                var items = all;
+                _ = Task.Run(() => { foreach (var item in items) item.Icon = Icons.For(item.App); });
+                var news = Choices.TakeNews(Updates.Select(u => u.Result), DateTime.UtcNow);
+                if (news.Count > 0)
+                {
+                    Save();
+                    News?.Invoke(Updates.Where(u => news.Contains(u.Result)).ToList());
+                }
+            }
+            // A check can fail for many outside reasons (no network, a broken download). Say so and carry on.
+            catch (Exception e)
+            {
+                problem = "The check didn't finish: " + e.Message;
+            }
+            finally
+            {
+                if (problem.Length == 0) problem = string.Join(" ", notes);
+                IsChecking = false;
+            }
+        }
+
+        /// <summary>A check that failed is tried again after an hour, not every minute.</summary>
+        public bool IsCheckDue => CanCheck && Choices.IsCheckDue(checkedAt, DateTime.UtcNow)
+            && (triedAt == null || DateTime.UtcNow < triedAt || DateTime.UtcNow - triedAt >= TimeSpan.FromHours(1));
+
+        void Show(IEnumerable<CheckResult> results, DateTime when)
+        {
+            var before = all.GroupBy(a => Choices.KeyOf(a.App)).ToDictionary(g => g.Key, g => g.First());
+            var items = results.Where(r => !r.IsTool).Select(r => new AppItem(this, r)).ToList();
+            foreach (var item in items)
+            {
+                if (!before.TryGetValue(Choices.KeyOf(item.App), out var old)) continue;
+                item.Icon = old.Icon;
+                if (old.NewVersion == item.NewVersion) item.Ticked = old.Ticked;
+            }
+            Show(items, when);
+        }
+
+        public void Show(IEnumerable<AppItem> items, DateTime when)
+        {
+            checkedAt = when;
+            all = items.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            Sort();
+        }
+
+        void Sort()
+        {
+            List<AppItem> In(Place place) => all.Where(a => a.Place == place).ToList();
+            Updates = In(Place.Update);
+            Questions = In(Place.Question);
+            Skipped = In(Place.Skipped);
+            update = Keep(Updates, update);
+            question = Keep(Questions, question);
+            skipped = Keep(Skipped, skipped);
+            FilterInstalled();
+            foreach (var a in all) a.Refresh();
+            Changed();
+            SelectAgain();
+        }
+
+        /// <summary>A list that gets new rows drops its selection and says so here. This puts it back.</summary>
+        void SelectAgain()
+        {
+            foreach (var name in new[] { nameof(Update), nameof(InstalledApp), nameof(Question), nameof(SkippedApp) }) Changed(name);
+        }
+
+        /// <summary>The same app stays selected after a new check; otherwise the first one is.</summary>
+        static AppItem Keep(List<AppItem> list, AppItem was) =>
+            (was == null ? null : list.FirstOrDefault(a => Choices.KeyOf(a.App) == Choices.KeyOf(was.App))) ?? list.FirstOrDefault();
+
+        // ---- The person's choices ----
+        public void SetPolicy(AppItem item, Policy policy)
+        {
+            Choices.SetPolicy(item.App, policy);
+            SaveAndRefresh();
+        }
+
+        async Task AnswerAsync()
+        {
+            var answer = Question?.Answers.FirstOrDefault(a => a.Chosen);
+            if (answer == null) return;
+            if (answer.Package == null) Choices.LeaveAlone(Question.App);
+            else Choices.Confirm(Question.App, answer.Package);
+            Save();
+            await CheckAsync(); // the catalogue is saved, so this is quick
+        }
+
+        void SaveAndRefresh()
+        {
+            Save();
+            Sort();
+        }
+
+        public void Save()
+        {
+            if (choicesPath == null) return;
+            try { Choices.Save(choicesPath); }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                Problem = "Burnish couldn't save your choices: " + e.Message;
+            }
+        }
+
+        // ---- Updating ----
+        public UpdateRun Run { get => run; set { run = value; Changed(); } }
+
+        async void StartUpdate(IEnumerable<AppItem> chosen)
+        {
+            var items = chosen.ToList();
+            if (!CanInstall || items.Count == 0) return;
+            if (Choices.RunInstallers == null && !AskHowToInstall()) return;
+            Run = new UpdateRun(items);
+            try { await Updater.RunAsync(Run, Choices.RunInstallers == true); }
+            catch (Exception e) { problem = "Updating stopped: " + e.Message; }
+            finally { Run = null; }
+            await CheckAsync();
+        }
+
+        // ---- Diagnostics ----
+        public string Diagnostics()
+        {
+            var text = new StringBuilder();
+            text.AppendLine($"Burnish {SettingsModel.VersionNumber}, {Environment.OSVersion}, {(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}");
+            text.AppendLine($"Checked: {(checkedAt == null ? "never" : checkedAt.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC")}");
+            if (problem.Length > 0) text.AppendLine(problem);
+            text.AppendLine(InstalledSummary).AppendLine();
+            foreach (var a in all)
+                text.AppendLine($"{a.Place}: {a.App.Name} | listed {a.App.ListedVersion} | file {a.App.FileVersion} | new {a.NewVersion} | {a.Result.Match.Confidence} {a.Result.Match.Package?.Id} | {a.Result.Match.Reason} | {a.Result.Reason}");
+            return text.ToString();
+        }
+    }
+
+    /// <summary>The Settings page. Every change is saved at once.</summary>
+    sealed class SettingsModel : Observable
+    {
+        readonly Model model;
+        Choices Choices => model.Choices;
+
+        public SettingsModel(Model model) => this.model = model;
+
+        void Keep(Action change)
+        {
+            change();
+            model.Save();
+            Changed();
+        }
+
+        static Option O(string text, object value) => new Option { Text = text, Value = value };
+        public Option[] Times { get; } = { O("Once a day", 24), O("Every 6 hours", 6), O("Once a week", 168), O("Only when I ask", 0) };
+        public Option[] Looks { get; } = { O("Same as Windows", Look.SameAsWindows), O("Pale", Look.Pale), O("Dark", Look.Dark) };
+        public Option[] Waits { get; } = { O("1 day", 1), O("3 days", 3), O("1 week", 7), O("2 weeks", 14) };
+        public Option[] Policies { get; } = { O("Ask me", Policy.Ask), O("Install it for me", Policy.Install), O("Never tell me", Policy.Never) };
+
+        public int CheckEvery { get => Choices.CheckEveryHours; set => Keep(() => Choices.CheckEveryHours = value); }
+        public bool Notify { get => Choices.Notify; set => Keep(() => Choices.Notify = value); }
+        public Look Look { get => Choices.Look; set => Keep(() => { Choices.Look = value; Theme.Use(value); }); }
+        public bool KeepBurnishUpdated { get => Choices.KeepBurnishUpdated; set => Keep(() => Choices.KeepBurnishUpdated = value); }
+        // Two answers to one question, neither chosen until the person has been asked.
+        public bool RunThem => Choices.RunInstallers == true;
+        public bool ShowThem => Choices.RunInstallers == false;
+        public void ChooseInstaller(bool run)
+        {
+            if (Choices.RunInstallers != run) Keep(() => Choices.RunInstallers = run);
+        }
+        public bool WithoutAsking { get => Choices.UpdateWithoutAsking; set => Keep(() => Choices.UpdateWithoutAsking = value); }
+        public int Wait { get => Choices.WaitDays; set => Keep(() => Choices.WaitDays = value); }
+        public bool KeepOld { get => Choices.KeepOldVersions; set => Keep(() => Choices.KeepOldVersions = value); }
+        public bool Community { get => Choices.CommunityFixes; set => Keep(() => Choices.CommunityFixes = value); }
+        public bool StartsWithWindows { get => Startup.IsOn; set { Startup.Set(value); Changed(); } }
+
+        public static string VersionNumber => Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+        public string VersionText => "Burnish " + VersionNumber;
+    }
+}

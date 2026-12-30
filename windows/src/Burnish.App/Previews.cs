@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Burnish.Core;
+
+namespace Burnish.App
+{
+    /// <summary>
+    /// Saves a picture of every screen in pale and dark, with made-up apps, so a change to the look can be
+    /// checked without a Windows PC: Burnish.exe --render-previews &lt;folder&gt;.
+    /// </summary>
+    static class Previews
+    {
+        public static int Render(string folder)
+        {
+            try
+            {
+                Directory.CreateDirectory(folder);
+                Theme.Follow(Application.Current, Look.Pale);
+                foreach (var look in new[] { Look.Pale, Look.Dark })
+                {
+                    Theme.Use(look);
+                    string Name(string screen) => Path.Combine(folder, $"{screen}-{look.ToString().ToLowerInvariant()}.png");
+
+                    var model = Sample();
+                    var window = new MainWindow(model) { AllowClose = true };
+                    Offscreen(window);
+                    foreach (var page in new[] { Page.Updates, Page.Installed, Page.Questions, Page.Skipped })
+                    {
+                        window.Open(page);
+                        Save(window, Name(page.ToString().ToLowerInvariant()));
+                    }
+                    for (int group = 0; group < 4; group++)
+                    {
+                        window.OpenSettings(group);
+                        Save(window, Name("settings-" + (group + 1)));
+                    }
+                    window.Open(Page.Updates);
+                    model.Run = SampleRun(model);
+                    Save(window, Name("updating"));
+                    model.Run = null;
+                    model.Show(new List<AppItem>(), DateTime.UtcNow);
+                    Save(window, Name("nothing-to-update"));
+                    window.Close();
+
+                    var popup = new TrayPopup(Sample(), () => { });
+                    Offscreen(popup);
+                    Save(popup, Name("pop-up"));
+                    popup.Close();
+
+                    var ask = new AskWindow { WindowStartupLocation = WindowStartupLocation.Manual };
+                    Offscreen(ask);
+                    Save(ask, Name("first-update"));
+                    ask.Close();
+                }
+                return 0;
+            }
+            catch (Exception e)
+            {
+                File.WriteAllText(Path.Combine(folder, "failed.txt"), e.ToString());
+                return 1;
+            }
+        }
+
+        static void Offscreen(Window window)
+        {
+            window.ShowActivated = false;
+            window.ShowInTaskbar = false;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = window.Top = -5000;
+            window.Show();
+        }
+
+        static void Save(Window window, string path)
+        {
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle); // let it draw first
+            var content = (FrameworkElement)window.Content;
+            var edge = content.Margin;
+            int width = (int)Math.Ceiling(content.ActualWidth + edge.Left + edge.Right), height = (int)Math.Ceiling(content.ActualHeight + edge.Top + edge.Bottom);
+            var picture = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            picture.Render(content);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(picture));
+            using (var file = File.Create(path)) png.Save(file);
+        }
+
+        // ---- Made-up apps ----
+        static Model Sample()
+        {
+            var choices = new Choices { RunInstallers = true };
+            var model = new Model(choices, null) { Updater = new NoUpdater() };
+            var items = new List<AppItem>
+            {
+                Item(model, "Paper Kite", "161.0", "162.0.2", 84, "29 December", "Notes keep their colour after a restart.", "Private windows open faster.", "Fixes a crash when printing long pages."),
+                Item(model, "Little Lathe", "5.2.1", "5.3.0", 391, "22 December", "Faster previews in large scenes.", "Fixes files that would not open from a network drive."),
+                Item(model, "Corner Table", "1.0.9230", "1.0.9241", 118, "28 December", "Fixes screen sharing on two monitors."),
+                Item(model, "Blue Pencil", "4.51.80", "4.52.119", 164, "16 December", "Search remembers your last filters."),
+                Item(model, "Quiet Post", "6.4.1", "6.5.0", 52, "27 December", "Folders can be reordered by dragging."),
+                Item(model, "Harbour Light", "3.8.0", "4.0.0", 210, "12 December", "A new home screen."),
+                Item(model, "Wayfinder", "4.3.9", "5.1.0", 40, "19 December", "Connects faster after the PC wakes up."),
+                new AppItem(model, new CheckResult { App = App("Slow Radio", "152.0.7961"), Status = Status.UpToDate, Match = Sure("Slow Radio") }),
+                new AppItem(model, new CheckResult { App = App("Desk Lamp Control", "2.4.1"), Status = Status.CantCheck, Reason = "Not in WinGet's catalogue" }),
+                Unsure(model),
+            };
+            choices.Skip(items.Single(i => i.Name == "Wayfinder").Result);
+            items.Single(i => i.Name == "Slow Radio").Past = new List<PastUpdate>
+            {
+                new PastUpdate { When = "Yesterday", Version = "152.0.7961", InUse = true },
+                new PastUpdate { When = "9 December", Version = "151.0.7922" },
+            };
+            foreach (var item in items) item.Icon = Icons.For(item.App);
+            model.Show(items, DateTime.UtcNow.AddMinutes(-7));
+            return model;
+        }
+
+        static InstalledApp App(string name, string version) => new InstalledApp { Name = name, Publisher = name + " Ltd", ListedVersion = version };
+        static Match Sure(string name) => new Match { Package = Listed(name, name.Replace(" ", ""), ""), Confidence = Confidence.High, Reason = "Same product code and name" };
+        static Package Listed(string name, string id, string version) => new Package { Name = name, Id = "Sample." + id, LatestVersion = version };
+
+        static AppItem Item(Model model, string name, string version, string next, int size, string released, params string[] notes) =>
+            new AppItem(model, new CheckResult { App = App(name, version), Status = Status.UpdateAvailable, Match = Sure(name), NewVersion = next, IsMajorUpgrade = version[0] != next[0] })
+            {
+                Megabytes = size, Released = released, Notes = notes.ToList(), NotesAddress = "https://example.com/",
+                Safety = $"It comes from the maker's own site. Before installing, Burnish makes sure it's signed by {name} Ltd, like the copy you have, and that nobody changed the file on the way.",
+            };
+
+        static AppItem Unsure(Model model)
+        {
+            var packages = new[] { Listed("Paper Lantern", "PaperLantern", "1.97.4"), Listed("Paper Lantern Beta", "PaperLantern.Beta", "1.98.2") };
+            var item = new AppItem(model, new CheckResult
+            {
+                App = App("Paper Lantern", "1.97.1"), Status = Status.NeedsConfirmation,
+                Match = new Match { Package = packages[0], Candidates = packages, Confidence = Confidence.Low },
+            });
+            item.Answers[0].Chosen = true;
+            return item;
+        }
+
+        static UpdateRun SampleRun(Model model)
+        {
+            var run = new UpdateRun(model.Updates);
+            foreach (var item in run.Items) { item.From = "the maker's own site"; item.Signer = item.Name + " Ltd"; }
+            run.Items[0].Part = 1;
+            run.Items[0].Stage = Stage.Updated;
+            run.Items[1].Stage = Stage.Downloading;
+            run.Items[1].Part = 0.62;
+            run.Selected = run.Items[1];
+            return run;
+        }
+
+        /// <summary>Makes the buttons look ready in the pictures. It installs nothing.</summary>
+        sealed class NoUpdater : IUpdater
+        {
+            public System.Threading.Tasks.Task RunAsync(UpdateRun run, bool runInstallers) => System.Threading.Tasks.Task.CompletedTask;
+        }
+    }
+}
