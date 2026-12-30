@@ -1,7 +1,8 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe')
+# -Part runs one part of it, so they can go side by side: window, tray, pages or check.
+param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 New-Item -ItemType Directory -Force hands-on | Out-Null
@@ -12,7 +13,7 @@ function Check($what, $ok) {
 }
 function Shot($name) {
   $script:n++
-  $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $b = [Windows.Forms.SystemInformation]::VirtualScreen # the Screen class remembers an old size
   $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
   $g = [Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
@@ -59,11 +60,16 @@ function Press($e) { $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pa
 function Choose($e) { $e.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 }
 function Checked($p) { Wait-Until { (Names $p) -match '^Checked ' } 240 }
 
+$themes = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+New-Item -Force $themes -ErrorAction SilentlyContinue | Out-Null
+
+if ($Part -in 'all', 'window') {
 # ---- Every screen, with made-up apps ----
 $p = Start-Process $App -ArgumentList '--render-previews', "$PWD\hands-on\screens" -PassThru
 Check 'the pictures finish' ($p.WaitForExit(120000))
 if (Test-Path hands-on\screens\failed.txt) { Get-Content hands-on\screens\failed.txt | Write-Host }
 Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 24)
+}
 
 # ---- Test entries whose right answer is known ----
 $list = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
@@ -80,16 +86,15 @@ foreach ($e in $entries) {
   Set-ItemProperty "$list\$($e.Key)" DisplayVersion $e.Version
 }
 
+if ($Part -in 'all', 'window') {
 # ---- The app ----
-$themes = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
-New-Item -Force $themes -ErrorAction SilentlyContinue | Out-Null
 foreach ($light in 1, 0) {
   $theme = if ($light) { 'light' } else { 'dark' }
   Set-ItemProperty $themes AppsUseLightTheme $light -Type DWord
   $p = Start-Process $App -PassThru
   Check "${theme}: the window opens" (Wait-Until { Window-Of $p })
   Check "${theme}: the first check finishes" (Checked $p)
-  $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
   Check "${theme}: the window fits a $($b.Width) x $($b.Height) screen" ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
   Start-Sleep 2; Shot "window-$theme"
   (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
@@ -101,8 +106,8 @@ foreach ($light in 1, 0) {
   if ($light -eq 0) {
     (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep 5
     $p.Refresh(); $cpu = $p.TotalProcessorTime; Start-Sleep 10; $p.Refresh()
-    $used = ($p.TotalProcessorTime - $cpu).TotalSeconds; $mb = [math]::Round($p.WorkingSet64 / 1MB)
-    Write-Host "Idle for 10 s in the tray: $([math]::Round($used, 2)) s of CPU, $mb MB of memory"
+    $used = ($p.TotalProcessorTime - $cpu).TotalSeconds; $mb = [math]::Round($p.WorkingSet64 / 1MB); $own = [math]::Round($p.PrivateMemorySize64 / 1MB)
+    Write-Host "Idle for 10 s in the tray: $([math]::Round($used, 2)) s of CPU, $mb MB of memory, $own MB of it its own"
     Check 'under 100 MB with the window closed' ($mb -lt 100)
     Check 'quiet when idle' ($used -lt 0.5)
   }
@@ -111,10 +116,14 @@ foreach ($light in 1, 0) {
 $p = Start-Process $App -ArgumentList '--minimized' -PassThru; Start-Sleep 4
 Check '--minimized starts without a window' ((-not $p.HasExited) -and (-not (Window-Of $p)))
 Stop-Process -Id $p.Id -Force
+}
 
-# ---- The pop-up by the clock, on a larger screen ----
+# The rest is on a larger screen, as most people have.
 try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { Write-Host "The screen stays small: $_" }
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+
+if ($Part -in 'all', 'tray') {
+# ---- The pop-up by the clock, on a larger screen ----
 Add-Type -Namespace Native -Name Mouse -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
@@ -133,22 +142,31 @@ function On-Screen($pattern, $class) {
   }
 }
 $p = Start-Process $App -ArgumentList '--minimized' -PassThru; Start-Sleep 12
+$p.Refresh(); Write-Host "Never opened, after a check: $([math]::Round($p.WorkingSet64 / 1MB)) MB in all, $([math]::Round($p.PrivateMemorySize64 / 1MB)) MB its own"
 Check 'pop-up: starting quietly shows no window' (-not (Window-Of $p))
 $bell = On-Screen '^Burnish: ' 'Shell_TrayWnd'
 if (-not $bell) {
   $more = On-Screen 'hidden icons' 'Shell_TrayWnd'
   if ($more) { Click $more; $bell = On-Screen '^Burnish: ' 'Overflow' }
 }
-if ($bell) { Click $bell }
+if ($bell) { Click $bell } else {
+  Write-Host 'No bell found. What the taskbar and any overflow hold:'
+  foreach ($top in [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) {
+    Write-Host "  [$($top.Current.ClassName)] $($top.Current.Name)"
+    if ($top.Current.ClassName -match 'Tray|Overflow') { $top.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { Write-Host "      $($_.Current.ClassName): $($_.Current.Name)" } }
+  }
+}
 $popup = On-Screen '^Burnish updates$' '.'
 Check 'pop-up: clicking the bell opens it' ([bool]$popup)
 Shot 'pop-up'
 if ($popup) {
-  $r = $popup.Current.BoundingRectangle; $b = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  $r = $popup.Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
   Check 'pop-up: it sits inside the screen' ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
 }
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()
+}
 
+if ($Part -in 'all', 'pages') {
 # ---- The pages, with this machine's real apps and the test entries ----
 Remove-Item "$env:LOCALAPPDATA\Burnish\choices.json" -ErrorAction SilentlyContinue
 Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
@@ -178,7 +196,9 @@ Check 'pages: a skipped update is still skipped after a restart' (-not (Find-Row
 Choose (Find $p 'Skipped'); Press (Find $p 'Bring it back'); Choose (Find $p 'Updates')
 Check 'pages: Bring it back brings it back' ([bool](Find-Row $p 'VLC media player'))
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()
+}
 
+if ($Part -in 'all', 'check') {
 # ---- The catalogue file ----
 $ErrorActionPreference = 'Continue'
 Invoke-WebRequest -UseBasicParsing 'https://cdn.winget.microsoft.com/cache/source2.msix' -OutFile hands-on\good.msix
@@ -203,6 +223,7 @@ foreach ($e in $entries) {
 }
 Write-Host "`nEverything found on this machine:"
 $rows | Where-Object code -notlike 'BurnishTest*' | Format-Table status, name, listed, file, new, package, why, reason -AutoSize | Out-String -Width 260 | Write-Host
+}
 
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue
 if ($script:failures.Count) { Write-Host "Failed: $($script:failures -join '; ')"; exit 1 }

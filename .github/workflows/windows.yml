@@ -28,6 +28,11 @@ jobs:
         run: dotnet test tests/Burnish.Core.Tests -c Release
 
   app:
+    name: use it (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [window, tray, pages, check]
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -42,10 +47,10 @@ jobs:
         run: dotnet publish src/Burnish.Cli -c Release -o out/cli
       - name: Use it like a person would
         shell: powershell
-        run: tests/hands-on.ps1
+        run: tests/hands-on.ps1 -Part ${{ matrix.part }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: hands-on
+          name: hands-on-${{ matrix.part }}
           path: windows/hands-on
           if-no-files-found: ignore
