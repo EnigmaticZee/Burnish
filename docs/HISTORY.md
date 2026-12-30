@@ -1,5 +1,18 @@
 # Version history
 
+## 0.5.3-beta — 2026-12-30
+A newer updater for Burnish itself.
+
++ Burnish keeps itself up to date with a tool called Sparkle, and now uses its latest version.
++ That version brings security fixes. As far as we can tell, none of the problems affected Burnish.
++ Nothing else changes, and there's nothing you need to do.
+
+- **Burnish's own updater is up to date.** Burnish updates itself with Sparkle, which many Mac apps
+  use, and it moves from 2.10.0 to 2.11.2. The security problems fixed along the way concern apps
+  that update through installer packages or partial downloads, sandboxed apps, and apps without a
+  developer's signature. None of those describes Burnish, so this is a precaution. How Burnish
+  checks and updates your other apps is unchanged.
+
 ## 0.5.2-beta — 2026-11-24
 One fix, for macOS 27.2.
 
