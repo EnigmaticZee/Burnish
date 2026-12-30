@@ -25,7 +25,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the site for the newest release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,9 +34,9 @@ jobs:
           # The accuracy ledger that release's build wrote; older releases have none.
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern accuracy.json --dir "$RUNNER_TEMP" || true
           python3 scripts/build-site.py "${TAG#v}" _site "--ledger=$RUNNER_TEMP/accuracy.json"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
