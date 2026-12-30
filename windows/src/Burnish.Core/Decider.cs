@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Burnish.Core
@@ -51,6 +52,18 @@ namespace Burnish.Core
             result.NewVersion = p.LatestVersion;
             result.IsMajorUpgrade = listed == Verdict.NewerMajor || file == Verdict.NewerMajor;
             return Say(result, Status.UpdateAvailable, result.IsMajorUpgrade ? "A major upgrade, which may be paid" : "");
+        }
+
+        /// <summary>
+        /// Some apps, Edge for one, are listed as a program and again as an app package. Keeps the program
+        /// when both are the same version of the same catalogue entry.
+        /// </summary>
+        public static List<CheckResult> WithoutTwins(List<CheckResult> results)
+        {
+            var programs = new HashSet<(long, string)>(results.Where(r => r.App.Kind == InstallKind.Desktop && r.Match.CanRaiseAlert)
+                .Select(r => (r.Match.Package.Row, r.App.Version)));
+            return results.Where(r => r.App.Kind == InstallKind.Desktop || !r.Match.CanRaiseAlert
+                || !programs.Contains((r.Match.Package.Row, r.App.Version))).ToList();
         }
 
         static Verdict WithinListed(string installed, Package p)

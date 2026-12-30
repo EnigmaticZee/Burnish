@@ -47,6 +47,11 @@ namespace Burnish.Core
             return m.Success ? m.Groups[1].Value : null;
         }
 
+        static readonly Regex TrailingLanguage = new Regex(@"\s*\([a-z]{2}(-[A-Z]{2})?\)$", RegexOptions.CultureInvariant);
+
+        /// <summary>A catalogue name as people say it: "Mozilla Firefox" for "Mozilla Firefox (en-US)".</summary>
+        public static string Display(string name) => TrailingLanguage.Replace(name, "");
+
         static readonly string[] ChannelWords =
             { "beta", "dev", "nightly", "canary", "alpha", "preview", "insiders", "insider", "esr", "lts", "eap", "rc", "sxs", "prerelease", "unstable", "snapshot" };
 

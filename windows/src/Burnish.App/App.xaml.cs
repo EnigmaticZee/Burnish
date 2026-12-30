@@ -16,7 +16,8 @@ namespace Burnish.App
         EventWaitHandle showSignal;
         TrayIcon tray;
         TrayPopup popup;
-        MainWindow window;
+        MainWindow window; // null while closed, so a Burnish that only waits by the clock stays small
+        Size size;
         Model model;
 
         protected override void OnStartup(StartupEventArgs e)
@@ -47,7 +48,6 @@ namespace Burnish.App
             var choices = Choices.Load(path);
             Theme.Follow(this, choices.Look);
             model = new Model(choices, path) { AskHowToInstall = AskHowToInstall };
-            window = new MainWindow(model);
             popup = new TrayPopup(model, ShowWindow);
             tray = new TrayIcon(popup.Toggle, ShowWindow, () => _ = model.CheckAsync(), Quit);
             model.News += tray.Announce;
@@ -78,17 +78,24 @@ namespace Burnish.App
 
         void ShowWindow()
         {
+            if (window == null)
+            {
+                window = new MainWindow(model);
+                if (size.Width > 0) { window.Width = size.Width; window.Height = size.Height; }
+                window.Closed += (s, e) =>
+                {
+                    if (window.WindowState == WindowState.Normal) size = new Size(window.ActualWidth, window.ActualHeight);
+                    window = null;
+                    // Hand the window's memory back once it has really gone.
+                    Dispatcher.BeginInvoke(new Action(() => { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }), DispatcherPriority.ApplicationIdle);
+                };
+            }
             window.Show();
             if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
             window.Activate();
         }
 
-        void Quit()
-        {
-            window.AllowClose = true;
-            window.Close();
-            Shutdown(0);
-        }
+        void Quit() => Shutdown(0);
 
         protected override void OnExit(ExitEventArgs e)
         {

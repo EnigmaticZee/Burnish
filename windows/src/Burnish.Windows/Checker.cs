@@ -24,7 +24,7 @@ namespace Burnish.Windows
             {
                 var matcher = new Matcher(catalogue, IsArm());
                 Match Find(InstalledApp a) => choices == null ? matcher.Find(a) : choices.Answer(a, matcher.Find(a));
-                return apps.Select(a => Decider.Decide(a, a.Kind == InstallKind.StoreApp ? Match.None : Find(a))).ToList();
+                return Decider.WithoutTwins(apps.Select(a => Decider.Decide(a, a.Kind == InstallKind.StoreApp ? Match.None : Find(a))).ToList());
             }
         }
 

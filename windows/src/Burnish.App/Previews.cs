@@ -29,7 +29,7 @@ namespace Burnish.App
                     string Name(string screen) => Path.Combine(folder, $"{screen}-{look.ToString().ToLowerInvariant()}.png");
 
                     var model = Sample();
-                    var window = new MainWindow(model) { AllowClose = true };
+                    var window = new MainWindow(model);
                     Offscreen(window);
                     foreach (var page in new[] { Page.Updates, Page.Installed, Page.Questions, Page.Skipped })
                     {
@@ -81,6 +81,13 @@ namespace Burnish.App
         {
             window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle); // let it draw first
             var content = (FrameworkElement)window.Content;
+            if (window is MainWindow)
+            {
+                // The size the design was drawn at, however small this screen is.
+                content.Measure(new Size(1120, 720));
+                content.Arrange(new Rect(0, 0, 1120, 720));
+                content.UpdateLayout();
+            }
             var edge = content.Margin;
             int width = (int)Math.Ceiling(content.ActualWidth + edge.Left + edge.Right), height = (int)Math.Ceiling(content.ActualHeight + edge.Top + edge.Bottom);
             var picture = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);

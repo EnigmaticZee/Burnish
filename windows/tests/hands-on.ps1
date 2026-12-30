@@ -89,6 +89,8 @@ foreach ($light in 1, 0) {
   $p = Start-Process $App -PassThru
   Check "${theme}: the window opens" (Wait-Until { Window-Of $p })
   Check "${theme}: the first check finishes" (Checked $p)
+  $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  Check "${theme}: the window fits a $($b.Width) x $($b.Height) screen" ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
   Start-Sleep 2; Shot "window-$theme"
   (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
   Check "${theme}: closing hides the window" (Wait-Until { -not (Window-Of $p) })
@@ -109,6 +111,43 @@ foreach ($light in 1, 0) {
 $p = Start-Process $App -ArgumentList '--minimized' -PassThru; Start-Sleep 4
 Check '--minimized starts without a window' ((-not $p.HasExited) -and (-not (Window-Of $p)))
 Stop-Process -Id $p.Id -Force
+
+# ---- The pop-up by the clock, on a larger screen ----
+try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { Write-Host "The screen stays small: $_" }
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+Add-Type -Namespace Native -Name Mouse -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
+'@
+function Click($e) {
+  $at = $e.Current.BoundingRectangle
+  [void][Native.Mouse]::SetCursorPos([int]($at.Left + $at.Width / 2), [int]($at.Top + $at.Height / 2)); Start-Sleep -Milliseconds 300
+  [Native.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Native.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2
+}
+function On-Screen($pattern, $class) {
+  $root = [Windows.Automation.AutomationElement]::RootElement
+  foreach ($top in $root.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) {
+    if ($top.Current.ClassName -notmatch $class) { continue }
+    $found = $top.FindAll([Windows.Automation.TreeScope]::Subtree, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match $pattern } | Select-Object -First 1
+    if ($found) { return $found }
+  }
+}
+$p = Start-Process $App -ArgumentList '--minimized' -PassThru; Start-Sleep 12
+Check 'pop-up: starting quietly shows no window' (-not (Window-Of $p))
+$bell = On-Screen '^Burnish: ' 'Shell_TrayWnd'
+if (-not $bell) {
+  $more = On-Screen 'hidden icons' 'Shell_TrayWnd'
+  if ($more) { Click $more; $bell = On-Screen '^Burnish: ' 'Overflow' }
+}
+if ($bell) { Click $bell }
+$popup = On-Screen '^Burnish updates$' '.'
+Check 'pop-up: clicking the bell opens it' ([bool]$popup)
+Shot 'pop-up'
+if ($popup) {
+  $r = $popup.Current.BoundingRectangle; $b = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  Check 'pop-up: it sits inside the screen' ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
+}
+Stop-Process -Id $p.Id -Force; $p.WaitForExit()
 
 # ---- The pages, with this machine's real apps and the test entries ----
 Remove-Item "$env:LOCALAPPDATA\Burnish\choices.json" -ErrorAction SilentlyContinue

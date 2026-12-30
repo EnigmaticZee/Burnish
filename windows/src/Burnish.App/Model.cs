@@ -64,7 +64,7 @@ namespace Burnish.App
         public InstalledApp App => Result.App;
         public Place Place => model.Choices.PlaceOf(Result);
         /// <summary>The catalogue's tidy name when Burnish is sure which app it is.</summary>
-        public string Name => Result.Match.CanRaiseAlert && Result.Match.Package.Name.Length > 0 ? Result.Match.Package.Name : App.Name;
+        public string Name => Result.Match.CanRaiseAlert && Result.Match.Package.Name.Length > 0 ? NameCleaner.Display(Result.Match.Package.Name) : App.Name;
         public string Version => App.Version ?? "";
         public string NewVersion => Result.NewVersion;
         public string Title => Name + " " + NewVersion;

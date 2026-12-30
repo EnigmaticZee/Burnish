@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows;
@@ -12,14 +13,17 @@ namespace Burnish.App
         readonly Dictionary<Page, UserControl> pages = new Dictionary<Page, UserControl>();
         UpdatingPage updating;
 
-        /// <summary>Closing hides the window to the tray unless Burnish is quitting.</summary>
-        public bool AllowClose { get; set; }
-
         internal MainWindow(Model model)
         {
             this.model = model;
             DataContext = model;
             InitializeComponent();
+            // On a small screen, open as large as fits instead of running off the edge.
+            var screen = SystemParameters.WorkArea;
+            MinWidth = Math.Min(MinWidth, screen.Width);
+            MinHeight = Math.Min(MinHeight, screen.Height);
+            Width = Math.Min(Width, screen.Width);
+            Height = Math.Min(Height, screen.Height);
             // A maximised window reaches past the screen's edge by the width of its border.
             StateChanged += (s, e) =>
             {
@@ -27,9 +31,12 @@ namespace Burnish.App
                 Root.Margin = new Thickness(full ? 7 : 0);
                 AutomationProperties.SetName(SizeButton, full ? "Restore" : "Maximise");
             };
-            model.PropertyChanged += (s, e) => { if (string.IsNullOrEmpty(e.PropertyName)) ShowPage(); };
-            Open(Page.Updates);
+            model.PropertyChanged += ModelChanged;
+            Closed += (s, e) => model.PropertyChanged -= ModelChanged;
+            Open(model.Page);
         }
+
+        void ModelChanged(object sender, PropertyChangedEventArgs e) { if (string.IsNullOrEmpty(e.PropertyName)) ShowPage(); }
 
         /// <summary>Opens a page as if it had been clicked.</summary>
         internal void Open(Page page) => ButtonFor(page).IsChecked = true;
@@ -70,15 +77,5 @@ namespace Burnish.App
         void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
         void SizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
         void CloseClick(object sender, RoutedEventArgs e) => Close();
-
-        protected override void OnClosing(CancelEventArgs e)
-        {
-            if (!AllowClose)
-            {
-                e.Cancel = true;
-                Hide();
-            }
-            base.OnClosing(e);
-        }
     }
 }

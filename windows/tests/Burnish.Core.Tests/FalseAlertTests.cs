@@ -143,6 +143,24 @@ namespace Burnish.Core.Tests
         }
 
         [TestMethod]
+        public void AnAppListedTwiceIsShownOnce()
+        {
+            string version = Shift(SampleCatalogue.Shared["Microsoft.Edge"].LatestVersion, Pin.Behind);
+            InstalledApp Edge(InstallKind kind, string v) => new InstalledApp { Name = "Microsoft Edge", Publisher = "Microsoft Corporation", ListedVersion = v, Kind = kind };
+            var program = Check(Edge(InstallKind.Desktop, version));
+            var twin = Check(Edge(InstallKind.Sideloaded, version));
+            var other = Check(Edge(InstallKind.Sideloaded, "1.0"));
+            CollectionAssert.AreEqual(new[] { program, other }, Decider.WithoutTwins(new List<CheckResult> { twin, program, other }));
+        }
+
+        [DataRow("Mozilla Firefox (en-US)", "Mozilla Firefox")]
+        [DataRow("Mozilla Firefox (de)", "Mozilla Firefox")]
+        [DataRow("Vivaldi (Snapshot)", "Vivaldi (Snapshot)")]
+        [DataRow("Tool (x86)", "Tool (x86)")]
+        [DataTestMethod]
+        public void LanguagesAreLeftOutOfShownNames(string listed, string shown) => Assert.AreEqual(shown, NameCleaner.Display(listed));
+
+        [TestMethod]
         public void StoreAppsAreLeftToTheStore()
         {
             var app = new InstalledApp { Name = "Spotify", Publisher = "Spotify AB", ListedVersion = "1.0", Kind = InstallKind.StoreApp };

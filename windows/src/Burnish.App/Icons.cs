@@ -42,7 +42,27 @@ namespace Burnish.App
             picture.DecodePixelWidth = Size;
             picture.EndInit();
             picture.Freeze();
-            return picture;
+            return OnBacking(picture);
+        }
+
+        /// <summary>Some Store apps only ship a white logo. It gets a dark square behind it, or it would vanish on the pale look.</summary>
+        static ImageSource OnBacking(BitmapSource picture)
+        {
+            var source = new FormatConvertedBitmap(picture, PixelFormats.Bgra32, null, 0);
+            int width = source.PixelWidth, height = source.PixelHeight, stride = width * 4;
+            var p = new byte[stride * height];
+            source.CopyPixels(p, stride, 0);
+            for (int i = 0; i < p.Length; i += 4)
+                if (p[i + 3] > 40 && (p[i] < 235 || p[i + 1] < 235 || p[i + 2] < 235)) return picture; // it has a colour of its own
+            byte[] back = { 0x47, 0x56, 0x5F }; // blue, green, red
+            for (int i = 0; i < p.Length; i += 4)
+            {
+                for (int c = 0; c < 3; c++) p[i + c] = (byte)((p[i + c] * p[i + 3] + back[c] * (255 - p[i + 3])) / 255);
+                p[i + 3] = 255;
+            }
+            var result = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, p, stride);
+            result.Freeze();
+            return result;
         }
 
         static ImageSource FromFile(string path, int index)

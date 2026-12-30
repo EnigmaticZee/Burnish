@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using Burnish.Core;
 using Microsoft.Win32;
 
@@ -62,7 +64,7 @@ namespace Burnish.Windows
             if (release.EndsWith("Update", StringComparison.OrdinalIgnoreCase) || release.Equals("Hotfix", StringComparison.OrdinalIgnoreCase)) return null;
 
             string program = ProgramPath(Text("DisplayIcon"));
-            var (iconPath, iconIndex) = IconPath(Text("DisplayIcon"));
+            var (iconPath, iconIndex) = IconPath(Text("DisplayIcon") ?? InstallerIcon(code));
             return new InstalledApp
             {
                 Name = display,
@@ -77,6 +79,18 @@ namespace Burnish.Windows
                 Kind = InstallKind.Desktop,
             };
         }
+
+        /// <summary>The icon Windows Installer keeps for a product, as Chrome and others don't name one themselves.</summary>
+        static string InstallerIcon(string code)
+        {
+            if (code.Length != 38 || code[0] != '{') return null;
+            var text = new StringBuilder(1024);
+            int length = text.Capacity;
+            return MsiGetProductInfo(code, "ProductIcon", text, ref length) == 0 && text.Length > 0 ? text.ToString() : null;
+        }
+
+        [DllImport("msi.dll", CharSet = CharSet.Unicode, EntryPoint = "MsiGetProductInfoW")]
+        static extern uint MsiGetProductInfo(string product, string property, StringBuilder value, ref int length);
 
         /// <summary>Splits "C:\App\app.exe,2" into the file and the icon's place in it.</summary>
         internal static (string Path, int Index) IconPath(string icon)
