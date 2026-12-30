@@ -144,10 +144,10 @@ function On-Screen($pattern, $class) {
 $p = Start-Process $App -ArgumentList '--minimized' -PassThru; Start-Sleep 12
 $p.Refresh(); Write-Host "Never opened, after a check: $([math]::Round($p.WorkingSet64 / 1MB)) MB in all, $([math]::Round($p.PrivateMemorySize64 / 1MB)) MB its own"
 Check 'pop-up: starting quietly shows no window' (-not (Window-Of $p))
-$bell = On-Screen '^Burnish: ' 'Shell_TrayWnd'
+$bell = On-Screen 'Burnish: ' 'Shell_TrayWnd'
 if (-not $bell) {
   $more = On-Screen 'hidden icons' 'Shell_TrayWnd'
-  if ($more) { Click $more; $bell = On-Screen '^Burnish: ' 'Overflow' }
+  if ($more) { Click $more; $bell = On-Screen 'Burnish: ' 'Overflow' }
 }
 if ($bell) { Click $bell } else {
   Write-Host 'No bell found. What the taskbar and any overflow hold:'

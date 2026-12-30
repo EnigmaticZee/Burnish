@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using Burnish.Core;
@@ -161,6 +163,13 @@ namespace Burnish.Windows
             return $"{{{Reverse(0, 8)}-{Reverse(8, 4)}-{Reverse(12, 4)}-{pairs.Substring(0, 4)}-{pairs.Substring(4)}}}".ToUpperInvariant();
         }
 
+        /// <summary>Reads one property by name. C#'s "dynamic" would do it too, but keeps several megabytes loaded for good.</summary>
+        static object Get(object from, string name)
+        {
+            var type = from.GetType();
+            return type.GetProperty(name) is PropertyInfo property ? property.GetValue(from) : type.GetField(name).GetValue(from);
+        }
+
         /// <summary>Store and sideloaded app packages for this user, through Windows' package manager.</summary>
         static IEnumerable<InstalledApp> Packages(List<string> problems)
         {
@@ -168,23 +177,24 @@ namespace Burnish.Windows
             try
             {
                 var type = Type.GetType("Windows.Management.Deployment.PackageManager, Windows.Management.Deployment, ContentType=WindowsRuntime", true);
-                dynamic manager = Activator.CreateInstance(type);
-                foreach (dynamic package in manager.FindPackagesForUser(""))
+                object manager = Activator.CreateInstance(type);
+                var packages = (IEnumerable)type.GetMethod("FindPackagesForUser", new[] { typeof(string) }).Invoke(manager, new object[] { "" });
+                foreach (object package in packages)
                 {
                     try
                     {
-                        if (package.IsFramework || package.IsResourcePackage || package.IsBundle) continue;
-                        string signedBy = package.SignatureKind.ToString();
+                        if ((bool)Get(package, "IsFramework") || (bool)Get(package, "IsResourcePackage") || (bool)Get(package, "IsBundle")) continue;
+                        string signedBy = Get(package, "SignatureKind").ToString();
                         if (signedBy == "System") continue; // part of Windows
-                        dynamic id = package.Id, v = id.Version;
+                        object id = Get(package, "Id"), v = Get(id, "Version");
                         string logo = null;
-                        try { logo = ((Uri)package.Logo)?.LocalPath; } catch (Exception) { /* no picture, so the plain icon is used */ }
+                        try { logo = ((Uri)Get(package, "Logo"))?.LocalPath; } catch (Exception) { /* no picture, so the plain icon is used */ }
                         apps.Add(new InstalledApp
                         {
-                            Name = (string)package.DisplayName,
-                            Publisher = (string)package.PublisherDisplayName,
-                            ListedVersion = $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}",
-                            FamilyName = (string)id.FamilyName,
+                            Name = (string)Get(package, "DisplayName"),
+                            Publisher = (string)Get(package, "PublisherDisplayName"),
+                            ListedVersion = $"{Get(v, "Major")}.{Get(v, "Minor")}.{Get(v, "Build")}.{Get(v, "Revision")}",
+                            FamilyName = (string)Get(id, "FamilyName"),
                             IconPath = logo,
                             Kind = signedBy == "Store" ? InstallKind.StoreApp : InstallKind.Sideloaded,
                         });
