@@ -78,10 +78,11 @@ namespace Burnish.Core
                 left = left.Where(p => NameCleaner.Channels(p.Id, p.Name).IsSubsetOf(LongTerm)).ToList();
             }
             left = Prefer(left, p => !p.Id.EndsWith(".arm64", StringComparison.OrdinalIgnoreCase) || arm);
-            // On an Arm PC either chip's version could be the one installed, so both stay in.
-            if (!arm) left = Prefer(left, p => !p.Id.EndsWith(".x86", StringComparison.OrdinalIgnoreCase));
             // A package that is behind this copy (an old edition, a long-term release) isn't where it came from.
             var installed = AppVersion.Parse(app.Version);
+            // On an Arm PC either chip's version could be the one installed, so both stay in. So does an x86
+            // package whose newest version is exactly this copy: that is probably where it came from.
+            if (!arm) left = Prefer(left, p => !p.Id.EndsWith(".x86", StringComparison.OrdinalIgnoreCase) || IsNewestOf(p, app));
             if (installed != null)
                 left = Prefer(left, p => !(AppVersion.Parse(p.LatestVersion) is AppVersion latest) || !(latest < installed));
             if (left.Count == 0) return null;
@@ -106,7 +107,19 @@ namespace Burnish.Core
                 if (exact.Count == 0) exact = left.Where(p => p.Name.IndexOf("(" + language + ")", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
                 if (exact.Count > 0 && AllSameVersion(exact)) return Plainest(exact);
             }
-            return null;
+
+            // Still several. If this copy is exactly the newest version of just one of them, it is that one.
+            // This can only ever answer "up to date", so a wrong guess never raises an alert.
+            var newest = left.Where(p => IsNewestOf(p, app)).ToList();
+            return newest.Count == 1 ? newest[0] : null;
+        }
+
+        /// <summary>Compares like with like: Windows' listed version with the catalogue's listed one, when both exist.</summary>
+        static bool IsNewestOf(Package p, InstalledApp app)
+        {
+            bool listed = !string.IsNullOrWhiteSpace(app.ListedVersion) && !string.IsNullOrEmpty(p.ListedMax);
+            var installed = AppVersion.Parse(app.Version);
+            return installed != null && installed.Equals(AppVersion.Parse(listed ? p.ListedMax : p.LatestVersion));
         }
 
         /// <summary>Keeps the packages that pass, unless none do.</summary>

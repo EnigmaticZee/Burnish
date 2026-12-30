@@ -63,6 +63,8 @@ namespace Burnish.Core.Tests
         [DataRow("Python {v} (64-bit)", "Python Software Foundation", "Python.Python.3.12", Pin.At, Status.UpToDate)]
         [DataRow("Python {v} (64-bit)", "Python Software Foundation", "Python.Python.3.13", Pin.Behind, Status.UpdateAvailable)]
         [DataRow("qBittorrent", "The qBittorrent project", "qBittorrent.qBittorrent", Pin.At, Status.UpToDate)]
+        // Another edition goes by the same name and publisher, so an older copy is a question, not an alert.
+        [DataRow("qBittorrent", "The qBittorrent project", "qBittorrent.qBittorrent", Pin.Behind, Status.NeedsConfirmation)]
         [DataRow("ShareX", "ShareX Team", "ShareX.ShareX", Pin.At, Status.UpToDate)]
         [DataRow("Slack", "Slack Technologies Inc.", "SlackTechnologies.Slack", Pin.At, Status.UpToDate)]
         [DataRow("Steam", "Valve Corporation", "Valve.Steam", Pin.At, Status.UpToDate)]
@@ -70,6 +72,7 @@ namespace Burnish.Core.Tests
         [DataRow("VLC media player", "VideoLAN", "VideoLAN.VLC", Pin.Behind, Status.UpdateAvailable)]
         [DataRow("VLC media player", "VideoLAN", "VideoLAN.VLC", Pin.Ahead, Status.UpToDate)]
         [DataRow("Vivaldi", "Vivaldi Technologies AS.", "Vivaldi.Vivaldi", Pin.At, Status.UpToDate)]
+        [DataRow("Vivaldi", "Vivaldi Technologies AS.", "Vivaldi.Vivaldi", Pin.Behind, Status.UpdateAvailable)]
         [DataRow("WinRAR {v} (64-bit)", "win.rar GmbH", "RARLab.WinRAR", Pin.At, Status.UpToDate)]
         [DataRow("WinSCP {v}", "Martin Prikryl", "WinSCP.WinSCP", Pin.At, Status.UpToDate)]
         [DataRow("Everything {v} (x64)", "voidtools", "voidtools.Everything", Pin.At, Status.UpToDate)]
@@ -162,7 +165,12 @@ namespace Burnish.Core.Tests
             foreach (var publisher in p.Publishers)
             {
                 string version = string.IsNullOrEmpty(p.ListedMax) ? p.LatestVersion : p.ListedMax;
-                var r = Check(new InstalledApp { Name = p.Name, Publisher = publisher, ListedVersion = version });
+                var app = new InstalledApp { Name = p.Name, Publisher = publisher, ListedVersion = version };
+                // An Arm package can only be installed on an Arm PC.
+                bool arm = p.Id.EndsWith(".arm64", StringComparison.OrdinalIgnoreCase);
+                var r = Decider.Decide(app, new Matcher(SampleCatalogue.Shared, arm).Find(app));
+                // The same program under its old ID, which has fallen behind: a real update.
+                if (p.Id == "GIMP.GIMP" && r.Match.Package?.Id == "GIMP.GIMP.3") continue;
                 if (r.Status == Status.UpdateAvailable) wrong.Add($"{p.Id} {version} -> {r.Match.Package.Id} {r.NewVersion}");
             }
             Assert.AreEqual(0, wrong.Count, string.Join("\n", wrong));

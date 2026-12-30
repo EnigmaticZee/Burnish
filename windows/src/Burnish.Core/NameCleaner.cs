@@ -48,7 +48,7 @@ namespace Burnish.Core
         }
 
         static readonly string[] ChannelWords =
-            { "beta", "dev", "nightly", "canary", "alpha", "preview", "insiders", "insider", "esr", "lts", "eap", "rc", "sxs", "prerelease", "unstable" };
+            { "beta", "dev", "nightly", "canary", "alpha", "preview", "insiders", "insider", "esr", "lts", "eap", "rc", "sxs", "prerelease", "unstable", "snapshot" };
 
         /// <summary>Words that say a copy isn't the ordinary stable one: Beta, Canary, ESR…</summary>
         public static HashSet<string> Channels(params string[] names) => new HashSet<string>(
