@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EnigmaticZee/Burnish/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/EnigmaticZee/Burnish?include_prereleases&color=B0641E&label=release"></a>
+  <a href="https://github.com/EnigmaticZee/Burnish/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/EnigmaticZee/Burnish?color=B0641E&label=release"></a>
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-1d1d1f">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138">
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-2F9A5A">
@@ -20,7 +20,7 @@
 </p>
 
 > [!NOTE]
-> **Burnish is in beta.** Detection has been tested on a handful of Macs, not hundreds. It's careful by design (it would rather say "can't check" than guess), but if it ever matches an app to the wrong thing, **Wrong Match? → Report a Wrong Match on GitHub** in the app opens a ready-made issue.
+> **Found a wrong match?** Detection has been tested on a handful of Macs, not hundreds. It's careful by design (it would rather say "can't check" than guess), but if it ever matches an app to the wrong thing, **Wrong Match? → Report a Wrong Match on GitHub** in the app opens a ready-made issue.
 
 ## Why Burnish
 
@@ -161,7 +161,7 @@ JSON and CSV reports. [docs/ADMINS.md](docs/ADMINS.md) has every key and an exam
 
 ## Roadmap
 
-**In the beta**
+**In 1.0**
 
 ✅ Updates from the App Store, Sparkle, Electron, Homebrew and GitHub<br>
 ✅ Safe one-click and Update All installs, with the old version kept in the Trash<br>
