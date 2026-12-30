@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The rules: versions, matching and decisions. No Windows calls and no network, so its tests run anywhere. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Burnish.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

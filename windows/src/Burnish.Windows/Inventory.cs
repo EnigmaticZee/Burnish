@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using Burnish.Core;
+using Microsoft.Win32;
+
+namespace Burnish.Windows
+{
+    /// <summary>
+    /// Lists the apps on this PC the way Windows' own Settings does: the uninstall entries (all users
+    /// 64-bit, all users 32-bit, this user) and the installed app packages. Read only.
+    /// </summary>
+    public static class Inventory
+    {
+        const string Uninstall = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+
+        /// <param name="problems">Places that couldn't be read, in plain words.</param>
+        public static List<InstalledApp> Read(List<string> problems)
+        {
+            var apps = new List<InstalledApp>();
+            var upgradeCodes = UpgradeCodes(problems);
+            foreach (var (hive, view) in new[]
+            {
+                (RegistryHive.LocalMachine, RegistryView.Registry64),
+                (RegistryHive.LocalMachine, RegistryView.Registry32),
+                (RegistryHive.CurrentUser, RegistryView.Default),
+            })
+            {
+                try
+                {
+                    using (var root = RegistryKey.OpenBaseKey(hive, view))
+                    using (var list = root.OpenSubKey(Uninstall))
+                    {
+                        if (list == null) continue;
+                        foreach (var name in list.GetSubKeyNames())
+                            using (var key = list.OpenSubKey(name))
+                                if (key != null && FromKey(name, key, upgradeCodes) is InstalledApp app) apps.Add(app);
+                    }
+                }
+                catch (Exception e) when (e is UnauthorizedAccessException || e is IOException || e is System.Security.SecurityException)
+                {
+                    problems.Add($"Couldn't read the app list for {hive} ({view}): {e.Message}");
+                }
+            }
+            apps.AddRange(Packages(problems));
+            // An app can be listed twice, for example in both the 64-bit and the 32-bit list.
+            return apps.GroupBy(a => (a.Name, a.Version, a.Kind)).Select(g => g.OrderByDescending(a => a.FileVersion != null).First())
+                .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        static InstalledApp FromKey(string code, RegistryKey key, Dictionary<string, string> upgradeCodes)
+        {
+            string Text(string name) => (key.GetValue(name) as string)?.Trim();
+            string display = Text("DisplayName");
+            if (string.IsNullOrEmpty(display)) return null;
+            // Parts of other apps, and Windows' own updates.
+            if (key.GetValue("SystemComponent") is int hidden && hidden == 1) return null;
+            if (!string.IsNullOrEmpty(Text("ParentKeyName"))) return null;
+            string release = Text("ReleaseType") ?? "";
+            if (release.EndsWith("Update", StringComparison.OrdinalIgnoreCase) || release.Equals("Hotfix", StringComparison.OrdinalIgnoreCase)) return null;
+
+            string program = ProgramPath(Text("DisplayIcon"));
+            return new InstalledApp
+            {
+                Name = display,
+                Publisher = Text("Publisher") ?? "",
+                ListedVersion = Text("DisplayVersion"),
+                FileVersion = FileVersion(program),
+                ProgramPath = program,
+                ProductCode = code,
+                UpgradeCode = upgradeCodes.TryGetValue(code.ToUpperInvariant(), out var upgrade) ? upgrade : null,
+                Kind = InstallKind.Desktop,
+            };
+        }
+
+        /// <summary>The program an entry's icon comes from, or null when that isn't the app itself.</summary>
+        internal static string ProgramPath(string icon)
+        {
+            if (string.IsNullOrEmpty(icon)) return null;
+            string path = Environment.ExpandEnvironmentVariables(icon).Trim();
+            int comma = path.LastIndexOf(',');
+            if (comma > 0 && int.TryParse(path.Substring(comma + 1).Trim(), out _)) path = path.Substring(0, comma);
+            path = path.Trim().Trim('"');
+            if (!path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
+            string file = path.Substring(path.LastIndexOf('\\') + 1).ToLowerInvariant();
+            // An installer's own version says nothing about the app's.
+            if (new[] { "unins", "setup", "install", "msiexec", "update" }.Any(file.Contains)) return null;
+            try { return File.Exists(path) ? path : null; }
+            catch (Exception e) when (e is IOException || e is ArgumentException || e is NotSupportedException) { return null; }
+        }
+
+        static string FileVersion(string path)
+        {
+            if (path == null) return null;
+            try
+            {
+                var info = FileVersionInfo.GetVersionInfo(path);
+                // The product version is what people see; some apps put words in it, so fall back.
+                foreach (var text in new[] { info.ProductVersion, info.FileVersion })
+                    if (AppVersion.Parse(text) != null) return text.Trim();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            return null;
+        }
+
+        /// <summary>Windows Installer's upgrade codes, by product code: {GUID} to {GUID}.</summary>
+        static Dictionary<string, string> UpgradeCodes(List<string> problems)
+        {
+            var codes = new Dictionary<string, string>();
+            try
+            {
+                using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (var list = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UpgradeCodes"))
+                {
+                    if (list == null) return codes;
+                    foreach (var packedUpgrade in list.GetSubKeyNames())
+                        using (var key = list.OpenSubKey(packedUpgrade))
+                            foreach (var packedProduct in key?.GetValueNames() ?? new string[0])
+                                if (Unpack(packedProduct) is string product && Unpack(packedUpgrade) is string upgrade) codes[product] = upgrade;
+                }
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException || e is IOException || e is System.Security.SecurityException)
+            {
+                problems.Add("Couldn't read Windows Installer's upgrade codes: " + e.Message);
+            }
+            return codes;
+        }
+
+        /// <summary>Windows Installer stores {GUID}s with their digits shuffled and no punctuation.</summary>
+        public static string Unpack(string packed)
+        {
+            if (packed == null || packed.Length != 32 || !packed.All(Uri.IsHexDigit)) return null;
+            string Reverse(int start, int length) => new string(packed.Substring(start, length).Reverse().ToArray());
+            string pairs = string.Concat(Enumerable.Range(0, 8).Select(i => Reverse(16 + i * 2, 2)));
+            return $"{{{Reverse(0, 8)}-{Reverse(8, 4)}-{Reverse(12, 4)}-{pairs.Substring(0, 4)}-{pairs.Substring(4)}}}".ToUpperInvariant();
+        }
+
+        /// <summary>Store and sideloaded app packages for this user, through Windows' package manager.</summary>
+        static IEnumerable<InstalledApp> Packages(List<string> problems)
+        {
+            var apps = new List<InstalledApp>();
+            try
+            {
+                var type = Type.GetType("Windows.Management.Deployment.PackageManager, Windows.Management.Deployment, ContentType=WindowsRuntime", true);
+                dynamic manager = Activator.CreateInstance(type);
+                foreach (dynamic package in manager.FindPackagesForUser(""))
+                {
+                    try
+                    {
+                        if (package.IsFramework || package.IsResourcePackage || package.IsBundle) continue;
+                        string signedBy = package.SignatureKind.ToString();
+                        if (signedBy == "System") continue; // part of Windows
+                        dynamic id = package.Id, v = id.Version;
+                        apps.Add(new InstalledApp
+                        {
+                            Name = (string)package.DisplayName,
+                            Publisher = (string)package.PublisherDisplayName,
+                            ListedVersion = $"{v.Major}.{v.Minor}.{v.Build}.{v.Revision}",
+                            FamilyName = (string)id.FamilyName,
+                            Kind = signedBy == "Store" ? InstallKind.StoreApp : InstallKind.Sideloaded,
+                        });
+                    }
+                    catch (Exception) { /* a package that is half removed has no name to read */ }
+                }
+            }
+            catch (Exception e)
+            {
+                problems.Add("Couldn't list Microsoft Store apps: " + e.Message);
+            }
+            return apps.Where(a => !string.IsNullOrWhiteSpace(a.Name));
+        }
+    }
+}

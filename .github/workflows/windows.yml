@@ -1,0 +1,41 @@
+name: Windows
+
+# Tests and builds Burnish for Windows, then uses it on a clean Windows machine. Publishes nothing.
+on:
+  push:
+    branches: [burnish-windows]
+    paths: ["windows/**", ".github/workflows/windows*.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the rules
+        run: dotnet test tests/Burnish.Core.Tests -c Release
+      - name: Build the app
+        run: dotnet publish src/Burnish.App -c Release -o out/app
+      - name: Build the check command
+        run: dotnet publish src/Burnish.Cli -c Release -o out/cli
+      - name: Use it like a person would
+        shell: powershell
+        run: tests/hands-on.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: hands-on
+          path: windows/hands-on
+          if-no-files-found: ignore

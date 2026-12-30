@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- .NET Framework 4.8 is part of Windows 10 and 11, so there is nothing else to install. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Burnish</AssemblyName>
+    <RootNamespace>Burnish.App</RootNamespace>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>Assets\Burnish.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Burnish.ico" />
+  </ItemGroup>
+</Project>
