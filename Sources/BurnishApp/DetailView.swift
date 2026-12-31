@@ -514,12 +514,12 @@ struct DetailView: View {
         case .appStore: return String(localized: "Mac App Store")
         case .apple: return String(localized: "Apple")
         case .development: return String(localized: "Development certificate (not distributed)")
-        case .adHoc: return String(localized: "Not signed by a developer (Burnish won't replace it)")
-        case .unsigned: return String(localized: "Unsigned (Burnish won't replace it)")
+        case .adHoc: return String(localized: "Not signed by a developer")
+        case .unsigned: return String(localized: "Unsigned")
         case .other:
             if let team = s.teamID { return String(localized: "Team \(team)") }
             let who = s.authority ?? String(localized: "Unknown")
-            return String(localized: "\(who) — no Team ID, so Burnish won't replace it")
+            return String(localized: "\(who), not a developer Apple knows")
         }
     }
 }
@@ -528,7 +528,7 @@ extension InstallState {
     /// The update didn't go in, so the reason matters more than the release notes.
     var stopped: Bool {
         switch self {
-        case .refused, .failed: true
+        case .refused, .failed, .handedOver: true
         default: false
         }
     }
@@ -571,6 +571,12 @@ struct StoppedCard: View {
             }
         case .failed(let message)?:
             Card(symbol: "exclamationmark.shield") { title(message) }
+        case .handedOver(let file)?:
+            Card(symbol: "exclamationmark.shield") {
+                title(String(localized: "Downloaded, but not installed: the new version isn't signed by a developer"))
+                Text("It's in your Downloads folder as \(file.lastPathComponent). Nobody can tell who made it, so install it only if you trust where it comes from. macOS may warn you or refuse to open it.")
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            }
         default:
             EmptyView()
         }
@@ -623,6 +629,38 @@ struct PutBackSheet: View {
                 .keyboardShortcut(.defaultAction).buttonStyle(PillButton(kind: .main))
             }
             // The two paddings side by side would leave a gap.
+            .padding(.leading, -10)
+            .zIndex(-1)
+        }
+        .background(Look.sheet)
+    }
+}
+
+/// The warning before a copy its developer didn't sign is replaced.
+struct ReplaceUnsignedSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let result: AppCheckResult
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            AppIconView(url: result.app.url, size: 49).padding(.leading, 21).padding(.top, 21)
+            SheetFrame(title: String(localized: "Your copy of \(result.app.name) isn't signed by its developer"), width: 400) {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("Burnish can download \(result.status.candidate?.displayVersion ?? "") from the address Homebrew lists and put it in place of yours. You may need to enter your licence again.")
+                    Text("Your copy goes to the Trash. Put Back can't return it, so keep it there until you're happy.")
+                    Text("If the new version isn't signed either, Burnish still downloads it for you, but leaves installing it to you.")
+                        .foregroundStyle(Look.quiet)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } buttons: {
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PillButton())
+                Button("Download and Replace") {
+                    dismiss()
+                    Task { await model.replaceUnsignedCopy(result) }
+                }
+                .buttonStyle(PillButton(kind: .main))
+            }
             .padding(.leading, -10)
             .zIndex(-1)
         }
@@ -892,6 +930,8 @@ struct HistoryTab: View {
             String(localized: "Put back \(to). \(from) went to the Trash and is skipped.")
         case let .handedOff(version, "homebrew"):
             String(localized: "Updated to \(version) with Homebrew")
+        case let .handedOff(version, "downloads"):
+            String(localized: "Saved \(version) to your Downloads folder: it isn't signed by a developer")
         case let .handedOff(version, _):
             String(localized: "Opened the \(version) installer package in Installer")
         case let .refused(version, reason):

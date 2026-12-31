@@ -144,6 +144,8 @@ struct BurnishCLI {
                 switch action {
                 case .openUpdater(let updater):
                     print("\(result.app.name) \(candidate.displayVersion) is available through \(updater.name): \(updater.path)")
+                case .replaceUnsignedCopy:
+                    print("\(result.app.name) \(candidate.displayVersion) is available, but your copy isn't signed by its developer. Open Burnish to replace it.")
                 case .openAppStore:
                     print("\(result.app.name) \(candidate.displayVersion) is available in the App Store.")
                 case .openDownloadPage(let page, let reason):
@@ -166,6 +168,8 @@ struct BurnishCLI {
                 print("Done. The old version is in the Trash\(oldCopy.map { " (\($0.lastPathComponent))" } ?? "")\(relaunched ? "; \(result.app.name) was relaunched" : "").")
             case .openedInInstaller(let pkg):
                 print("Verified the installer package and opened it in Installer: \(pkg.lastPathComponent)")
+            case .handedOver(let file):
+                print("Not installed: the download isn't signed by a developer. Saved as \(file.path)")
             case .refused(let refusal):
                 print("Refused (\(refusal.rule.rawValue)): \(refusal.message)")
                 if let page = refusal.downloadPage { print("Download page: \(page.absoluteString)") }
@@ -205,7 +209,7 @@ struct BurnishCLI {
                 print("Done. \(app.version.display) is in the Trash\(newerCopy.map { " (\($0.lastPathComponent))" } ?? "") and will be skipped\(relaunched ? "; \(app.name) was relaunched" : "").")
             case .refused(let refusal):
                 print("Refused (\(refusal.rule.rawValue)): \(refusal.message)")
-            case .cancelled, .openedInInstaller:
+            case .cancelled, .openedInInstaller, .handedOver:
                 print("Cancelled. Nothing was changed.")
             }
 

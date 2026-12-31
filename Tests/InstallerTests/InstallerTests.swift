@@ -268,6 +268,7 @@ final class Harness {
         env.pollInterval = 0.05
         env.appleSilicon = appleSilicon
         env.userTrash = trashFolder
+        env.handOverFolder = root.appendingPathComponent("Handed over")
         return AppInstaller(environment: env)
     }
 
@@ -280,6 +281,13 @@ final class Harness {
     var trashIsEmpty: Bool {
         ((try? FileManager.default.contentsOfDirectory(atPath: trashFolder.path)) ?? []).isEmpty
     }
+
+    /// What happens after the person agreed to have a copy its developer didn't sign replaced.
+    func replaceUnsigned(_ app: InstalledApp, _ release: Release) async -> InstallOutcome {
+        await installer().install(InstallRequest(app: app, release: release, replacesUnsignedCopy: true))
+    }
+
+    func sha(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 
     /// A refused install always leaves the old app untouched and offers the download page.
     func expectRefused(_ outcome: InstallOutcome, _ rule: InstallRefusal.Rule, sourceLocation: SourceLocation = #_sourceLocation) {
@@ -1194,5 +1202,136 @@ actor Counter {
         #expect(!FileManager.default.fileExists(atPath: old.path))
         #expect(FileManager.default.fileExists(atPath: running.path), "a download going on now is left alone")
         #expect(FileManager.default.fileExists(atPath: other.path), "only Burnish's own job folders go")
+    }
+}
+
+// MARK: Copies their developer didn't sign, replaced only when the person says so
+
+@Suite struct ReplacingUnsignedCopies {
+    /// What a re-signed copy looks like: a certificate, but no Team ID.
+    private let resigned = CodeSignature(kind: .other, teamID: nil, authority: "Somebody")
+
+    @Test func theDevelopersSignedCopyTakesItsPlace() async throws {
+        for signature in [resigned, .unsigned, CodeSignature(kind: .adHoc)] {
+            let h = try Harness()
+            let app = try h.installed(team: "UNSIGNED", edKey: false, signature: signature)
+            let data = try h.serveZip(team: teamB)
+            let outcome = await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data)))
+            guard case let .installed(oldCopy?, _) = outcome else { Issue.record("got \(outcome)"); return }
+            #expect(h.installedVersion() == "1.1")
+            #expect(shortVersion(of: oldCopy) == "1.0", "the old copy is in the Trash")
+        }
+    }
+
+    @Test func neverWithoutBeingAsked() async throws {
+        let h = try Harness()
+        let app = try h.installed(team: "UNSIGNED", edKey: false, signature: resigned)
+        let data = try h.serveZip(team: teamB)
+        h.expectRefused(await h.install(app, h.caskRelease(sha256: h.sha(data))), .unsignedInstalledApp)
+        #expect(h.client.requests.isEmpty, "refused before downloading")
+    }
+
+    /// Whoever re-signed the copy could have changed the feed or the key inside it.
+    @Test func neverFromTheCopysOwnFeed() async throws {
+        let h = try Harness()
+        let app = try h.installed(team: "UNSIGNED", edKey: true, signature: resigned)
+        let data = try h.serveZip(team: teamB)
+        var release = try h.sparkleRelease(signing: data)
+        release.sha256 = h.sha(data)
+        h.expectRefused(await h.replaceUnsigned(app, release), .trustedOrigin)
+        #expect(h.client.requests.isEmpty)
+    }
+
+    @Test func neverWithoutAMatchingChecksum() async throws {
+        let h = try Harness()
+        let app = try h.installed(team: "UNSIGNED", edKey: false, signature: resigned)
+        try h.serveZip(team: teamB)
+        h.expectRefused(await h.replaceUnsigned(app, h.caskRelease(sha256: nil)), .checksum)
+        #expect(h.client.requests.isEmpty, "no checksum, no download")
+        h.expectRefused(await h.replaceUnsigned(app, h.caskRelease(sha256: String(repeating: "0", count: 64))), .checksum)
+    }
+
+    @Test func aBadNewCopyIsRefusedNotHandedOver() async throws {
+        // A signature that's broken, one Gatekeeper turns down, and a different app altogether.
+        for (team, id, gatekeeper) in [("BROKEN", bundleID, true), (teamB, bundleID, false), (teamB, "com.attacker.fixture", true), ("UNSIGNED", "com.attacker.fixture", true)] {
+            let h = try Harness()
+            h.gatekeeper.accept = gatekeeper
+            let app = try h.installed(team: "UNSIGNED", edKey: false, signature: resigned)
+            let data = try h.serveZip(id: id, team: team)
+            h.expectRefused(await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data))), .sameDeveloper)
+            #expect(!FileManager.default.fileExists(atPath: h.root.appendingPathComponent("Handed over").path))
+        }
+    }
+
+    @Test func anUnsignedDownloadIsHandedOverNeverInstalled() async throws {
+        let h = try Harness()
+        let app = try h.installed(team: "UNSIGNED", edKey: false, signature: .unsigned)
+        h.apps.runningPIDs = [42]
+        let data = try h.serveZip(team: "UNSIGNED")
+        let outcome = await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data)))
+        guard case let .handedOver(file) = outcome else { Issue.record("got \(outcome)"); return }
+        #expect(try Data(contentsOf: file) == data, "the download, just as it came")
+        #expect(file.lastPathComponent == "Fixture-1.1.zip")
+        #expect(h.installedVersion() == "1.0", "old app untouched")
+        #expect(h.apps.quitRequests == 0, "and left running")
+        #expect(h.trashIsEmpty)
+        // macOS only warns about files that carry this mark.
+        let mark = try file.resourceValues(forKeys: [.quarantinePropertiesKey]).quarantineProperties
+        #expect(mark?.isEmpty == false, "marked as downloaded")
+        // Asked again, the first file stays as it is.
+        guard case let .handedOver(second) = await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data))) else { Issue.record("no second file"); return }
+        #expect(second != file && FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// The same with macOS's own signature checks instead of stand-ins.
+    @Test func aRealAdHocDownloadIsHandedOver() async throws {
+        let h = try Harness()
+        h.signatures = SplitSignatures(installedFolder: h.applications)
+        h.validator = SecuritySignatureValidator()
+        let app = try h.installed(team: "UNSIGNED", edKey: false, signature: .unsigned)
+        let data = try h.serveZip(team: nil) { try codesignAdHoc($0) }
+        let outcome = await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data)))
+        guard case .handedOver = outcome else { Issue.record("got \(outcome)"); return }
+        #expect(h.installedVersion() == "1.0")
+    }
+
+    @Test func anUnsignedDownloadThatIsNotNewerIsRefused() async throws {
+        let h = try Harness()
+        let app = try h.installed(team: "UNSIGNED", edKey: false, signature: .unsigned)
+        let data = try h.serveZip(short: "1.0", build: "100", team: "UNSIGNED")
+        h.expectRefused(await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data))), .notNewer)
+    }
+
+    /// A signed app whose update lost its signature is a warning sign, so the file isn't offered.
+    @Test func aSignedAppNeverGetsAnUnsignedDownload() async throws {
+        let h = try Harness()
+        let app = try h.installed(edKey: false)
+        let data = try h.serveZip(team: "UNSIGNED")
+        h.expectRefused(await h.install(app, h.caskRelease(sha256: h.sha(data))), .sameDeveloper)
+        h.expectRefused(await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data))), .changedSinceCheck)
+    }
+
+    @Test func applesAndPeoplesOwnBuildsAreLeftAlone() async throws {
+        for kind in [CodeSignature.Kind.apple, .development] {
+            let signature = CodeSignature(kind: kind, teamID: nil)
+            #expect(!signature.canBeReplacedWhenAsked)
+        }
+        #expect(!CodeSignature(kind: .developerID, teamID: teamA).canBeReplacedWhenAsked)
+        #expect(resigned.canBeReplacedWhenAsked)
+    }
+
+    @Test func aPackageOnlyOpensWhenItsSigned() async throws {
+        for team in [teamB, nil] {
+            let h = try Harness()
+            let app = try h.installed(team: "UNSIGNED", edKey: false, signature: .unsigned)
+            h.packages.team = team
+            var pkg = Data("xar!".utf8)
+            pkg.append(Data(repeating: 0, count: 600))
+            h.client.serveDownload(h.downloadURL, data: pkg)
+            let outcome = await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(pkg)))
+            if team == nil { h.expectRefused(outcome, .package) } else {
+                guard case .openedInInstaller = outcome else { Issue.record("got \(outcome)"); return }
+            }
+        }
     }
 }

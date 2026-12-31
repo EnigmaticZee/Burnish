@@ -23,11 +23,11 @@ func makeApp(
 }
 
 func makeCask(_ token: String, version: String, app: String, quit: String? = nil, minimumMacOS: String? = nil,
-              url: String = "https://example.com/download.zip", disabled: Bool = false) -> Cask {
+              url: String = "https://example.com/download.zip", disabled: Bool = false, sha256: String = "no_check") -> Cask {
     var artifacts: [[String: Any]] = [["app": [app], "target": "/Applications/\(app)"]]
     if let quit { artifacts.append(["uninstall": [["quit": quit]]]) }
     var json: [String: Any] = [
-        "token": token, "name": [String(app.dropLast(4))], "version": version, "sha256": "no_check",
+        "token": token, "name": [String(app.dropLast(4))], "version": version, "sha256": sha256,
         "url": url, "homepage": "https://example.com", "artifacts": artifacts, "disabled": disabled,
     ]
     if let minimumMacOS { json["depends_on"] = ["macos": [">=": [minimumMacOS]]] }

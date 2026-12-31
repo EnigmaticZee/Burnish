@@ -50,6 +50,13 @@ enum PreviewRenderer {
                                to: folder.appendingPathComponent("panel-\(tab.rawValue)\(suffix).png"))
                     }
                     render(AddFeedSheet(result: result).environment(model), width: 426, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-feed\(suffix).png"))
+                    let unsigned = DemoData.unsignedCopy()
+                    render(ReplaceUnsignedSheet(result: unsigned).environment(model), width: 461, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-replace-unsigned\(suffix).png"))
+                    render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-overview\(suffix).png"))
+                    render(DetailView(result: unsigned, tab: .hallmarks).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-hallmarks\(suffix).png"))
+                    model.installStates[unsigned.id] = .handedOver(URL(fileURLWithPath: "/tmp/Sample-4.1.7.dmg"))
+                    render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-saved\(suffix).png"))
+                    model.installStates[unsigned.id] = nil
                     render(PutBackSheet(result: result, version: "1.0").environment(model), width: 389, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-put-back\(suffix).png"))
                 }
                 render(WhatsNewView(), width: 540, height: 600, dark: dark, to: folder.appendingPathComponent("whats-new\(suffix).png"))
@@ -76,6 +83,7 @@ enum PreviewRenderer {
         guard wantsDemoWindow else { return false }
         model.loadDemo(args.contains("many") ? DemoData.many() : DemoData.results(), history: DemoData.history(), lastCheck: Date().addingTimeInterval(-7 * 60))
         model.selectedTab = StatusTab.allCases.first { args.contains($0.rawValue) } ?? .updates
+        if args.contains("unsigned") { model.loadDemo([DemoData.unsignedCopy()] + DemoData.results(), history: DemoData.history(), lastCheck: Date()) }
         if args.contains("stopped") { model.showDemoRun() }
         if args.contains("light") || args.contains("dark") { NSApp.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua) }
         if args.contains("menu") { return true }
@@ -210,6 +218,18 @@ enum DemoData {
                        at: Date().addingTimeInterval(-6 * day + 3600))
         history.record(.found(version: "0.0.419", source: "homebrew"), for: "com.hnc.Discord", at: Date().addingTimeInterval(-2 * day))
         return history
+    }
+
+    /// A copy somebody signed again, so Burnish asks before replacing it.
+    static func unsignedCopy() -> AppCheckResult {
+        let app = InstalledApp(bundleID: "com.example.sample", name: "Sample", url: URL(fileURLWithPath: "/Applications/Sample.app"),
+                               version: VersionPair(short: "4.0.11"), signature: CodeSignature(kind: .other, teamID: nil, authority: "Somebody"))
+        var result = outdated(app, "4.1.7", .homebrew, token: "sample")
+        if case .outdated(let candidate) = result.status {
+            result.replacement = candidate.release
+            result.replacement?.sha256 = String(repeating: "a", count: 64)
+        }
+        return result
     }
 
     /// A thousand apps, a third of them with updates and some with very long names.

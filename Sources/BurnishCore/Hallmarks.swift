@@ -55,6 +55,8 @@ extension AppCheckResult {
         var marks: [Hallmark] = [sourceMark(release)]
 
         switch action {
+        case .replaceUnsignedCopy(let replacement):
+            marks = [sourceMark(replacement)] + replacementMarks
         case .openAppStore:
             marks.append(Hallmark(kind: .installedBy, state: .handedOff, title: String(localized: "Installed by the App Store"),
                                   detail: String(localized: "Apple delivers, checks and installs App Store updates.")))
@@ -145,11 +147,29 @@ extension AppCheckResult {
         let who = app.signature.authority?.replacingOccurrences(of: "Developer ID Application: ", with: "") ?? app.teamID ?? ""
         marks.append(Hallmark(kind: .sameDeveloper, state: .checkedAtInstall, title: String(localized: "Same developer as your copy"),
                               detail: String(localized: "Signed by \(who), with the same bundle ID.")))
-        marks.append(Hallmark(kind: .gatekeeper, state: .checkedAtInstall, title: String(localized: "Accepted by Gatekeeper"),
-                              detail: String(localized: "macOS checks the new copy the way it checks anything you download.")))
-        marks.append(Hallmark(kind: .runsHere, state: .checkedAtInstall, title: String(localized: "Built for this Mac"),
-                              detail: String(localized: "The new copy must run on this Mac's chip and macOS version, and natively if yours does.")))
+        marks += [gatekeeperMark, runsHereMark]
         return marks
+    }
+
+    /// Replacing a copy its developer didn't sign: what can't be compared, and what is still checked.
+    private var replacementMarks: [Hallmark] {
+        [
+            Hallmark(kind: .sameDeveloper, state: .caution, title: String(localized: "Your copy isn't signed"),
+                     detail: String(localized: "Its developer didn't sign it, so there's nothing to compare the new copy with. If the new one isn't signed by a developer Apple knows, Burnish downloads it but doesn't install it.")),
+            Hallmark(kind: .checksum, state: .checkedAtInstall, title: String(localized: "Matches the published checksum"),
+                     detail: String(localized: "The download must match it byte for byte.")),
+            gatekeeperMark, runsHereMark,
+        ]
+    }
+
+    private var gatekeeperMark: Hallmark {
+        Hallmark(kind: .gatekeeper, state: .checkedAtInstall, title: String(localized: "Accepted by Gatekeeper"),
+                 detail: String(localized: "macOS checks the new copy the way it checks anything you download."))
+    }
+
+    private var runsHereMark: Hallmark {
+        Hallmark(kind: .runsHere, state: .checkedAtInstall, title: String(localized: "Built for this Mac"),
+                 detail: String(localized: "The new copy must run on this Mac's chip and macOS version, and natively if yours does."))
     }
 
     private func versionMark(_ candidate: UpdateCandidate) -> Hallmark {

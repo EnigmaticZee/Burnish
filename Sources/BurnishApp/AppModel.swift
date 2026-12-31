@@ -17,6 +17,8 @@ enum InstallState {
     case running(InstallPhase)
     case done(relaunched: Bool)
     case openedInstaller
+    /// The download isn't signed, so it was saved for the person instead of installed.
+    case handedOver(URL)
     case refused(InstallRefusal)
     case failed(String)
 }
@@ -43,6 +45,8 @@ final class AppModel {
     /// Set when an install failed for want of App Management; shown as the menu bar dot.
     var needsAppManagement = false
     var installStates: [String: InstallState] = [:]
+    /// An app whose copy isn't signed by its developer, while Burnish asks whether to replace it.
+    var askingToReplace: AppCheckResult?
     var selectedTab: StatusTab = .updates
     /// What's typed in the main window's search field; nil while the field is closed.
     var search: String?
@@ -348,6 +352,12 @@ final class AppModel {
         switch action(for: result) {
         case .install:
             await install(result)
+        case .replaceUnsignedCopy:
+            // The main window asks; the pop-up closes itself when it loses the focus.
+            reveal(result)
+            askingToReplace = result
+            WindowOpener.shared.request("main")
+            WindowFront.bring(id: "main")
         case .openAppStore(let url):
             if let url { NSWorkspace.shared.open(url) }
         case .openDownloadPage(let url, _):
@@ -449,6 +459,17 @@ final class AppModel {
         await finish(result, outcome)
     }
 
+    /// The person read the warning and chose to go on. Decided afresh: the list may have changed
+    /// while the question was up.
+    func replaceUnsignedCopy(_ asked: AppCheckResult) async {
+        guard isOnline, let result = results.first(where: { $0.id == asked.id }), !isInstalling(result), !isWaiting(result),
+              case .replaceUnsignedCopy(let release) = action(for: result) else { return }
+        let id = result.id
+        installStates[id] = .running(.downloading(received: 0, total: nil))
+        let outcome = await engine.install(result, replacingUnsignedCopy: release, progress: progressHandler(id), askToQuit: Self.askToQuitHandler)
+        await finish(result, outcome)
+    }
+
     // MARK: Automatic updates
 
     /// Whether the app is open right now. Walks every running application, so views ask once
@@ -527,6 +548,8 @@ final class AppModel {
             await recheck(result)
         case .openedInInstaller:
             installStates[id] = .openedInstaller
+        case .handedOver(let file):
+            installStates[id] = .handedOver(file)
         case .refused(let refusal):
             if refusal.rule == .appManagement { needsAppManagement = true }
             installStates[id] = .refused(refusal)

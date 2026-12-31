@@ -11,6 +11,9 @@ import Versions
 public enum UpdateAction: Sendable, Equatable {
     /// Burnish downloads, verifies and replaces the app.
     case install
+    /// The installed copy isn't signed by its developer. After a warning, Burnish downloads this
+    /// release and puts it in the copy's place if it is signed, or saves it for the person if not.
+    case replaceUnsignedCopy(Release)
     /// App Store apps update in the App Store.
     case openAppStore(URL?)
     /// The source has nothing Burnish can install safely; open the developer's page.
@@ -26,6 +29,7 @@ public enum UpdateAction: Sendable, Equatable {
     public var buttonTitle: String {
         switch self {
         case .install, .brewUpgrade: String(localized: "Update")
+        case .replaceUnsignedCopy: String(localized: "Update…")
         case .openAppStore: String(localized: "App Store")
         case .openDownloadPage: String(localized: "Download")
         case .managedByHomebrew: String(localized: "Homebrew")
@@ -59,6 +63,10 @@ extension AppCheckResult {
             return .openDownloadPage(downloadPage, reason: String(localized: "Found through a community-listed feed, so the install is yours to do"))
         }
         if !app.signature.canBeAutoUpdated {
+            if !release.wantsManualUpgrade(from: app.version), app.signature.canBeReplacedWhenAsked, let replacement,
+               replacement.sha256 != nil, replacement.downloadURL != nil, replacement.version.short == release.version.short {
+                return .replaceUnsignedCopy(replacement)
+            }
             return .openDownloadPage(downloadPage, reason: String(localized: "Burnish only replaces apps signed by their developer"))
         }
         if release.isInformational || release.needsManualInstall || release.downloadURL == nil {
@@ -92,6 +100,8 @@ public enum UpdateGroup: Int, Sendable, CaseIterable, Identifiable, Comparable {
     case oneClick
     /// One click too, but possibly paid, so never part of Update All.
     case majorUpgrade
+    /// The installed copy isn't signed by its developer, so Burnish warns before replacing it.
+    case asksFirst
     /// The App Store, Homebrew or the developer's own updater installs it.
     case elsewhere
     /// Only the developer's download page will do.
@@ -105,6 +115,7 @@ public enum UpdateGroup: Int, Sendable, CaseIterable, Identifiable, Comparable {
         switch self {
         case .oneClick: String(localized: "Ready to install")
         case .majorUpgrade: String(localized: "Major upgrades")
+        case .asksFirst: String(localized: "Asks you first")
         case .elsewhere: String(localized: "Updated elsewhere")
         case .download: String(localized: "Download yourself")
         }
@@ -114,6 +125,7 @@ public enum UpdateGroup: Int, Sendable, CaseIterable, Identifiable, Comparable {
         switch self {
         case .oneClick: String(localized: "Burnish checks and installs these itself; Update All does them together.")
         case .majorUpgrade: String(localized: "One click each, but they may be paid, so Update All leaves them to you.")
+        case .asksFirst: String(localized: "Your copy isn't signed by its developer, so Burnish warns you before replacing it.")
         case .elsewhere: String(localized: "The App Store, Homebrew or the developer's own updater installs these.")
         case .download: String(localized: "Burnish can't install these safely, so it opens the developer's page.")
         }
@@ -125,6 +137,7 @@ extension AppCheckResult {
         guard case let .outdated(candidate) = status else { return nil }
         switch action(homebrew: homebrew) {
         case .install, .brewUpgrade: return candidate.isMajorUpgrade ? .majorUpgrade : .oneClick
+        case .replaceUnsignedCopy: return .asksFirst
         case .openAppStore, .openUpdater, .managedByHomebrew: return .elsewhere
         case .openDownloadPage: return .download
         case .none: return nil

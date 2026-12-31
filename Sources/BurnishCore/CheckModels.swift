@@ -121,6 +121,9 @@ public struct AppCheckResult: Sendable, Hashable, Codable, Identifiable {
     public var checkedAt: Date
     /// The developer's own updater, which Update opens instead of installing.
     public var vendorUpdater: VendorUpdater?
+    /// Homebrew's own download of this app, kept only when the installed copy isn't signed by its
+    /// developer: the one source Burnish trusts to replace such a copy, whatever its feed says.
+    public var replacement: Release?
 
     public init(app: InstalledApp, status: CheckStatus, decidedBy: SourceKind? = nil, match: CaskMatch? = nil,
                 cask: CaskSummary? = nil, notes: [String] = [], checkedAt: Date = Date()) {

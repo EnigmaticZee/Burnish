@@ -28,6 +28,8 @@ public struct InstallerEnvironment: Sendable {
     public var pollInterval: TimeInterval = 0.25
     /// Where the admin path parks the old copy (the user's Trash).
     public var userTrash: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
+    /// Where a download Burnish won't install is saved for the person: their Downloads folder.
+    public var handOverFolder: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")
 
     public init(
         client: HTTPClient, workDirectory: URL, signatures: SignatureReading, validator: SignatureValidating,
@@ -103,10 +105,29 @@ public struct AppInstaller: Sendable {
         }
         app.caskroomToken = snapshot.caskroomToken
         if app.isAppStore { return refuse(.manualOnly, String(localized: "App Store apps update in the App Store")) }
-        guard app.signature.canBeAutoUpdated, let teamID = app.teamID, Self.isTeamID(teamID) else {
-            return refuse(.unsignedInstalledApp, String(localized: "Burnish only replaces apps signed by their developer, and this copy isn't"))
+        // The Team ID the new copy must carry. Nil only when the person asked for a copy its developer
+        // didn't sign to be replaced; then the new copy brings its own, vouched for by Apple.
+        let installedTeam: String?
+        if request.replacesUnsignedCopy {
+            guard app.signature.canBeReplacedWhenAsked else {
+                return refuse(.changedSinceCheck, String(localized: "\(app.name)'s signature changed since Burnish checked it. Check again."))
+            }
+            // Whoever signed this copy could have changed the feed or the key inside it, so only
+            // Homebrew's download will do, and only with a checksum to hold it to.
+            guard release.source == .homebrew, release.caskToken != nil else {
+                return refuse(.trustedOrigin, String(localized: "The download doesn't come from a trusted HTTPS source"))
+            }
+            guard release.sha256 != nil else {
+                return refuse(.checksum, String(localized: "Homebrew lists no checksum for this download, so Burnish can't tell that it's the right one"))
+            }
+            installedTeam = nil
+        } else {
+            guard app.signature.canBeAutoUpdated, let team = app.teamID, Self.isTeamID(team) else {
+                return refuse(.unsignedInstalledApp, String(localized: "Burnish only replaces apps signed by their developer, and this copy isn't"))
+            }
+            installedTeam = team
         }
-        if let checkedTeam = snapshot.teamID, checkedTeam != teamID {
+        if let checkedTeam = snapshot.teamID, checkedTeam != installedTeam {
             return refuse(.changedSinceCheck, String(localized: "\(app.name)'s signature changed since Burnish checked it. Check again."))
         }
         if release.isInformational || release.needsManualInstall {
@@ -172,7 +193,7 @@ public struct AppInstaller: Sendable {
         let name = url.lastPathComponent
         let kind = ArchiveKind.detect(file, name: name)
         if kind == .pkg {
-            return await openPackage(file, teamID: teamID, name: name, refuse: { refuse($0, $1) })
+            return await openPackage(file, teamID: installedTeam, name: name, refuse: { refuse($0, $1) })
         }
         let staging = job.appendingPathComponent("staging", isDirectory: true)
         let openedAs: ArchiveKind
@@ -194,19 +215,36 @@ public struct AppInstaller: Sendable {
         case .wrongBundleID(let id):
             return refuse(.sameDeveloper, String(localized: "The new copy has a different bundle ID (\(id))"))
         case .packageOnly(let pkg):
-            return await openPackage(pkg, teamID: teamID, name: pkg.lastPathComponent, refuse: { refuse($0, $1) })
+            return await openPackage(pkg, teamID: installedTeam, name: pkg.lastPathComponent, refuse: { refuse($0, $1) })
         case .nothing:
             return refuse(.unpack, String(localized: "The download doesn't contain \(app.fileName)"),
                           evidence: ArchiveEvidence.describe(file, name: name, readAs: openedAs) + " · contains \(ArchiveEvidence.contents(of: staging))")
         }
 
+        // MARK: Not signed by anyone: never installed
+        let newSignature = env.signatures.signature(of: newApp)
+        if installedTeam == nil, newSignature.canBeReplacedWhenAsked {
+            guard case .newer? = reader.readApp(at: newApp).map({ UpdateComparator.compare(installed: app.version, available: $0.version, basis: release.basis.comparison) }) else {
+                return refuse(.notNewer, String(localized: "The download isn't newer than the installed version"))
+            }
+            do {
+                let kept = try handOver(file, named: name, from: url)
+                log.notice("Handed over \(app.bundleID, privacy: .public): the download isn't signed by a developer")
+                return .handedOver(kept)
+            } catch {
+                return refuse(.download, String(localized: "The download couldn't be saved to your Downloads folder (\(error.localizedDescription))"))
+            }
+        }
+
         // MARK: Same developer (rule 4)
+        guard let teamID = installedTeam ?? newSignature.teamID, Self.isTeamID(teamID) else {
+            return refuse(.sameDeveloper, String(localized: "The new copy's signature isn't valid"))
+        }
         do {
             try env.validator.validate(newApp, teamID: teamID)
         } catch {
             return refuse(.sameDeveloper, (error as? LocalizedError)?.errorDescription ?? String(localized: "The new copy's signature isn't valid"))
         }
-        let newSignature = env.signatures.signature(of: newApp)
         guard newSignature.teamID == teamID else {
             return refuse(.sameDeveloper, String(localized: "Signature didn't match the installed app"))
         }
@@ -375,12 +413,48 @@ public struct AppInstaller: Sendable {
         return .installed(oldCopy: oldCopy, relaunched: wasRunning)
     }
 
+    /// Saves a download for the person to decide about, marked the way a browser marks one, so
+    /// macOS gives its own warning when it's opened. Never takes the place of a file already there.
+    private func handOver(_ file: URL, named name: String, from source: URL) throws -> URL {
+        let fm = FileManager.default
+        var marked = file
+        var values = URLResourceValues()
+        values.quarantineProperties = [
+            kLSQuarantineTypeKey as String: kLSQuarantineTypeOtherDownload as String,
+            kLSQuarantineAgentNameKey as String: "Burnish",
+            kLSQuarantineDataURLKey as String: source.absoluteString,
+        ]
+        try marked.setResourceValues(values)
+        try fm.createDirectory(at: env.handOverFolder, withIntermediateDirectories: true)
+        let safe = Self.safeDownloadName(name)
+        let base = (safe as NSString).deletingPathExtension, ext = (safe as NSString).pathExtension
+        for n in 1...100 {
+            let target = env.handOverFolder.appendingPathComponent(n == 1 ? safe : ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
+            do {
+                try fm.moveItem(at: file, to: target)
+                return target
+            } catch CocoaError.fileWriteFileExists { continue }
+        }
+        throw CocoaError(.fileWriteFileExists)
+    }
+
+    /// A file name that stays inside the folder it's saved in, whatever the address said.
+    static func safeDownloadName(_ name: String) -> String {
+        var base = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        while base.hasPrefix(".") { base.removeFirst() }
+        return base.isEmpty ? "Download" : base
+    }
+
     // MARK: Packages (rule 5)
 
     private func openPackage(
-        _ pkg: URL, teamID: String, name: String, refuse: (InstallRefusal.Rule, String) -> InstallOutcome
+        _ pkg: URL, teamID: String?, name: String, refuse: (InstallRefusal.Rule, String) -> InstallOutcome
     ) async -> InstallOutcome {
-        guard await env.packageSignatures.teamID(ofPackage: pkg) == teamID else {
+        let signer = await env.packageSignatures.teamID(ofPackage: pkg)
+        guard let signer else { return refuse(.package, teamID == nil
+            ? String(localized: "The installer package isn't signed by a developer")
+            : String(localized: "The installer package isn't signed by the same developer as the installed app")) }
+        guard teamID == nil || signer == teamID else {
             return refuse(.package, String(localized: "The installer package isn't signed by the same developer as the installed app"))
         }
         // The job folder is cleaned up on return, so keep the package somewhere Installer can read it.
@@ -508,9 +582,7 @@ public struct AppInstaller: Sendable {
 
     /// A file name that stays inside Burnish's Packages folder whatever the download URL said.
     static func safePackageName(_ name: String) -> String {
-        var base = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        while base.hasPrefix(".") { base.removeFirst() }
-        if base.isEmpty { base = "Update" }
+        var base = safeDownloadName(name)
         let lower = base.lowercased()
         if !lower.hasSuffix(".pkg") && !lower.hasSuffix(".mpkg") { base += ".pkg" }
         return "\(UUID().uuidString.prefix(8))-\(base)"

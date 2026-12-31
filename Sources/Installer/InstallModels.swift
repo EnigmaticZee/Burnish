@@ -38,6 +38,9 @@ public enum InstallOutcome: Sendable, Equatable {
     case installed(oldCopy: URL?, relaunched: Bool)
     /// A `.pkg` was verified and opened in Apple's Installer, which the person drives (rule 5).
     case openedInInstaller(URL)
+    /// The download isn't signed by any developer, so Burnish didn't install it. It saved the file
+    /// here for the person to decide about; macOS still gives its own warning when it's opened.
+    case handedOver(URL)
     /// A safety check failed. The installed app wasn't touched.
     case refused(InstallRefusal)
     case cancelled
@@ -98,8 +101,12 @@ public struct InstallRequest: Sendable {
     public let release: Release
     /// `.app` names the cask says it installs, to find the right bundle in a download.
     public let expectedAppNames: [String]
+    /// The person was warned that their copy isn't signed by its developer and asked for it to be
+    /// replaced. Nothing else ever sets this: not Update All, not automatic updates.
+    public let replacesUnsignedCopy: Bool
 
-    public init(app: InstalledApp, release: Release, expectedAppNames: [String] = []) {
+    public init(app: InstalledApp, release: Release, expectedAppNames: [String] = [], replacesUnsignedCopy: Bool = false) {
+        self.replacesUnsignedCopy = replacesUnsignedCopy
         self.app = app
         self.release = release
         self.expectedAppNames = expectedAppNames

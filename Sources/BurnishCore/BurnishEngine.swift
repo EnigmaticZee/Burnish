@@ -140,24 +140,31 @@ public final class BurnishEngine: Sendable {
     public func install(
         _ result: AppCheckResult,
         automatic: Bool = false,
+        replacingUnsignedCopy replacement: Release? = nil,
         progress: @escaping @Sendable (InstallPhase) -> Void,
         askToQuit: @escaping @Sendable (String) async -> QuitDecision
     ) async -> InstallOutcome {
         guard let candidate = result.status.candidate else {
             return .refused(InstallRefusal(.manualOnly, String(localized: "There's no update to install"), downloadPage: result.downloadPage))
         }
-        var release = candidate.release
+        var release = replacement ?? candidate.release
         if release.downloadPage == nil { release.downloadPage = result.downloadPage }
         // The names Homebrew installs the app under, remembered with the result so no catalogue is reloaded here.
         let expected = result.cask?.appNames ?? []
         let installer = AppInstaller(environment: .live(client: client, workDirectory: downloadsDirectory))
         var outcome = await installer.install(
-            InstallRequest(app: result.app, release: release, expectedAppNames: expected),
+            InstallRequest(app: result.app, release: release, expectedAppNames: expected, replacesUnsignedCopy: replacement != nil),
             progress: progress, askToQuit: askToQuit
         )
         let version = candidate.displayVersion
         switch outcome {
         case .installed(var oldCopy, let relaunched):
+            if replacement != nil {
+                // The old copy stays in the Trash. Put Back can't return it: nobody vouches for it.
+                await record(.updated(from: result.app.version.display, to: version, previousCopy: nil, automatic: false,
+                                      checks: [Hallmark.Kind.source, .checksum, .gatekeeper, .runsHere].map(\.rawValue)), for: result)
+                break
+            }
             // Out of the Trash and into Burnish's folder, when the person wants a longer way back.
             if let copy = oldCopy, await settings().keepEarlierVersions {
                 oldCopy = (try? earlierVersions.keep(copy, bundleID: result.app.bundleID)) ?? copy
@@ -167,6 +174,8 @@ public final class BurnishEngine: Sendable {
                                   automatic: automatic, checks: result.installChecks(release).map(\.rawValue)), for: result)
         case .openedInInstaller:
             await record(.handedOff(version: version, to: "installer"), for: result)
+        case .handedOver:
+            await record(.handedOff(version: version, to: "downloads"), for: result)
         case .refused(let refusal):
             await record(.refused(version: version, reason: refusal.message), for: result)
         case .cancelled:

@@ -48,6 +48,7 @@ struct MainWindow: View {
         .font(Look.font(13))
         .foregroundStyle(Look.ink)
         .background(Look.window.ignoresSafeArea())
+        .sheet(item: $model.askingToReplace) { ReplaceUnsignedSheet(result: $0) }
         .onChange(of: model.selectedTab) { _, _ in
             model.forgetFinished()
             model.search = nil
@@ -399,6 +400,14 @@ struct IgnoreActions: View {
 }
 
 extension UpdateAction {
+    /// Burnish downloads it itself, so there's nothing to do offline.
+    var needsNetwork: Bool {
+        switch self {
+        case .install, .replaceUnsignedCopy: true
+        default: false
+        }
+    }
+
     /// There's something to click: Homebrew's own apps are only shown.
     var isActionable: Bool {
         switch self {

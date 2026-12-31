@@ -22,8 +22,10 @@ behaviour.
 2. Sparkle EdDSA signature verifies when the installed app pins `SUPublicEDKey`.
 3. SHA-256 (Homebrew) / SHA-512 (Electron) matches when the source gives one.
 4. The new copy has a valid signature, passes Gatekeeper, and is signed by an Apple-issued
-   certificate for the same Team ID, with the same bundle ID. Unsigned installed apps are never
-   replaced.
+   certificate for the same Team ID, with the same bundle ID. An installed copy its
+   developer didn't sign is replaced only after a warning, one at a time, from Homebrew's download
+   with a matching checksum; the new copy must still be signed and pass Gatekeeper. An unsigned
+   download is saved for the person, never installed.
 5. `.pkg` files are never run: verified packages open in Apple's Installer.
 6. Graceful quit only: ask, wait 10 seconds, then let the person decide. Never force-quit.
 7. The old version goes to the Trash, never deleted; the new one takes its place; relaunch only if

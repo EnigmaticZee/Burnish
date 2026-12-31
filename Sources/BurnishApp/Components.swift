@@ -88,6 +88,9 @@ struct UpdateControl: View {
             .accessibilityElement(children: .combine)
         case .openedInstaller?:
             quiet(Text("Opened in Installer"))
+        case .handedOver(let file)?:
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+                .buttonStyle(PillButton(kind: place == .details ? .soft : .plain, height: height))
         case .refused(let refusal)?:
             Button("Download Page") {
                 if let url = refusal.downloadPage ?? result.downloadPage { NSWorkspace.shared.open(url) }
@@ -125,7 +128,7 @@ struct UpdateControl: View {
         default:
             Button(action.buttonTitle) { Task { await model.update(result) } }
                 .buttonStyle(PillButton(kind: .soft, height: height))
-                .disabled(action == .install && !model.isOnline)
+                .disabled(action.needsNetwork && !model.isOnline)
                 .help(helpText(action))
         }
     }
@@ -140,6 +143,7 @@ struct UpdateControl: View {
     private func helpText(_ action: UpdateAction) -> String {
         switch action {
         case .install: String(localized: "Download, verify and install \(result.status.candidate?.displayVersion ?? "")")
+        case .replaceUnsignedCopy: String(localized: "Your copy isn't signed by its developer. Burnish asks before replacing it.")
         case .openAppStore: String(localized: "Open in the App Store")
         case .openUpdater(let updater) where updater.path == result.app.url.path:
             String(localized: "Open \(updater.name) to install the update; it checks the update's signature itself")

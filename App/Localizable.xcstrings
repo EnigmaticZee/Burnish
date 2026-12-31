@@ -1,9 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ — no Team ID, so Burnish won't replace it" : {
-
-    },
     "%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -47,6 +44,9 @@
 
     },
     "%@ has moved or changed since Burnish checked it. Check again." : {
+
+    },
+    "%@, not a developer Apple knows" : {
 
     },
     "%@'s signature changed since Burnish checked it. Check again." : {
@@ -408,6 +408,9 @@
     "Apps with no update waiting show here." : {
 
     },
+    "Asks you first" : {
+
+    },
     "At most one notification a day." : {
 
     },
@@ -455,6 +458,9 @@
 
     },
     "Burnish always checks /Applications." : {
+
+    },
+    "Burnish can download %@ from the address Homebrew lists and put it in place of yours. You may need to enter your licence again." : {
 
     },
     "Burnish can find updates without it. It never force-quits an app, always keeps the old version in the Trash, and only installs updates signed by the same developer as the copy you have." : {
@@ -697,6 +703,9 @@
     "Download" : {
 
     },
+    "Download and Replace" : {
+
+    },
     "Download it from the developer" : {
 
     },
@@ -707,6 +716,9 @@
 
     },
     "Download, verify and install %@" : {
+
+    },
+    "Downloaded, but not installed: the new version isn't signed by a developer" : {
 
     },
     "Downloading" : {
@@ -824,6 +836,9 @@
     "Homebrew isn't installed in the usual place" : {
 
     },
+    "Homebrew lists no checksum for this download, so Burnish can't tell that it's the right one" : {
+
+    },
     "Homebrew match" : {
 
     },
@@ -846,6 +861,9 @@
 
     },
     "https://example.com/appcast.xml, or owner/repository on GitHub" : {
+
+    },
+    "If the new version isn't signed either, Burnish still downloads it for you, but leaves installing it to you." : {
 
     },
     "If you change your mind" : {
@@ -949,6 +967,12 @@
 
     },
     "It'll tell you when a newer one comes out." : {
+
+    },
+    "It's in your Downloads folder as %@. Nobody can tell who made it, so install it only if you trust where it comes from. macOS may warn you or refuse to open it." : {
+
+    },
+    "Its developer didn't sign it, so there's nothing to compare the new copy with. If the new one isn't signed by a developer Apple knows, Burnish downloads it but doesn't install it." : {
 
     },
     "just now" : {
@@ -1104,7 +1128,7 @@
     "Not over HTTPS" : {
 
     },
-    "Not signed by a developer (Burnish won't replace it)" : {
+    "Not signed by a developer" : {
 
     },
     "not signed by the same developer" : {
@@ -1308,6 +1332,9 @@
     "Save Diagnostics…" : {
 
     },
+    "Saved %@ to your Downloads folder: it isn't signed by a developer" : {
+
+    },
     "Search apps" : {
 
     },
@@ -1452,6 +1479,9 @@
     "The download couldn't be read to check its checksum" : {
 
     },
+    "The download couldn't be saved to your Downloads folder (%@)" : {
+
+    },
     "The download doesn't come from a trusted HTTPS source" : {
 
     },
@@ -1505,6 +1535,9 @@
 
     },
     "The installer package couldn't be saved (%@)" : {
+
+    },
+    "The installer package isn't signed by a developer" : {
 
     },
     "The installer package isn't signed by the same developer as the installed app" : {
@@ -1636,7 +1669,7 @@
     "Unreadable version \"%@\"" : {
 
     },
-    "Unsigned (Burnish won't replace it)" : {
+    "Unsigned" : {
 
     },
     "Up to date" : {
@@ -1667,6 +1700,9 @@
 
     },
     "Update with brew upgrade" : {
+
+    },
+    "Update…" : {
 
     },
     "Updated %@ → %@ automatically." : {
@@ -1889,6 +1925,21 @@
 
     },
     "your choice" : {
+
+    },
+    "Your copy goes to the Trash. Put Back can't return it, so keep it there until you're happy." : {
+
+    },
+    "Your copy isn't signed" : {
+
+    },
+    "Your copy isn't signed by its developer, so Burnish warns you before replacing it." : {
+
+    },
+    "Your copy isn't signed by its developer. Burnish asks before replacing it." : {
+
+    },
+    "Your copy of %@ isn't signed by its developer" : {
 
     },
     "Your current version goes to the Trash, and Put Back returns it." : {

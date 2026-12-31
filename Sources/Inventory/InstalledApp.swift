@@ -108,4 +108,12 @@ public struct CodeSignature: Sendable, Hashable, Codable {
         guard let teamID, !teamID.isEmpty else { return false }
         return kind == .developerID || kind == .other
     }
+
+    /// Not signed by its developer: unsigned, or signed again by somebody else. Burnish replaces
+    /// such a copy only when the person says so. Apple's own apps, App Store apps and builds
+    /// somebody made on their own Mac are left alone.
+    public var canBeReplacedWhenAsked: Bool {
+        guard teamID?.isEmpty != false else { return false }
+        return kind == .unsigned || kind == .adHoc || kind == .other
+    }
 }

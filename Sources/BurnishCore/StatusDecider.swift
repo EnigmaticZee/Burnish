@@ -59,6 +59,10 @@ public enum StatusDecider {
             if cask.deprecated || cask.disabled { result.notes.append(String(localized: "No longer maintained in Homebrew")) }
         }
         result.match = findings.match
+        if app.signature.canBeReplacedWhenAsked, let cask = findings.cask, let match = findings.match,
+           match.confidence >= .high, !match.channelUnsure, !cask.isLatestVersion, cask.sha256 != nil, cask.supports(macOS: system.major) {
+            result.replacement = HomebrewSource.release(for: cask)
+        }
         result.vendorUpdater = findings.vendorUpdater
         if options.appleSilicon, app.isIntelOnly {
             result.notes.append(Self.rosettaNote(findings.cask))

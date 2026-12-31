@@ -151,3 +151,72 @@ let downloadable = Release(source: .homebrew, version: VersionPair(short: "2.0")
         #expect(r.hallmarks(homebrew: .showOnly).first?.title == "A feed you added")
     }
 }
+
+@Suite struct ReplacingUnsignedCopiesAction {
+    private let checksum = String(repeating: "a", count: 64)
+
+    private func copy(_ signature: CodeSignature = CodeSignature(kind: .other, teamID: nil, authority: "Somebody")) -> InstalledApp {
+        InstalledApp(bundleID: "com.x.tool", name: "Tool", url: URL(fileURLWithPath: "/Applications/Tool.app"),
+                     version: VersionPair(short: "1.0"), signature: signature)
+    }
+
+    private func homebrew(_ version: String = "2.0") -> Release {
+        var release = downloadable
+        release.version = VersionPair(short: version)
+        release.sha256 = checksum
+        release.caskToken = "tool"
+        return release
+    }
+
+    @Test func offeredOnlyWithHomebrewsCheckedDownload() {
+        var r = outdated(copy(), release: homebrew())
+        guard case .openDownloadPage = r.action(homebrew: .showOnly) else { Issue.record("nothing vouches for the download"); return }
+        r.replacement = homebrew()
+        #expect(r.action(homebrew: .showOnly) == .replaceUnsignedCopy(homebrew()))
+        r.replacement?.sha256 = nil
+        guard case .openDownloadPage = r.action(homebrew: .showOnly) else { Issue.record("no checksum"); return }
+        r.replacement = homebrew("1.9")
+        guard case .openDownloadPage = r.action(homebrew: .showOnly) else { Issue.record("not the version shown"); return }
+    }
+
+    @Test func alwaysAsksSoItIsNeverPartOfARun() {
+        var r = outdated(copy(), release: homebrew())
+        r.replacement = homebrew()
+        #expect(!r.includedInUpdateAll(homebrew: .showOnly))
+        #expect([r].ticked(homebrew: .showOnly, unticked: []).isEmpty)
+        #expect(r.updateGroup(homebrew: .showOnly) == .asksFirst)
+        var settings = Settings()
+        settings.autoUpdate = true
+        settings.autoUpdateWait = .none
+        guard case .skip = AutoUpdatePolicy.decide(r, settings: settings, rule: AppRule(), firstSeen: nil, isRunning: false) else {
+            Issue.record("never on its own"); return
+        }
+    }
+
+    @Test func aSignedAppIsNeverOfferedIt() {
+        var r = outdated(makeApp("Tool", "com.x.tool", "1.0"), release: homebrew())
+        r.replacement = homebrew()
+        #expect(r.action(homebrew: .showOnly) == .install)
+    }
+
+    @Test func theMarksSayWhatIsDifferent() {
+        var r = outdated(copy(), release: homebrew())
+        r.replacement = homebrew()
+        let marks = r.hallmarks(homebrew: .showOnly)
+        #expect(marks.first { $0.kind == .sameDeveloper }?.state == .caution)
+        #expect(marks.first { $0.kind == .checksum }?.state == .checkedAtInstall)
+        #expect(marks.first { $0.kind == .wayBack } == nil, "Put Back can't return a copy nobody vouches for")
+    }
+
+    @Test func theDeciderKeepsHomebrewsDownloadOnlyForUnsignedCopies() {
+        for (app, expected) in [(copy(), true), (copy(CodeSignature(kind: .apple)), false), (makeApp("Tool", "com.x.tool", "1.0"), false)] {
+            let cask = makeCask("tool", version: "2.0", app: "Tool.app", quit: "com.x.tool", sha256: checksum)
+            let result = StatusDecider.decide(app, findings: findings(cask: cask, for: app), options: DecisionOptions(), system: macOS27)
+            #expect((result.replacement != nil) == expected)
+        }
+        // A match by name alone isn't sure enough to put something else in the app's place.
+        let cask = makeCask("tool", version: "2.0", app: "Tool.app", sha256: checksum)
+        let result = StatusDecider.decide(copy(), findings: findings(cask: cask, for: copy()), options: DecisionOptions(), system: macOS27)
+        #expect(result.replacement == nil)
+    }
+}
