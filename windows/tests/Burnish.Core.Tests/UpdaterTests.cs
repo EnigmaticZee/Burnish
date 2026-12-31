@@ -26,7 +26,7 @@ namespace Burnish.Core.Tests
             public long? Size;
             public bool SpoilDetails, SpoilList, OldIsListed = true;
             // What Windows says
-            public SignatureFacts Here = Signed("Kite Ltd"), Arrived = Signed("Kite Ltd");
+            public SignatureFacts Kept, Here = Signed("Kite Ltd"), Arrived = Signed("Kite Ltd");
             public string Virus;
             public int OpenFor; // how many times the app refuses to close
             public int? Code = 0;
@@ -78,7 +78,7 @@ namespace Burnish.Core.Tests
                 return Folder;
             }
             public void Remove(string folder) => Directory.Delete(folder, true);
-            public SignatureFacts SignatureOf(string file) => file == App.ProgramPath ? Here : Arrived;
+            public SignatureFacts SignatureOf(string file) => file == App.ProgramPath ? Here : file == App.PackagePath ? Kept : Arrived;
             public string VirusIn(string file, string address) => Virus;
             public bool IsOpen(InstalledApp app) => open;
             public bool Close(InstalledApp app) { if (OpenFor-- <= 1) open = false; return !open; }
@@ -186,6 +186,24 @@ namespace Burnish.Core.Tests
             var pc = new Pretend { Arrived = Pretend.Not };
             pc.App.ProgramPath = null;
             Refused(pc, "left it out", Ending.LeftOut);
+        }
+
+        static Pretend WithoutProgram(SignatureFacts kept, SignatureFacts arrived)
+        {
+            var pc = new Pretend { Kept = kept, Arrived = arrived, OldIsListed = false };
+            pc.App.ProgramPath = null;
+            pc.App.PackagePath = @"C:\Windows\Installer\1a2b.msi";
+            return pc;
+        }
+
+        [TestMethod]
+        public void The_installer_Windows_kept_says_who_made_the_copy_here()
+        {
+            Assert.AreEqual(0, Went(WithoutProgram(Pretend.Signed("Kite Ltd"), Pretend.Signed("Kite Ltd"))).Asked.Count);
+            Refused(WithoutProgram(Pretend.Signed("Kite Ltd"), Pretend.Signed("Evil Ltd")), "this one by Evil Ltd");
+            Refused(WithoutProgram(Pretend.Signed("Kite Ltd"), Pretend.Not), "isn't signed at all");
+            Refused(WithoutProgram(Pretend.Not, Pretend.Not), "left it out", Ending.LeftOut);
+            Refused(WithoutProgram(Pretend.Broken, Pretend.Not), "left it out", Ending.LeftOut);
         }
 
         [TestMethod] public void A_yes_never_overrules_a_check() => Refused(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not, Confidence = Confidence.Medium, Answer = true, Sent = new byte[] { 1, 2 } }, "isn't the file");

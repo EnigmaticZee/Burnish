@@ -75,7 +75,7 @@ namespace Burnish.Windows
             if (release.EndsWith("Update", StringComparison.OrdinalIgnoreCase) || release.Equals("Hotfix", StringComparison.OrdinalIgnoreCase)) return null;
 
             string program = ProgramPath(Text("DisplayIcon"));
-            var (iconPath, iconIndex) = IconPath(Text("DisplayIcon") ?? InstallerIcon(code));
+            var (iconPath, iconIndex) = IconPath(Text("DisplayIcon") ?? InstallerSays(code, "ProductIcon"));
             var setup = key.GetValue("WindowsInstaller") is int msi && msi == 1 ? SetupKind.Msi : code.EndsWith("_is1", StringComparison.OrdinalIgnoreCase) ? SetupKind.Inno
                 : key.GetValue("BundleCachePath") != null || key.GetValue("BundleVersion") != null ? SetupKind.Burn : SetupKind.Other;
             bool forEveryone = hive == RegistryHive.LocalMachine;
@@ -86,6 +86,7 @@ namespace Burnish.Windows
                 ListedVersion = Text("DisplayVersion"),
                 FileVersion = FileVersion(program),
                 ProgramPath = program,
+                PackagePath = setup == SetupKind.Msi ? InstallerSays(code, "LocalPackage") : null,
                 IconPath = iconPath,
                 IconIndex = iconIndex,
                 ProductCode = code,
@@ -101,13 +102,13 @@ namespace Burnish.Windows
         static string ChipOf(RegistryView view, SetupKind setup) =>
             view == RegistryView.Registry32 ? (setup == SetupKind.Msi ? "x86" : null) : Pc.NativeChip() == "x64" ? "x64" : null;
 
-        /// <summary>The icon Windows Installer keeps for a product, as Chrome and others don't name one themselves.</summary>
-        static string InstallerIcon(string code)
+        /// <summary>What Windows Installer keeps for a product: its icon, as Chrome and others don't name one themselves, or its installer.</summary>
+        static string InstallerSays(string code, string property)
         {
             if (code.Length != 38 || code[0] != '{') return null;
             var text = new StringBuilder(1024);
             int length = text.Capacity;
-            return MsiGetProductInfo(code, "ProductIcon", text, ref length) == 0 && text.Length > 0 ? text.ToString() : null;
+            return MsiGetProductInfo(code, property, text, ref length) == 0 && text.Length > 0 ? text.ToString() : null;
         }
 
         [DllImport("msi.dll", CharSet = CharSet.Unicode, EntryPoint = "MsiGetProductInfoW")]

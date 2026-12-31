@@ -63,6 +63,10 @@ offer updates that are already installed. So:
 
 ### Sources, in order
 
+No source needs updating by hand, and none waits for a new Burnish. The catalogue is fetched afresh every
+day, and an app's own feed or GitHub page is found from the app or the catalogue, not from a list in
+Burnish. The community file only adds corrections, and is fetched too.
+
 | Order | Source | How the app is recognised | Newest version |
 | --- | --- | --- | --- |
 | 1 | Microsoft Store | The app package's signature kind | Not looked up: Burnish opens the Store's updates page |

@@ -20,6 +20,8 @@ namespace Burnish.Core
         /// <summary>For Windows app packages.</summary>
         public string FamilyName;
         public string ProgramPath;
+        /// <summary>The copy Windows Installer keeps of the installer this app came with.</summary>
+        public string PackagePath;
         /// <summary>Where the app's icon is: a program, an .ico file or a picture.</summary>
         public string IconPath;
         public int IconIndex;

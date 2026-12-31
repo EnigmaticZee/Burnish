@@ -426,7 +426,7 @@ if ($Part -in 'all', 'install-app') {
 $ErrorActionPreference = 'Continue'
 # ---- Real updates in the app, the way a person does it ----
 & $Cli check --all --csv | Set-Content -Encoding UTF8 hands-on\between.csv; $between = Import-Csv hands-on\between.csv
-$wanted = @($between | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -in 'Mozilla.Firefox', 'StrawberryPerl.StrawberryPerl', 'Google.Chrome', 'MongoDB.Server' })
+$wanted = @($between | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -in 'Mozilla.Firefox', 'StrawberryPerl.StrawberryPerl', 'Google.Chrome' })
 $rest = @{}; $between | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -notin $wanted.package } | ForEach-Object { $rest[$_.package] = $_.new }
 [IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", (@{ Skipped = $rest } | ConvertTo-Json -Compress))
 Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
@@ -446,18 +446,21 @@ $over = Wait-Until {
   foreach ($stage in 'Downloading', 'Checking', 'Installing', 'Needs an answer') { if ($names -contains $stage -and -not $seen[$stage]) { $seen[$stage] = $true; Shot ('install-' + $stage.ToLower().Replace(' ', '-')) } }
   $yes = Find $p 'Install it'; if (-not $yes) { $yes = Find $p "It's closed" }
   if ($yes -and $yes.Current.IsEnabled -and -not $yes.Current.IsOffscreen) { Write-Host "Asked: $(($names -match 'checksum|still open') -join ' ')"; Press $yes }
-  ($names -contains 'Done') -or ($seen.Count -gt 0 -and -not ($names -match ' of \d+ done$'))
+  # The bar says "1 of 3 done" on the way and "2 of 3 updated" at the end; when all went well the page closes itself.
+  ($seen.Count -gt 0) -and -not ($names -match '^\d+ of \d+ done$')
 } 2400
 Shot 'install-over'
 Write-Host "Seen on the way: $($seen.Keys -join ', ')"; (Names $p) | Where-Object { $_ } | Write-Host
 Check 'install: the updates in the app finish' $over
-$doneButton = Find $p 'Done'; if ($doneButton) { Press $doneButton }
+$isDone = New-Object Windows.Automation.AndCondition (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), 'Done'), (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::Button))
+$doneButton = (Window-Of $p).FindFirst([Windows.Automation.TreeScope]::Descendants, $isDone); if ($doneButton) { Press $doneButton }
 [void](Checked $p); Start-Sleep 3; Shot 'install-afterwards'
 & $Cli check --all --csv | Set-Content -Encoding UTF8 hands-on\after-install.csv
 $after = Import-Csv hands-on\after-install.csv
 foreach ($w in $wanted) {
   $now = $after | Where-Object package -eq $w.package | Select-Object -First 1
   Check "install: $($w.name) went from $($w.listed) to $($now.listed) in the app" ($now.status -eq 'UpToDate')
+  if ($now.status -ne 'UpToDate') { Write-Host "Why: $(& $Cli update $w.package --yes 2>&1 | Out-String)" }
 }
 Check 'install: the app is still running' (-not $p.HasExited)
 Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue

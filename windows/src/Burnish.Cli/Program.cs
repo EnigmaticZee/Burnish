@@ -96,14 +96,15 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
         sealed class Follow : IWatcher
         {
             public bool Yes;
+            int asked;
             public void Found(string source, string company) => Console.WriteLine($"From {source}. The copy here is {(company == null ? "not signed, as far as Burnish can tell" : "signed by " + company)}");
             public void Downloading(long done, long size) { if (done > 0 && done == size) Console.WriteLine($"Downloaded {size / 1024} KB"); }
             public void Checking() => Console.WriteLine("Checking");
             public void Installing() => Console.WriteLine("Installing");
             public bool Ask(string question, string yes)
             {
-                Console.WriteLine($"Question: {question} [{yes}] -> {(Yes ? "yes" : "no")}");
-                return Yes;
+                Console.WriteLine($"Question: {question} [{yes}] -> {(Yes && asked < 5 ? "yes" : "no")}");
+                return Yes && asked++ < 5; // an app that never closes must not keep this going for ever
             }
         }
 

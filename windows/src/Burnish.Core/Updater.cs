@@ -134,6 +134,8 @@ namespace Burnish.Core
 
             // ---- What is known about the copy that's here ----
             var old = string.IsNullOrEmpty(app.ProgramPath) ? null : pc.SignatureOf(app.ProgramPath);
+            // Many apps name no program, but Windows keeps the installer they came with, and that says who made it.
+            if (old?.State != Signed.Yes && !string.IsNullOrEmpty(app.PackagePath) && pc.SignatureOf(app.PackagePath) is SignatureFacts kept && kept.State == Signed.Yes) old = kept;
             string company = old?.State == Signed.Yes ? old.Company : null;
             watcher.Found(source, company);
             var doubts = new List<string>();
