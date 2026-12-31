@@ -172,12 +172,19 @@ func makeApp(_ name: String, in dir: URL, plist: [String: Any], receipt: Bool = 
         try Data(#"cask "iterm2" do\n  version "3.7.5"\n  app "iTerm.app"\nend\n"#.replacingOccurrences(of: "\\n", with: "\n").utf8)
             .write(to: itermCasks.appendingPathComponent("iterm2.rb"))
 
+        // A package: the receipt says what to undo, not which app it put in.
+        let adguardMeta = caskroom.appendingPathComponent("adguard/.metadata")
+        try FileManager.default.createDirectory(at: adguardMeta, withIntermediateDirectories: true)
+        let package: [String: Any] = ["uninstall_artifacts": [["uninstall": [["quit": "com.adguard.mac.adguard"]]], ["pkg": ["AdGuard.pkg"]]]]
+        try JSONSerialization.data(withJSONObject: package).write(to: adguardMeta.appendingPathComponent("INSTALL_RECEIPT.json"))
+
         let result = AppInventory(signatureReader: FakeSignatures(), caskrooms: [caskroom]).scan(roots: [apps])
         let byID = Dictionary(uniqueKeysWithValues: result.apps.map { ($0.bundleID, $0) })
         #expect(byID["com.microsoft.VSCode"]?.caskroomToken == "visual-studio-code")
         #expect(byID["com.googlecode.iterm2"]?.caskroomToken == "iterm2")
         #expect(byID["com.x.hand"]?.caskroomToken == nil)
-        #expect(result.caskroom.tokens == ["iterm2", "visual-studio-code"])
+        #expect(result.caskroom.tokens == ["adguard", "iterm2", "visual-studio-code"])
+        #expect(result.caskroom.withoutApps == ["adguard"])
     }
 
     @Test func caskArtifactTargetsWin() {

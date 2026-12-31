@@ -15,6 +15,10 @@ public struct CaskroomScan: Sendable, Hashable {
 
     public var tokens: [String] { installed.keys.sorted() }
 
+    /// Casks whose metadata names no app, as with an installer package. `CaskMatcher` can still
+    /// tell which app they put in.
+    public var withoutApps: Set<String> { Set(installed.filter(\.value.isEmpty).keys) }
+
     /// The cask that installed this app. When several claim it (`iterm2` and `iterm2@beta`),
     /// the one whose Caskroom version matches wins, then a token without a channel, then the
     /// alphabetically first, so the answer never depends on dictionary order.

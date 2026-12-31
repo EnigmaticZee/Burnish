@@ -81,6 +81,31 @@ final class Collected: @unchecked Sendable {
         #expect(report.results.map(\.app.name) == report.results.map(\.app.name).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
     }
 
+    @Test func anAppHomebrewInstalledFromAPackageIsLeftToHomebrew() async throws {
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let client = MockHTTPClient()
+        client.respond(to: CaskDataStore.sourceURL.absoluteString, body: try casksFixture())
+        let platform = Platform(isARM: true, macOSMajor: 27)
+        let checker = UpdateChecker(client: client, caskStore: CaskDataStore(directory: dir, client: client, platform: platform),
+                                    system: SystemVersion("27.0"), platform: platform, storefront: nil)
+        let apps = [makeApp("Adguard", "com.adguard.mac.adguard", "1.0"), makeApp("zoom.us", "us.zoom.xos", "1.0", appStore: true)]
+
+        let byHand = await checker.check(apps, options: CheckOptions(appStoreLookups: false))
+        #expect(byHand.results.first { $0.app.name == "Adguard" }?.action(homebrew: .showOnly) == .install)
+
+        let brewed = await checker.check(apps, options: CheckOptions(appStoreLookups: false, homebrewPackages: ["adguard", "zoom"]))
+        let adguard = try #require(brewed.results.first { $0.app.name == "Adguard" })
+        #expect(adguard.status.isOutdated)
+        #expect(adguard.action(homebrew: .showOnly) == .managedByHomebrew(token: "adguard"))
+        #expect(!adguard.includedInUpdateAll(homebrew: .showOnly))
+        #expect(brewed.results.first { $0.app.name == "zoom.us" }?.app.caskroomToken == nil, "the App Store looks after its own copies")
+
+        let streamed = Collected()
+        let hidden = await checker.check(apps, options: CheckOptions(appStoreLookups: false, homebrewPackages: ["adguard"], hidesHomebrewApps: true)) { streamed.add($0) }
+        #expect(hidden.results.map(\.app.name) == ["zoom.us"])
+        #expect(streamed.all.map(\.app.name) == ["zoom.us"])
+    }
+
     @Test func noAppStoreRequestWhenTurnedOff() async throws {
         defer { try? FileManager.default.removeItem(at: dir) }
         let client = MockHTTPClient()

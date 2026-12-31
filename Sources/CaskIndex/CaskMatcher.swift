@@ -113,6 +113,24 @@ public struct CaskMatcher: Sendable {
         )
     }
 
+    /// The cask Homebrew installed this app with, when all Homebrew noted is that it ran an
+    /// installer package. Needs the app's file name, or its name together with a bundle ID: a
+    /// plug-in's package that merely quits its host app is not the host's.
+    public func homebrewPackage(for app: InstalledApp, among packages: Set<String>) -> String? {
+        let id = app.bundleID
+        guard !packages.isEmpty, !user.noCask.contains(id) else { return nil }
+        if let chosen = user.chosen[id] { return packages.contains(chosen) ? chosen : nil }
+        let rejected = user.rejected[id] ?? []
+        return candidates(for: app).filter { found in
+            let token = catalog.casks[found.index].token
+            guard packages.contains(token), !rejected.contains(token) else { return false }
+            let hasID = found.evidence.contains(.bundleIDQuit) || found.evidence.contains(.bundleIDHint)
+            return found.evidence.contains(.fileName) || (hasID && found.evidence.contains(.displayName))
+        }
+        .map { (token: catalog.casks[$0.index].token, confidence: $0.confidence, channel: channelScore(catalog.casks[$0.index], for: app)) }
+        .max { ($0.confidence, $0.channel) < ($1.confidence, $1.channel) }?.token
+    }
+
     struct Scored {
         let index: Int
         let confidence: CaskMatch.Confidence

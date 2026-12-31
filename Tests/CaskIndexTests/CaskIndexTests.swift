@@ -348,6 +348,46 @@ func app(
     }
 }
 
+/// Homebrew notes that it installed a package, but not which app came out of it.
+@Suite struct HomebrewPackageTests {
+    func token(_ app: InstalledApp, _ packages: Set<String>, user: MatchOverrides = .none) throws -> String? {
+        CaskMatcher(catalog: try fixtureCatalog(), user: user).homebrewPackage(for: app, among: packages)
+    }
+
+    let adguard = app("Adguard.app", "com.adguard.mac.adguard", "2.20.1", names: ["AdGuard"])
+    let zoom = app("zoom.us.app", "us.zoom.xos", "6.0", names: ["zoom.us"])
+
+    @Test func aPackageIsTiedToItsAppByIDAndNameOrByFile() throws {
+        #expect(try token(adguard, ["adguard"]) == "adguard")
+        #expect(try token(zoom, ["zoom"]) == "zoom", "Homebrew's own uninstall step names zoom.us.app")
+    }
+
+    @Test func onlyWhatHomebrewInstalledCounts() throws {
+        #expect(try token(adguard, []) == nil)
+        #expect(try token(adguard, ["zoom"]) == nil)
+        #expect(try token(app("AdGuard Mini.app", "com.adguard.mini", "1.0", names: ["AdGuard Mini"]), ["adguard"]) == nil)
+    }
+
+    @Test func theInstalledChannelWins() throws {
+        #expect(try token(adguard, ["adguard@nightly"]) == "adguard@nightly")
+        #expect(try token(adguard, ["adguard", "adguard@nightly"]) != nil)
+    }
+
+    @Test func aPluginPackageNeverClaimsItsHost() throws {
+        let json: [String: Any] = ["token": "host-plugin", "name": ["Host Plugin"], "version": "2.0", "sha256": "no_check", "url": "https://example.com/x.pkg",
+                                   "artifacts": [["pkg": ["Thing.pkg"]], ["uninstall": [["quit": "com.vendor.host"]]]]]
+        let matcher = CaskMatcher(catalog: CaskCatalog(casks: [try #require(Cask(json: json, platform: arm27))]))
+        #expect(matcher.homebrewPackage(for: app("Host.app", "com.vendor.host", "5.0", names: ["Host"]), among: ["host-plugin"]) == nil)
+    }
+
+    @Test func thePersonsCorrectionsWin() throws {
+        let id = "com.adguard.mac.adguard"
+        #expect(try token(adguard, ["adguard"], user: MatchOverrides(rejected: [id: ["adguard"]])) == nil)
+        #expect(try token(adguard, ["adguard"], user: MatchOverrides(noCask: [id])) == nil)
+        #expect(try token(adguard, ["adguard"], user: MatchOverrides(chosen: [id: "firefox"])) == nil)
+    }
+}
+
 @Suite struct CaskroomTieTests {
     let scan = CaskroomScan(
         installed: ["iterm2@beta": ["iTerm.app"], "iterm2": ["iTerm.app"]],

@@ -56,15 +56,17 @@ public final class BurnishEngine: Sendable {
         earlierVersions.prune()
         await AppInstaller.prunePackages(in: downloadsDirectory)
         let settings = await settings()
-        var apps = scan(settings: settings).apps
+        let found = scan(settings: settings)
+        var apps = found.apps
         if settings.homebrewHandling == .hide { apps.removeAll(where: \.isManagedByHomebrew) }
-        let report = await check(apps, settings: settings, onResult: onResult)
+        let report = await check(apps, settings: settings, homebrewPackages: found.caskroom.withoutApps, onResult: onResult)
         await store.save(report, Self.lastReportKey)
         await store.update(.appState, default: AppState()) { $0.lastCheck = report.finishedAt }
         return report
     }
 
-    public func check(_ apps: [InstalledApp], settings: Settings, onResult: @escaping @Sendable (AppCheckResult) async -> Void = { _ in }) async -> CheckReport {
+    public func check(_ apps: [InstalledApp], settings: Settings, homebrewPackages: Set<String> = [],
+                      onResult: @escaping @Sendable (AppCheckResult) async -> Void = { _ in }) async -> CheckReport {
         // The rule files and the community file don't depend on each other, so they're read together.
         async let ignoreRules = store.load(.ignoreRules, default: IgnoreRules())
         async let userOverrides = store.load(.userOverrides, default: MatchOverrides())
@@ -77,7 +79,9 @@ public final class BurnishEngine: Sendable {
             userOverrides: await userOverrides,
             communityOverrides: await contributed.overrides,
             appRules: await appRules,
-            communityFeeds: Self.feeds(community: await contributed.feeds, user: await userFeeds)
+            communityFeeds: Self.feeds(community: await contributed.feeds, user: await userFeeds),
+            homebrewPackages: homebrewPackages,
+            hidesHomebrewApps: settings.homebrewHandling == .hide
         )
         let report = await checker.check(apps, options: options, onResult: onResult)
         let found = report.results.filter(\.status.isOutdated).compactMap { result in

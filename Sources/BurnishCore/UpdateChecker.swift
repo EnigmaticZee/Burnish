@@ -14,16 +14,22 @@ public struct CheckOptions: Sendable {
     public var communityOverrides: MatchOverrides
     public var appRules: AppRules
     public var communityFeeds: [String: CommunityFeed]
+    /// Casks Homebrew installed without noting which app they put in.
+    public var homebrewPackages: Set<String>
+    /// Leave apps Homebrew looks after out of the results.
+    public var hidesHomebrewApps: Bool
 
     public init(appStoreLookups: Bool = true, ignoreRules: IgnoreRules = IgnoreRules(),
                 userOverrides: MatchOverrides = .none, communityOverrides: MatchOverrides = .none, appRules: AppRules = AppRules(),
-                communityFeeds: [String: CommunityFeed] = [:]) {
+                communityFeeds: [String: CommunityFeed] = [:], homebrewPackages: Set<String> = [], hidesHomebrewApps: Bool = false) {
         self.appStoreLookups = appStoreLookups
         self.ignoreRules = ignoreRules
         self.userOverrides = userOverrides
         self.communityOverrides = communityOverrides
         self.appRules = appRules
         self.communityFeeds = communityFeeds
+        self.homebrewPackages = homebrewPackages
+        self.hidesHomebrewApps = hidesHomebrewApps
     }
 }
 
@@ -104,7 +110,12 @@ public actor UpdateChecker {
         let sources = sources
 
         let results = await withTaskGroup(of: AppCheckResult.self) { group in
-            for app in apps {
+            for var app in apps {
+                if app.caskroomToken == nil, !app.isAppStore, !app.isApple {
+                    app.caskroomToken = matcher?.homebrewPackage(for: app, among: options.homebrewPackages)
+                }
+                if options.hidesHomebrewApps, app.isManagedByHomebrew { continue }
+                let app = app
                 group.addTask {
                     var findings = SourceFindings()
                     if app.isAppStore {

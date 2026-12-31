@@ -202,16 +202,17 @@ final class AppModel {
         let engine = engine
         let settings = settings
         // Reading fifty bundles and pruning old copies is disk work; it stays off the main thread.
-        let apps = await Task.detached {
+        let found = await Task.detached {
             engine.earlierVersions.prune()
             await AppInstaller.prunePackages(in: engine.downloadsDirectory)
-            return engine.scan(settings: settings).apps
-        }.value.filter {
+            return engine.scan(settings: settings)
+        }.value
+        let apps = found.apps.filter {
             settings.homebrewHandling != .hide || !$0.isManagedByHomebrew
         }
         totalCount = apps.count
 
-        let report = await engine.check(apps, settings: settings) { [weak self] result in
+        let report = await engine.check(apps, settings: settings, homebrewPackages: found.caskroom.withoutApps) { [weak self] result in
             await self?.receive(result)
         }.keeping(results, changed: changedDuringCheck)
         apply(report)
