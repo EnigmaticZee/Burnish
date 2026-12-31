@@ -46,13 +46,17 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12" /></svg>
             Download for Mac
           </a>
+          <a class="btn btn-second" href="{{WINDOWS_DOWNLOAD_URL}}">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12" /></svg>
+            Download for Windows
+          </a>
         </div>
         <div class="hero-brew reveal">
-          <span>Or with Homebrew</span>
+          <span>Or on a Mac with Homebrew</span>
           <div class="code"><code id="brew">brew install --cask enigmaticzee/tap/burnish</code><button type="button" class="copy" data-copy="#brew">Copy</button></div>
         </div>
-        <p class="seal-line reveal"><svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.1 1.6 2.6-.3 1 2.4 2.4 1-.3 2.6L21.4 12l-1.6 2.1.3 2.6-2.4 1-1 2.4-2.6-.3L12 21.4l-2.1-1.6-2.6.3-1-2.4-2.4-1 .3-2.6L2.6 12l1.6-2.1-.3-2.6 2.4-1 1-2.4 2.6.3z" /><path class="tick" d="M8.5 12.2l2.4 2.4 4.6-5" /></svg>Signed with a Developer ID and notarised by Apple.</p>
-        <p class="fineprint reveal">Version {{VERSION}} · macOS 14 or later · Apple silicon and Intel · Free</p>
+        <p class="seal-line reveal"><svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.1 1.6 2.6-.3 1 2.4 2.4 1-.3 2.6L21.4 12l-1.6 2.1.3 2.6-2.4 1-1 2.4-2.6-.3L12 21.4l-2.1-1.6-2.6.3-1-2.4-2.4-1 .3-2.6L2.6 12l1.6-2.1-.3-2.6 2.4-1 1-2.4 2.6.3z" /><path class="tick" d="M8.5 12.2l2.4 2.4 4.6-5" /></svg>The Mac app is signed with a Developer ID and notarised by Apple.</p>
+        <p class="fineprint reveal">Mac: version {{VERSION}} · macOS 14 or later · Apple silicon and Intel<br>Windows: Windows 10 and 11 · <a href="#windows">how to install it</a></p>
       </div>
 
       <div class="hero-stage reveal" aria-hidden="true">
@@ -222,6 +226,11 @@
           <p>Turn on <b>App Management</b> when Burnish asks. Finding updates works without it; installing needs it.</p>
         </li>
       </ol>
+      <div class="on-windows reveal" id="windows">
+        <h3>On Windows 10 or 11</h3>
+        <p><a href="{{WINDOWS_DOWNLOAD_URL}}">Download Burnish-Setup.exe</a> and open it, then look for the bell by the clock. It needs no admin rights. If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>: Burnish has no paid certificate, so Windows doesn't know its maker.</p>
+        <p>The Windows app is a version of its own, new and tested on fewer computers. The pictures, promises and details on this page are the Mac app's.</p>
+      </div>
     </section>
 
     <!-- Privacy -->
@@ -233,6 +242,7 @@
         <li class="reveal"><b>Apple's App Store lookup</b><span>Your App Store apps' bundle IDs. You can turn it off.</span></li>
         <li class="reveal"><b>Each app's own update feed</b><span>And the download itself, when you update.</span></li>
         <li class="reveal"><b>GitHub</b><span>For apps whose downloads live there, community match fixes and feeds, and Burnish's own updates.</span></li>
+        <li class="reveal"><b>On Windows: Microsoft's WinGet catalogue</b><span>Instead of Homebrew and the App Store. Asking for details shows Microsoft which of its listed apps you have.</span></li>
       </ul>
     </section>
 
@@ -274,7 +284,10 @@
       <img class="final-icon" src="assets/icon-256.png" alt="" width="120" height="120" loading="lazy">
       <h2>Ring the bell.</h2>
       <p>Your apps, kept current, without the dozen update windows.</p>
-      <a class="btn btn-primary" href="{{DOWNLOAD_URL}}">Download Burnish {{VERSION}}</a>
+      <div class="cta cta-final">
+        <a class="btn btn-primary" href="{{DOWNLOAD_URL}}">Download for Mac</a>
+        <a class="btn btn-second" href="{{WINDOWS_DOWNLOAD_URL}}">Download for Windows</a>
+      </div>
     </section>
   </main>
 

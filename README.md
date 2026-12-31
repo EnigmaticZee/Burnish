@@ -7,8 +7,12 @@
 
 <p align="center">
   <a href="https://github.com/EnigmaticZee/Burnish/releases/latest/download/Burnish.dmg"><b>Download Burnish for Mac</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe"><b>Download Burnish for Windows</b></a>
   &nbsp;·&nbsp; <a href="https://www.getburnish.app/">Website</a>
-  &nbsp;·&nbsp; free &nbsp;·&nbsp; macOS 14+ &nbsp;·&nbsp; Apple silicon &amp; Intel
+</p>
+
+<p align="center">
+  Free &nbsp;·&nbsp; macOS 14+, Apple silicon &amp; Intel &nbsp;·&nbsp; Windows 10 and 11
 </p>
 
 <p align="center">
@@ -94,11 +98,17 @@ macOS may also contact Apple when Burnish asks Gatekeeper to check a downloaded 
 
 ## Install
 
+**On a Mac**
+
 1. **[Download Burnish.dmg](https://github.com/EnigmaticZee/Burnish/releases/latest/download/Burnish.dmg)**, open it and drag Burnish into Applications. Or with Homebrew: `brew install --cask enigmaticzee/tap/burnish`.
 2. **Open it.** Burnish is signed with a Developer ID and notarised by Apple, so it opens like any other app.
 3. **Let it update apps.** Burnish asks for **App Management** (System Settings → Privacy & Security), which macOS requires before one app can replace another. Finding updates works without it.
 
 From then on Burnish lives in your menu bar, checks once a day, and tells you when there's a new version of itself.
+
+**On Windows 10 or 11**
+
+**[Download Burnish-Setup.exe](https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe)** and open it, then look for the bell by the clock. If Windows says it protected your PC, choose **More info**, then **Run anyway**: Burnish has no paid certificate, so Windows doesn't know its maker. The Windows app is a version of its own, and [its page](https://github.com/EnigmaticZee/Burnish/tree/burnish-windows) says where it looks and what it checks. The rest of this page is about the Mac app.
 
 ## FAQ
 

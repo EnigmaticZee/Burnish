@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 REPO = "https://github.com/EnigmaticZee/Burnish"
 DOWNLOAD = f"{REPO}/releases/latest/download/Burnish.dmg"
+# The newest installer for Windows, kept on that version's own branch.
+WINDOWS_DOWNLOAD = f"{REPO}/raw/burnish-windows/windows/download/Burnish-Setup.exe"
 
 # The same Markdown handling as the update window's notes (scripts/release-notes-html.py).
 spec = importlib.util.spec_from_file_location("notes", ROOT / "scripts" / "release-notes-html.py")
@@ -96,6 +98,7 @@ def build(version, out, ledger=None):
         "RELEASE_ITEMS": "\n".join(f"          <li>{notes.inline(item)}</li>" for item in items),
         "RELEASE_EXTRA": "\n".join(f'        <p class="release-extra">{notes.inline(p)}</p>' for p in extra),
         "DOWNLOAD_URL": DOWNLOAD,
+        "WINDOWS_DOWNLOAD_URL": WINDOWS_DOWNLOAD,
         "LEDGER": ledger_block(ledger),
     }
     page = (SITE / "index.html").read_text(encoding="utf-8")
