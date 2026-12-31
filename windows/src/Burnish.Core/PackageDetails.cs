@@ -53,6 +53,9 @@ namespace Burnish.Core
             next.Codes = Codes.Where(c => !c.StartsWith("{", StringComparison.Ordinal)).ToList();
             return next;
         }
+        public string Checksum => Sha256.Length > 0 ? Sha256 : Sha512;
+        /// <summary>False when a saved one was changed by hand and has holes in it.</summary>
+        internal bool IsWhole => new object[] { Type, Chip, Scope, Language, Address, Sha256, Sha512, Quiet, Extra, Elevation, Upgrade, MinimumWindows, Codes, GoodCodes, KnownCodes }.All(o => o != null);
         public bool IsMsi => Type == "msi" || Type == "wix";
     }
 

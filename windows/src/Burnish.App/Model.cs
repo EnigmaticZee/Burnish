@@ -15,15 +15,20 @@ namespace Burnish.App
     interface IUpdater
     {
         PackageDetails DetailsOf(CheckResult result);
-        Task RunAsync(UpdateRun run, bool runInstallers);
+        Task RunAsync(UpdateRun run, bool runInstallers, bool keep);
     }
 
-    /// <summary>One thing Burnish did to an app, for its history.</summary>
+    /// <summary>One version an app had, or has.</summary>
     sealed class PastUpdate
     {
+        public AppItem App { get; set; }
+        public PastVersion Of { get; set; }
         public string When { get; set; }
         public string Version { get; set; }
         public bool InUse { get; set; }
+        public bool CanGoBack { get; set; }
+        public string State => InUse ? "In use" : CanGoBack ? "" : "Can't go back";
+        public string ButtonName => "Go back to " + Version;
     }
 
     /// <summary>One package the person can choose when Burnish isn't sure.</summary>
@@ -142,7 +147,24 @@ namespace Burnish.App
         public List<string> Notes { get; set; } = new List<string>();
         public string NotesAddress { get; set; }
         public string Safety { get; set; }
-        public List<PastUpdate> Past { get; set; } = new List<PastUpdate>();
+        public List<PastUpdate> Past { get; private set; } = new List<PastUpdate>();
+        public bool HasWayBack => Past.Any(p => p.CanGoBack);
+        /// <summary>What was here before, newest first. Versions ahead of this one are left out: those are updates.</summary>
+        public void Use(List<PastVersion> versions, Func<string, bool> isKept)
+        {
+            Past = versions.Select(v => new PastUpdate
+            {
+                App = this, Of = v, Version = v.Version, When = v.Since == null ? "Before Burnish" : Day(v.Since.Value.ToLocalTime()),
+                InUse = UpdateComparator.Compare(Version, v.Version) == Verdict.Same, CanGoBack = v.WayBack(App, isKept) != null,
+            }).Where(p => p.InUse || UpdateComparator.IsNewer(UpdateComparator.Compare(p.Version, Version))).ToList();
+            if (Past.All(p => p.InUse)) Past.Clear(); // nothing past about it
+        }
+
+        static string Day(DateTime when)
+        {
+            int days = (DateTime.Today - when.Date).Days;
+            return days == 0 ? "Today" : days == 1 ? "Yesterday" : when.ToString(when.Year == DateTime.Now.Year ? "d MMMM" : "d MMMM yyyy", CultureInfo.InvariantCulture);
+        }
         public string SkippedOn { get; set; }
 
         public string OldVersion => Version.Length > 0 ? Version : "Unknown version";
@@ -221,8 +243,16 @@ namespace Burnish.App
         double part;
         string problem = "";
 
-        public RunItem(AppItem app) => App = app;
+        public RunItem(AppItem app, PastVersion back = null)
+        {
+            App = app;
+            Back = back;
+        }
         public AppItem App { get; }
+        /// <summary>The earlier version to put back, or null for an update.</summary>
+        public PastVersion Back { get; }
+        public string Target => Back?.Version ?? App.NewVersion;
+        public string No => Back == null ? "Leave it out" : "Keep " + App.OldVersion;
         public string Name => App.Name;
         public string From { get; set; } = "";
         public string Signer { get; set; }
@@ -263,11 +293,12 @@ namespace Burnish.App
 
         public bool IsDone => stage == Stage.Updated;
         public bool IsMoving => stage < Stage.Updated && stage != Stage.Asking;
-        public string ProblemTitle => stage == Stage.Asking ? "Burnish needs an answer" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not updated";
+        public string ProblemTitle => stage == Stage.Asking ? (Back == null || Yes != "Go back" ? "Burnish needs an answer" : $"Go back to {Target}?") : Result;
         public string ProblemText => problem.Length == 0 ? "" : problem.TrimEnd('.') + ".";
         string Size => App.Megabytes > 0 ? $"{(int)(part * App.Megabytes)} of {App.Megabytes} MB" : $"{(int)(part * 100)}%";
         public string Line => stage == Stage.Waiting ? "Waiting" : stage == Stage.Downloading ? "Downloading" : stage == Stage.Checking ? "Checking" : stage == Stage.Asking ? "Needs an answer"
-            : stage == Stage.Installing ? "Installing" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not updated";
+            : stage == Stage.Installing ? "Installing" : Result;
+        string Result => stage == Stage.Updated ? (Back == null ? "Updated" : "Went back") : stage == Stage.Skipped ? (Back == null ? "Left out" : "Left as it was") : Back == null ? "Not updated" : "Didn't go back";
         public string Where => From.Length > 0 ? "From " + From : "";
         public string Label => stage == Stage.Downloading ? $"{(int)(part * 100)}%" : "";
         public void Refresh() => Changed();
@@ -277,7 +308,7 @@ namespace Burnish.App
             new Step("Download", stage, Stage.Downloading),
             new Step("Check nobody changed the file", stage, Stage.Checking),
             new Step(Signer == null ? "Check where it comes from" : "Check it is signed by " + Signer, stage, Stage.Checking),
-            new Step("Install " + App.NewVersion, stage, Stage.Installing),
+            new Step("Install " + Target, stage, Stage.Installing),
         };
     }
 
@@ -303,9 +334,9 @@ namespace Burnish.App
         RunItem selected;
         bool stopping, over;
 
-        public UpdateRun(IEnumerable<AppItem> apps)
+        public UpdateRun(IEnumerable<RunItem> items)
         {
-            Items = apps.Select(a => new RunItem(a)).ToList();
+            Items = items.ToList();
             foreach (var item in Items) item.PropertyChanged += (s, e) => { Changed(nameof(Summary)); Changed(nameof(Overall)); };
             selected = Items.FirstOrDefault();
         }
@@ -326,8 +357,9 @@ namespace Burnish.App
         /// <summary>Raised when an app needs an answer.</summary>
         public event Action<RunItem> Wondering;
         public void Wonder(RunItem item) => Wondering?.Invoke(item);
-        public string Summary => $"{Items.Count(i => i.IsDone)} of {Items.Count} " + (over ? "updated" : "done");
-        public string More => !over ? "You can keep working" : Items.All(i => i.IsDone) ? "Restart to finish" : Items.Count(i => !i.IsDone) == 1 ? "1 left as it was" : Items.Count(i => !i.IsDone) + " left as they were";
+        bool IsBack => Items.Count == 1 && Items[0].Back != null;
+        public string Summary => IsBack ? (over ? Items[0].Line : "Going back") : $"{Items.Count(i => i.IsDone)} of {Items.Count} " + (over ? "updated" : "done");
+        public string More => !over ? "You can keep working" : Items.All(i => i.IsDone) ? "Restart to finish" : IsBack ? "The reason is on the right" : Items.Count(i => !i.IsDone) == 1 ? "1 left as it was" : Items.Count(i => !i.IsDone) + " left as they were";
         public double Overall => Items.Count == 0 ? 0 : Items.Sum(i => i.Stage >= Stage.Updated ? 1 : i.Part * 0.8) / Items.Count;
     }
 
@@ -355,6 +387,7 @@ namespace Burnish.App
             CheckAgain = new Do(() => _ = CheckAsync());
             UpdateTicked = new Do(() => StartUpdate(Updates.Where(u => u.Ticked)));
             UpdateOne = new Do(o => { if (o is AppItem item) StartUpdate(new[] { item }); });
+            GoBack = new Do(o => { if (o is PastUpdate past && past.CanGoBack) Start(new[] { new RunItem(past.App, past.Of) }); });
             Skip = new Do(() => { if (Update != null) { Choices.Skip(Update.Result); SaveAndRefresh(); } });
             BringBack = new Do(() => { if (SkippedApp != null) { Choices.BringBack(SkippedApp.Result); SaveAndRefresh(); } });
             SaveAnswer = new Do(KeepAnswer);
@@ -378,6 +411,7 @@ namespace Burnish.App
         public Do CheckAgain { get; }
         public Do UpdateTicked { get; }
         public Do UpdateOne { get; }
+        public Do GoBack { get; }
         public Do Skip { get; }
         public Do BringBack { get; }
         public Do SaveAnswer { get; }
@@ -518,6 +552,8 @@ namespace Burnish.App
         void ShowFound()
         {
             var items = Choices.Apply(found).Where(r => !r.IsTool).Select(r => new AppItem(this, r)).ToList();
+            var history = Past.Read();
+            foreach (var item in items) item.Use(history.Of(item.Result), Past.IsKept);
             foreach (var item in items)
                 if (Same(all, item) is AppItem old) item.Continue(old);
             Show(items, checkedAt ?? DateTime.UtcNow);
@@ -525,6 +561,7 @@ namespace Burnish.App
             {
                 foreach (var item in items) if (!item.HasIcon) item.Icon = Icons.For(item.App);
                 foreach (var item in items) if (!item.HasDetails && item.NewVersion != null) Look(item);
+                Past.Tidy();
                 Memory.GiveBack();
             });
         }
@@ -610,15 +647,19 @@ namespace Burnish.App
         // ---- Updating ----
         public UpdateRun Run { get => run; set { run = value; Changed(); } }
 
-        async void StartUpdate(IEnumerable<AppItem> chosen)
+        void StartUpdate(IEnumerable<AppItem> chosen) => Start(chosen.Select(a => new RunItem(a)).ToList());
+
+        async void Start(IReadOnlyCollection<RunItem> items)
         {
-            var items = chosen.ToList();
             if (!CanInstall || items.Count == 0) return;
             if (Choices.RunInstallers == null && !AskHowToInstall()) return;
             var mine = Run = new UpdateRun(items);
             mine.PropertyChanged += (s, e) => Changed(nameof(PopupTitle));
             mine.Wondering += item => Told?.Invoke(item.Name + " needs an answer", item.ProblemText);
-            await Updater.RunAsync(mine, Choices.RunInstallers == true);
+            await Updater.RunAsync(mine, Choices.RunInstallers == true, Choices.KeepOldVersions);
+            // Whoever goes back from a version doesn't want it offered again the next minute. A newer one still shows.
+            foreach (var item in mine.Items.Where(i => i.Back != null && i.IsDone)) Choices.Skip(item.App.Result, item.App.Version);
+            if (mine.Items.Any(i => i.Back != null)) Save();
             mine.IsOver = true;
             Told?.Invoke(mine.Summary, mine.AllWell ? "Everything went well." : "Open Burnish to see what's left.");
             if (mine.AllWell) Run = null; // nothing left to read
@@ -676,7 +717,7 @@ namespace Burnish.App
         }
         public bool WithoutAsking { get => Choices.UpdateWithoutAsking; set => Keep(() => Choices.UpdateWithoutAsking = value); }
         public int Wait { get => Choices.WaitDays; set => Keep(() => Choices.WaitDays = value); }
-        public bool KeepOld { get => Choices.KeepOldVersions; set => Keep(() => Choices.KeepOldVersions = value); }
+        public bool KeepOld { get => Choices.KeepOldVersions; set => Keep(() => { Choices.KeepOldVersions = value; if (!value) Task.Run(Past.Forget); }); }
         public bool Community { get => Choices.CommunityFixes; set => Keep(() => Choices.CommunityFixes = value); }
         public bool StartsWithWindows { get => Startup.IsOn; set { Startup.Set(value); Changed(); } }
 

@@ -55,10 +55,11 @@ namespace Burnish.Core.Tests
             {
                 open = OpenFor > 0;
                 var match = new Match { Package = new Package { Id = "Kite.PaperKite", Name = "Paper Kite", LatestVersion = "2.0", Hash = Sha(VersionList) }, Confidence = Confidence, Reason = "Test" };
-                return new Updater(this).Run(Offered == null ? Decider.Decide(App, match) : Decider.Decide(App, InCatalogue ? Older(match) : Match.None, Offered), quietly, this);
+                return new Updater(this) { KeepInstallers = KeepThem }.Run(Offered == null ? Decider.Decide(App, match) : Decider.Decide(App, InCatalogue ? Older(match) : Match.None, Offered), quietly, this);
             }
 
             public Offer Offered;
+            public bool KeepThem;
             public bool InCatalogue;
             static Match Older(Match match) { match.Package.LatestVersion = "1.0"; return match; }
 
@@ -89,6 +90,9 @@ namespace Burnish.Core.Tests
                 var bytes = Sent ?? Published;
                 return new Arriving { Content = new MemoryStream(bytes), Size = Size ?? bytes.Length, Address = FinalAddress ?? address };
             }
+            public readonly List<string> KeptFiles = new List<string>();
+            public Stream Kept(string checksum) => null;
+            public string Keep(Stream installer, string checksum, string ending) { KeptFiles.Add(checksum + ending); return "kept"; }
             public string NewFolder()
             {
                 Folder = Path.Combine(Path.GetTempPath(), "burnish-test-" + Guid.NewGuid().ToString("N"));
@@ -147,6 +151,25 @@ namespace Burnish.Core.Tests
             Assert.AreEqual(0, pc.Asked.Count);
             Assert.AreEqual("/S", pc.Started[0].Arguments);
             Assert.IsFalse(pc.Reopened, "it wasn't open before");
+        }
+
+        // ---- For going back ----
+        [TestMethod]
+        public void An_update_notes_what_it_replaced_and_how_to_get_it_back()
+        {
+            var pc = new Pretend { KeepThem = true };
+            var outcome = pc.Run();
+            Assert.AreEqual("1.0", outcome.Before.Version);
+            Assert.AreEqual("Kite Ltd", outcome.Before.Company);
+            Assert.AreEqual(pc.OldAddress, outcome.Before.Again.Address);
+            Assert.AreEqual("2.0", outcome.Now.Version);
+            CollectionAssert.AreEqual(new[] { outcome.Now.Used.Checksum + ".exe" }, pc.KeptFiles);
+            pc = new Pretend();
+            pc.OldAddress = pc.NewAddress;
+            Assert.IsNull(pc.Run().Before.Again, "that address has the new version now");
+            Assert.AreEqual(0, pc.KeptFiles.Count, "the person switched it off");
+            Assert.IsNull(new Pretend { OldIsListed = false }.Run().Before.Again);
+            Assert.IsNull(new Pretend { Installs = false }.Run().Now);
         }
 
         // ---- 1. A trusted source over HTTPS ----

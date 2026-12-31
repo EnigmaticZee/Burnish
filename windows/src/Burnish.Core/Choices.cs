@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
-using System.Runtime.Serialization.Json;
 
 namespace Burnish.Core
 {
@@ -136,7 +134,9 @@ namespace Burnish.Core
             else Policies[KeyOf(result)] = policy;
         }
 
-        public void Skip(CheckResult result) => Skipped[KeyOf(result)] = result.NewVersion;
+        public void Skip(CheckResult result) => Skip(result, result.NewVersion);
+        /// <summary>Also for the version somebody just went back from.</summary>
+        public void Skip(CheckResult result, string version) => Skipped[KeyOf(result)] = version;
 
         /// <summary>Undoes Skip and Never tell me.</summary>
         public void BringBack(CheckResult result)
@@ -180,34 +180,8 @@ namespace Burnish.Core
             return news;
         }
 
-        static DataContractJsonSerializer Json() =>
-            new DataContractJsonSerializer(typeof(Choices), new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
-
         /// <summary>Reads the saved choices. A damaged file is put aside, not deleted, and the defaults are used.</summary>
-        public static Choices Load(string path)
-        {
-            if (!File.Exists(path)) return new Choices();
-            try
-            {
-                using (var file = File.OpenRead(path)) return (Choices)Json().ReadObject(file) ?? new Choices();
-            }
-            catch (Exception e) when (e is SerializationException || e is FormatException || e is InvalidCastException)
-            {
-                string aside = path + ".damaged";
-                File.Delete(aside);
-                File.Move(path, aside);
-                return new Choices();
-            }
-        }
-
-        /// <summary>Writes a new file first, so a crash half way never damages the saved one.</summary>
-        public void Save(string path)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            string next = path + ".new";
-            using (var file = File.Create(next)) Json().WriteObject(file, this);
-            if (File.Exists(path)) File.Replace(next, path, null);
-            else File.Move(next, path);
-        }
+        public static Choices Load(string path) => SavedFile.Load<Choices>(path);
+        public void Save(string path) => SavedFile.Save(this, path);
     }
 }

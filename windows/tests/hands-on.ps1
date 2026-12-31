@@ -1,8 +1,8 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app or sources.
-# The last three really update apps on this machine.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back or sources.
+# The last four really update apps on this machine.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -486,6 +486,59 @@ foreach ($w in $wanted) {
   if ($now.status -ne 'UpToDate') { Write-Host "Why: $(& $Cli update $w.package --yes 2>&1 | Out-String)" }
 }
 Check 'install: the app is still running' (-not $p.HasExited)
+Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+}
+
+if ($Part -in 'all', 'back') {
+$ErrorActionPreference = 'Continue'
+# ---- Going back: update real apps, put the earlier version back, and ask the apps themselves ----
+function Cli-Says($what, $id, $answer) {
+  $script:turn++; $file = "hands-on\back-$script:turn-$what-$id.txt"
+  $u = Start-Process $Cli -ArgumentList (@($what, $id) + $answer) -PassThru -NoNewWindow -RedirectStandardOutput $file
+  [void]$u.Handle
+  if (-not $u.WaitForExit(300000)) { Shot "back-stuck-$id"; & taskkill /pid $u.Id /t /f | Out-Null }
+  $script:code = $u.ExitCode; $script:said = Get-Content -Raw $file; Write-Host "---- $what $id, code $script:code`n$script:said"
+}
+$proofs = [ordered]@{
+  'GitHub.cli' = { (& "$env:ProgramFiles\GitHub CLI\gh.exe" --version)[0] }
+  '7zip.7zip' = { (Get-Item "$env:ProgramFiles\7-Zip\7z.exe").VersionInfo.ProductVersion }
+  'Kitware.CMake' = { (& "$env:ProgramFiles\CMake\bin\cmake.exe" --version)[0] }
+  'JRSoftware.InnoSetup' = { (Get-Item "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe").VersionInfo.ProductVersion }
+}
+foreach ($id in $proofs.Keys) {
+  $old = & $proofs[$id]; Cli-Says 'update' $id @('--yes'); $new = & $proofs[$id]; Write-Host "$id says: $old, then $new"
+  if ($code -ne 0) { Check "back: $id is updated first" $false; continue }
+  Cli-Says 'back' $id @(); Check "back: without a yes $id stays" ($code -eq 4 -and (& $proofs[$id]) -eq $new)
+  Cli-Says 'back' $id @('--yes'); $now = & $proofs[$id]; Write-Host "$id says: $now"
+  Check "back: $id is what it was" ($code -eq 0 -and $now -eq $old)
+}
+# Forwards and back once more: this time nothing has to be downloaded.
+Cli-Says 'update' '7zip.7zip' @('--yes'); Cli-Says 'back' '7zip.7zip' @('--yes')
+Check 'back: the second time it uses the installer it kept' ($code -eq 0 -and $said -match 'kept on this PC\. The copy')
+Get-ChildItem "$env:LOCALAPPDATA\Burnish\kept" | Format-Table Name, Length | Out-String | Write-Host
+
+# The same in the app, with Firefox.
+$fox = "$env:ProgramFiles\Mozilla Firefox\firefox.exe"; $old = (Get-Item $fox).VersionInfo.ProductVersion
+[IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", '{"RunInstallers":true}')
+Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
+Cli-Says 'update' 'Mozilla.Firefox' @('--yes'); $new = (Get-Item $fox).VersionInfo.ProductVersion
+Cli-Says 'update' 'Google.Chrome' @('--yes')
+$p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 4
+Choose (Find $p 'Installed'); Choose (Find-Row $p 'Google Chrome'); Start-Sleep 1; Shot 'back-chrome'
+Choose (Find-Row $p 'Mozilla Firefox'); Start-Sleep 1; Shot 'back-firefox'
+$button = Find $p "Go back to $old"; Check "back: Firefox $new offers $old" ([bool]$button)
+if ($button) {
+  Press $button
+  Check 'back: it says what that means first' (Wait-Until { (Names $p) -match 'Older versions also miss' }); Start-Sleep 1; Shot 'back-question'
+  Check 'back: and nothing has changed yet' ((Get-Item $fox).VersionInfo.ProductVersion -eq $new)
+  Press (Find $p 'Go back')
+  [void](Wait-Until { -not ((Names $p) -match '^Going back$') } 1200); [void](Checked $p); Start-Sleep 4; Shot 'back-over'
+  (Names $p) | Where-Object { $_ } | Select-Object -First 40 | Write-Host
+  $now = (Get-Item $fox).VersionInfo.ProductVersion
+  Check "back: Firefox went from $new to $now in the app" ($now -eq $old)
+  Choose (Find $p 'Skipped'); Start-Sleep 1; Shot 'back-skipped'
+  Check 'back: the version it left is skipped, not offered again' ([bool](Find-Row $p 'Mozilla Firefox'))
+}
 Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 }
 

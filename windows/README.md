@@ -5,11 +5,13 @@ In the making: nothing to download yet. The plan is in [ARCHITECTURE.md](ARCHITE
 What exists so far:
 
 - **The check command**, `burnish-cli check`: lists the apps on a PC and which are out of date, using
-  Microsoft's WinGet catalogue. It only reads. `burnish-cli update <package>` updates one app.
+  Microsoft's WinGet catalogue. It only reads. `burnish-cli update <package>` updates one app,
+  and `burnish-cli back <package>` puts the earlier version back.
 - **The app:** the bell by the clock with its pop-up, and a window with Updates, Installed, Questions,
   Skipped and Settings, in pale and dark, with a glass effect on Windows 11. The big box takes a light tint
-  of the picked app's icon. It checks for updates and installs them: quietly, or by opening each installer.
-  The settings about updating without asking, waiting after a release, keeping older versions and
+  of the picked app's icon. It checks for updates and installs them: quietly, or by opening each installer. Installed shows what
+  an app was updated from, and can go back to it.
+  The settings about updating without asking, waiting after a release and
   Burnish's own updates are saved but do nothing until those parts exist.
 
 ## What it connects to
@@ -24,7 +26,7 @@ No account, no telemetry, no server of our own. This is every request it makes:
 | Newest releases, `github.com` | On each check, for apps whose download is there. **This shows GitHub which of those you have** |
 | One release's list of files, `api.github.com` | When that finds something newer than the catalogue has |
 | Community fixes, `raw.githubusercontent.com` | At most once a day, unless switched off in Settings |
-| The update itself, from the address in the catalogue, the feed or the release | Only when you update an app |
+| The update itself, from the address in the catalogue, the feed or the release | Only when you update an app, or go back and Burnish has no copy of the earlier installer |
 
 The list of installed apps is never sent anywhere; the notes in bold are what a server can piece together from being asked. When a download arrives, Windows may ask the company behind
 its certificate whether that was withdrawn, and your virus scanner may use its own online service.
@@ -41,8 +43,8 @@ and Burnish says why; if it isn't sure, it asks. It never forces an app to close
 
 In `%LOCALAPPDATA%\Burnish`: the saved catalogue, `details` and `community.json` (copies of what it
 fetched) and `choices.json` (settings, skipped updates and
-answers). A download is kept in `updates` until its installer
-has finished. Turning on "Start with Windows" adds Burnish to this user's list of startup apps.
+answers). A download is in `updates` until its installer has finished, and then in `kept`
+for 30 days (3 GB at most, or not at all: that is a setting). `history.json` lists what was updated. Turning on "Start with Windows" adds Burnish to this user's list of startup apps.
 
 ## The font
 

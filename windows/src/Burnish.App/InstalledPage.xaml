@@ -56,13 +56,16 @@
                                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Height="44">
                                             <DockPanel>
                                                 <TextBlock DockPanel.Dock="Left" Width="130" Text="{Binding When}" Style="{StaticResource Quiet}" FontSize="14" VerticalAlignment="Center" />
-                                                <TextBlock DockPanel.Dock="Right" Text="In use" Style="{StaticResource Quiet}" VerticalAlignment="Center" Visibility="{Binding InUse, Converter={StaticResource Show}}" />
+                                                <Button DockPanel.Dock="Right" Content="Go back to this" AutomationProperties.Name="{Binding ButtonName}" Command="{Binding DataContext.GoBack, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                        IsEnabled="{Binding DataContext.CanInstall, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" Height="32" local:Round.Corner="16" Padding="14,0" Visibility="{Binding CanGoBack, Converter={StaticResource Show}}" />
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Style="{StaticResource Quiet}" VerticalAlignment="Center" Visibility="{Binding State, Converter={StaticResource Show}}" />
                                                 <TextBlock Text="{Binding Version}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </DockPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <TextBlock Text="Going back reinstalls the older version. Some apps lose settings or refuse, and Burnish tells you before it starts." Style="{StaticResource Quiet}" Margin="0,16,0,0" Visibility="{Binding HasWayBack, Converter={StaticResource Show}}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

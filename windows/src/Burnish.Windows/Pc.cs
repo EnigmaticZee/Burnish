@@ -88,6 +88,9 @@ namespace Burnish.Windows
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { /* it is asked for again next time */ }
         }
 
+        public Stream Kept(string checksum) => Past.Open(checksum);
+        public string Keep(Stream installer, string checksum, string ending) => Past.Keep(installer, checksum, ending);
+
         // ---- The downloaded file ----
 
         public string NewFolder()

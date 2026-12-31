@@ -19,8 +19,9 @@ namespace Burnish.App
 
         public PackageDetails DetailsOf(CheckResult result) => updater.DetailsOf(result);
 
-        public async Task RunAsync(UpdateRun run, bool runInstallers)
+        public async Task RunAsync(UpdateRun run, bool runInstallers, bool keep)
         {
+            updater.KeepInstallers = keep;
             var turn = new SemaphoreSlim(1);
             var going = new List<Task>();
             foreach (var item in run.Items)
@@ -45,7 +46,13 @@ namespace Burnish.App
             {
                 outcome = await Task.Factory.StartNew(() =>
                 {
-                    try { return updater.Run(item.App.Result, runInstallers, new Follow(this, run, item, turn)); }
+                    try
+                    {
+                        var follow = new Follow(this, run, item, turn);
+                        var done = item.Back == null ? updater.Run(item.App.Result, runInstallers, follow) : updater.GoBack(item.App.Result, item.Back, runInstallers, follow);
+                        Past.Note(item.App.Result, done);
+                        return done;
+                    }
                     finally { turn.Release(); }
                 }, TaskCreationOptions.LongRunning);
             }

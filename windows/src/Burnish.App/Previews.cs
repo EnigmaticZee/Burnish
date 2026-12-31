@@ -34,6 +34,7 @@ namespace Burnish.App
                     foreach (var page in new[] { Page.Updates, Page.Installed, Page.Questions, Page.Skipped })
                     {
                         window.Open(page);
+                        if (page == Page.Installed) model.InstalledApp = model.Installed.Single(i => i.Name == "Slow Radio");
                         Save(window, Name(page.ToString().ToLowerInvariant()));
                     }
                     for (int group = 0; group < 4; group++)
@@ -47,6 +48,10 @@ namespace Burnish.App
                     model.Run.Selected = model.Run.Items[2];
                     model.Run.Selected.Ask("This version comes from github.com/harbour/light, and Burnish can't confirm that earlier ones did too. The file matches its published checksum.", "Install it", new System.Threading.Tasks.TaskCompletionSource<bool>());
                     Save(window, Name("needs-an-answer"));
+                    var slow = model.Installed.Single(i => i.Name == "Slow Radio");
+                    model.Run = new UpdateRun(new[] { new RunItem(slow, slow.Past[1].Of) });
+                    model.Run.Selected.Ask("151.0.7922 goes in over 152.0.7961. Most settings stay, but some apps lose them or refuse to go back. Older versions also miss later security fixes.", "Go back", new System.Threading.Tasks.TaskCompletionSource<bool>());
+                    Save(window, Name("go-back"));
                     model.Run = null;
                     model.Show(new List<AppItem>(), DateTime.UtcNow);
                     Save(window, Name("nothing-to-update"));
@@ -119,11 +124,12 @@ namespace Burnish.App
                 Unsure(model),
             };
             choices.Skip(items.Single(i => i.Name == "Wayfinder").Result);
-            items.Single(i => i.Name == "Slow Radio").Past = new List<PastUpdate>
+            items.Single(i => i.Name == "Slow Radio").Use(new List<PastVersion>
             {
-                new PastUpdate { When = "Yesterday", Version = "152.0.7961", InUse = true },
-                new PastUpdate { When = "9 December", Version = "151.0.7922" },
-            };
+                new PastVersion { Version = "152.0.7961", Since = DateTime.UtcNow.AddDays(-1) },
+                new PastVersion { Version = "151.0.7922", Since = DateTime.UtcNow.AddDays(-22), Again = new Installer() },
+                new PastVersion { Version = "150.0.7871" },
+            }, checksum => false);
             string[] colours = { "#E8762C", "#2F6FDE", "#7A4FD8", "#D6455D", "#1E9E8A", "#E0A100", "#4C5BD4", "#C2447F", "#6B6B6B", "#D9822B" };
             for (int i = 0; i < items.Count; i++) items[i].UsePicture(Picture(items[i].Name, colours[i % colours.Length]));
             model.Show(items, DateTime.UtcNow.AddMinutes(-7));
@@ -172,7 +178,7 @@ namespace Burnish.App
 
         static UpdateRun SampleRun(Model model)
         {
-            var run = new UpdateRun(model.Updates);
+            var run = new UpdateRun(model.Updates.Select(u => new RunItem(u)));
             foreach (var item in run.Items) { item.From = "the maker's own site"; item.Signer = item.Name + " Ltd"; }
             run.Items[0].Part = 1;
             run.Items[0].Stage = Stage.Updated;
@@ -186,7 +192,7 @@ namespace Burnish.App
         sealed class NoUpdater : IUpdater
         {
             public PackageDetails DetailsOf(CheckResult result) => null;
-            public System.Threading.Tasks.Task RunAsync(UpdateRun run, bool runInstallers) => System.Threading.Tasks.Task.CompletedTask;
+            public System.Threading.Tasks.Task RunAsync(UpdateRun run, bool runInstallers, bool keep) => System.Threading.Tasks.Task.CompletedTask;
         }
     }
 }

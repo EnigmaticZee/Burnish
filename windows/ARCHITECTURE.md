@@ -141,8 +141,14 @@ change the system. Three promises have to be reworded for that.
 
 - **The installer setting** is asked once, before the first update, and can be changed in Settings:
   "Install verified updates for me" or "Show me each installer".
-- **Put Back** reinstalls the earlier version. It can't promise to restore an app's settings, and some
-  apps refuse to go back. Burnish says so before the person clicks.
+- **Going back** reinstalls the earlier version, from the installer Burnish kept (30 days, 3 GB at most) or
+  from the catalogue's own entry for that version. The same checks as for an update come first. It can't
+  promise to keep an app's settings, and says so before anything starts.
+  - Windows Installer refuses older versions, so the newer one is removed first, but only once the older
+    installer is checked and safe on this PC. If it then doesn't go in, Burnish keeps offering to try again.
+  - Other installers go in over the newer version. Burnish says "went back" only when the program itself
+    changed as well. Installers made with WiX Burn refuse older versions, so there it isn't offered.
+  - The version left behind is skipped, so it isn't offered again the next minute.
 - **After installing,** Burnish reads the version again. It says "updated" only if it really changed.
 - **Restarts:** Burnish never restarts the PC. If an installer asks for one, it tells the person.
 

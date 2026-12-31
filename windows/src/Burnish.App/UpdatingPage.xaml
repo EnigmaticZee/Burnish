@@ -38,7 +38,7 @@
             <DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24" LastChildFill="False" Visibility="{Binding IsAsking, Converter={StaticResource Show}}">
                     <Button DockPanel.Dock="Right" Content="{Binding Yes}" Command="{Binding DataContext.SayYes, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource AmberButton}" />
-                    <Button DockPanel.Dock="Right" Content="Leave it out" Command="{Binding DataContext.SayNo, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" Height="38" local:Round.Corner="19" Margin="0,0,12,0" />
+                    <Button DockPanel.Dock="Right" Content="{Binding No}" Command="{Binding DataContext.SayNo, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" Height="38" local:Round.Corner="19" Margin="0,0,12,0" />
                 </DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24" LastChildFill="False" Visibility="{Binding HasPage, Converter={StaticResource Show}}">
                     <Button DockPanel.Dock="Right" Content="Open its website" Click="OpenPage" Style="{StaticResource SoftButton}" />
@@ -50,7 +50,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding OldVersion}" FontSize="15" FontWeight="SemiBold" Opacity="0.7" />
                                 <Viewbox Width="15" Height="15" Margin="8,0"><Path Data="{StaticResource Arrow}" Style="{StaticResource Sketch}" /></Viewbox>
-                                <TextBlock Text="{Binding NewVersion}" FontSize="15" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding DataContext.Run.Selected.Target, RelativeSource={RelativeSource AncestorType=UserControl}}" FontSize="15" FontWeight="SemiBold" />
                             </StackPanel>
                             <TextBlock Text="{Binding DataContext.Run.Selected.Where, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Quiet}" Margin="0,6,0,0" />
                             </StackPanel>

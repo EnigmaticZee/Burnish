@@ -8,7 +8,7 @@ using Burnish.Windows;
 
 namespace Burnish.Cli
 {
-    /// <summary>The checker without a window, for testing. Only "update" changes anything.</summary>
+    /// <summary>The checker without a window, for testing. Only "update" and "back" change anything.</summary>
     static class Program
     {
         const string Help = @"burnish-cli check [--all] [--csv] [--without-catalogue]   list installed apps and what's out of date
@@ -18,6 +18,7 @@ namespace Burnish.Cli
 burnish-cli update <package> [--show] [--yes]   check, then update one app, such as 7zip.7zip, or by its name when the catalogue doesn't have it
     --show  open the installer instead of running it quietly
     --yes   go on when Burnish has a question
+burnish-cli back <package> [--show] [--yes]   put back the version it had before Burnish last updated it
 burnish-cli newest <package>   work out a package's newest release on GitHub from the version before it, and compare
 burnish-cli inspect <file>   what Windows says about a file's signature, and its virus scan
 burnish-cli unpack <file> <database>   take the database out of a WinGet catalogue file, if Microsoft signed it";
@@ -30,6 +31,7 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
                 if (args.Length > 0 && args[0] == "check") return Check(args.Contains("--all"), args.Contains("--csv"), !args.Contains("--without-catalogue"));
                 if (args.Length == 2 && args[0] == "newest") return Newest(args[1]);
                 if (args.Length > 1 && args[0] == "update") return Update(args[1], !args.Contains("--show"), args.Contains("--yes"), !args.Contains("--without-catalogue"), args.Contains("--from-github"));
+                if (args.Length > 1 && args[0] == "back") return Back(args[1], !args.Contains("--show"), args.Contains("--yes"));
                 if (args.Length == 2 && args[0] == "inspect")
                 {
                     var pc = new Pc();
@@ -96,7 +98,29 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
                 return 3;
             }
             Console.WriteLine($"{found[0].App.Name} {found[0].App.Version} -> {found[0].NewVersion}, from {(found[0].UsesOffer ? found[0].Offer.Kind.ToString() : "Catalogue")}");
-            var outcome = new Updater(new Pc()).Run(found[0], quietly, new Follow { Yes = yes });
+            var outcome = new Updater(new Pc()) { KeepInstallers = true }.Run(found[0], quietly, new Follow { Yes = yes });
+            Past.Note(found[0], outcome);
+            Console.WriteLine($"{outcome.Ending}. {outcome.Why}");
+            return outcome.Ending == Ending.Updated || outcome.Ending == Ending.NeedsRestart ? 0 : 4;
+        }
+
+        /// <summary>Puts back the version an app had before Burnish last updated it.</summary>
+        static int Back(string id, bool quietly, bool yes)
+        {
+            var history = Past.Read();
+            var found = Checker.Run().Results.Where(r => (r.Match.Package?.Id ?? r.App.Name).Equals(id, StringComparison.OrdinalIgnoreCase) && history.Of(r).Count > 0).ToList();
+            foreach (var r in found)
+                foreach (var v in history.Of(r)) Console.WriteLine($"{r.App.Name}: {v.Version}, {(v.Since == null ? "from before Burnish" : "since " + v.Since.Value.ToString("yyyy-MM-dd"))}, {(v.Used != null && Past.IsKept(v.Used.Checksum) ? "kept on this PC" : v.Again != null ? "can be downloaded again" : "no installer")}");
+            var result = found.FirstOrDefault(r => history.Of(r).Any(v => v.WayBack(r.App, Past.IsKept) != null));
+            if (result == null)
+            {
+                Console.WriteLine("No way back for " + id);
+                return 3;
+            }
+            var past = history.Of(result).First(v => v.WayBack(result.App, Past.IsKept) != null);
+            Console.WriteLine($"{result.App.Name} {result.App.Version} -> {past.Version}");
+            var outcome = new Updater(new Pc()) { KeepInstallers = true }.GoBack(result, past, quietly, new Follow { Yes = yes });
+            Past.Note(result, outcome);
             Console.WriteLine($"{outcome.Ending}. {outcome.Why}");
             return outcome.Ending == Ending.Updated || outcome.Ending == Ending.NeedsRestart ? 0 : 4;
         }
