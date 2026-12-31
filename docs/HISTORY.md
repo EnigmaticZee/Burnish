@@ -1,5 +1,24 @@
 # Version history
 
+## 1.0.2 — 2026-12-31
+Burnish leaves more alone: apps you've just opened, and apps Homebrew looks after.
+
++ An app you open while its automatic update is downloading is no longer asked to quit.
++ Apps Homebrew installed from a package, such as Zoom, are now left to Homebrew.
++ The checks no longer say an app has no signing key when it has one.
+
+- **Fixed: an automatic update could ask an app you'd just opened to quit.** Burnish looked whether
+  the app was open before downloading, but not again afterwards. An app with unsaved work was never
+  forced to close. Now Burnish looks a second time, and an open app waits for the next check.
+- **Fixed: the checks could say an app has no signing key when it has one.** It happened when the
+  update came from Homebrew or GitHub, because only the app's own feed signs with that key. Burnish
+  now says so. The checks themselves haven't changed.
+- **Fixed: Burnish offered updates that were Homebrew's to do.** When Homebrew installs a package, it
+  notes the package but not the app, so Burnish thought nobody was looking after Zoom or Tailscale.
+  They now say "Managed by Homebrew", and your Homebrew setting applies to them too.
+- **Clearer: one notification a day is about your apps.** News of a new Burnish comes separately,
+  once for each version. Settings now says so.
+
 ## 1.0.1 — 2026-12-31
 A new look, and Burnish stops updating itself without asking.
 

@@ -50,7 +50,7 @@ Homebrew's data has no bundle IDs to join on, so Burnish scores every candidate.
 
 Some apps are meant to be updated by their developer's own tool: Microsoft AutoUpdate for Office and Teams, Adobe Creative Cloud, Setapp for apps installed through it, JetBrains Toolbox for its IDEs. When that tool is on your Mac, Burnish's **Update** opens it instead of downloading anything, and **Update All** opens each one once.
 
-Apps you installed with `brew install --cask` show as **Managed by Homebrew**; Burnish leaves them to `brew upgrade` unless you turn on Homebrew updates in Settings. The exception is a cask that came as an installer package: Burnish may still offer that one itself.
+Apps you installed with `brew install --cask` show as **Managed by Homebrew**; Burnish leaves them to `brew upgrade` unless you turn on Homebrew updates in Settings.
 
 ## Before you click Update
 
@@ -121,7 +121,7 @@ That's what the <a href="#eight-promises">eight promises</a> are for. Every chec
 <details>
 <summary><b>Will it fight with Homebrew?</b></summary>
 <br>
-No. Apps installed with Homebrew are shown but left to <code>brew upgrade</code>, unless you turn on <b>Update with brew upgrade</b> in Settings. Ones that came as an installer package may still be offered by Burnish.
+No. Apps installed with Homebrew are shown but left to <code>brew upgrade</code>, unless you turn on <b>Update with brew upgrade</b> in Settings.
 </details>
 
 <details>
