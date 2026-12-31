@@ -162,12 +162,36 @@ func tool(_ path: String, _ args: [String]) throws {
     try #require(p.terminationStatus == 0, "\(path) \(args.joined(separator: " "))")
 }
 
+private let diskImageTurns = DispatchSemaphore(value: 3)
+
+/// Makes a disk image for a test, three at a time at most: macOS refuses some when a dozen are asked for at
+/// once, which says nothing about Burnish. A refusal gets two more goes, then fails the test.
+func createImage(_ args: [String]) throws {
+    diskImageTurns.wait()
+    defer { diskImageTurns.signal() }
+    for pause in [0.5, 2] {
+        do { return try run() } catch { Thread.sleep(forTimeInterval: pause) }
+    }
+    try tool("/usr/bin/hdiutil", ["create", "-quiet", "-ov"] + args)
+
+    func run() throws {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+        p.arguments = ["create", "-quiet", "-ov"] + args
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        p.waitUntilExit()
+        if p.terminationStatus != 0 { throw CocoaError(.fileWriteUnknown) }
+    }
+}
+
 func zip(_ app: URL, to zipURL: URL) throws {
     try tool("/usr/bin/ditto", ["-c", "-k", "--keepParent", app.path, zipURL.path])
 }
 
 func dmg(of folder: URL, to dmgURL: URL) throws {
-    try tool("/usr/bin/hdiutil", ["create", "-quiet", "-ov", "-fs", "HFS+", "-format", "UDZO", "-volname", "Fixture", "-srcfolder", folder.path, dmgURL.path])
+    try createImage(["-fs", "HFS+", "-format", "UDZO", "-volname", "Fixture", "-srcfolder", folder.path, dmgURL.path])
 }
 
 /// CFBundleShortVersionString of a bundle on disk, or nil when there's no readable Info.plist.
@@ -903,7 +927,7 @@ actor Counter {
 
     static func diskImage(of folder: URL, format: String, fileSystem: String = "HFS+", in h: Harness) throws -> URL {
         let image = h.build.appendingPathComponent("\(UUID().uuidString)-\(format).dmg")
-        try tool("/usr/bin/hdiutil", ["create", "-quiet", "-ov", "-fs", fileSystem, "-format", format, "-volname", "Fixture", "-srcfolder", folder.path, image.path])
+        try createImage(["-fs", fileSystem, "-format", format, "-volname", "Fixture", "-srcfolder", folder.path, image.path])
         return image
     }
 
@@ -990,7 +1014,7 @@ actor Counter {
         let image = try Self.diskImage(of: source, format: "ULMO", in: h)
 
         let disk = h.build.appendingPathComponent("small.dmg"), mount = h.build.appendingPathComponent("small")
-        try tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "40m", "-fs", "HFS+", "-volname", "Small", disk.path])
+        try createImage(["-size", "40m", "-fs", "HFS+", "-volname", "Small", disk.path])
         try tool("/usr/bin/hdiutil", ["attach", "-quiet", "-nobrowse", "-mountpoint", mount.path, disk.path])
         do {
             let staging = mount.appendingPathComponent("job/staging")
