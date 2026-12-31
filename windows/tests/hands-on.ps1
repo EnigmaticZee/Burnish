@@ -798,8 +798,9 @@ Get-Process | Where-Object { $_.MainWindowTitle -match 'Setup - Burnish' } | Sto
 $setup = Start-Process 'out\setup-1.0.0\Burnish-Setup.exe' -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru
 Check 'self: it installs' ($setup.WaitForExit(60000) -and $setup.ExitCode -eq 0 -and (Test-Path $exe))
 Check 'self: the burnish command is on the Path, and the rest of it is untouched' ((Raw-Path) -eq "$pathBefore;$home1\bin")
-$asked = & cmd /c "set PATH=$home1\bin;%PATH%&& burnish check" 2>&1 | Out-String
+$asked = & cmd /c "set PATH=$home1\bin;%PATH%&& burnish check 2>hands-on\typed.txt" | Out-String # while Burnish itself has only just started
 Check 'self: and typing burnish check works' ($asked -match 'Up to date \(\d+\)')
+$typed = Get-Content -Raw hands-on\typed.txt; Check "self: and the two don't get in each other's way" (-not $typed); if ($typed) { Write-Host $typed }
 Check 'self: Burnish starts by the clock' (Wait-Until { Mine })
 Check 'self: and with Windows' ((Starts) -eq "`"$exe`" --minimized")
 $listed = Get-ItemProperty "$list\*" | Where-Object DisplayName -eq 'Burnish'

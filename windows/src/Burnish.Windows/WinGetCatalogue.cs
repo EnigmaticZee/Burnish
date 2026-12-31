@@ -37,18 +37,26 @@ namespace Burnish.Windows
         {
             Directory.CreateDirectory(folder);
             string saved = SavedIn(folder);
-            var age = File.Exists(saved) ? DateTime.UtcNow - File.GetLastWriteTimeUtc(saved) : TimeSpan.MaxValue;
-            if (age < TimeSpan.Zero || age > MaxAge)
+            if (!IsFresh(saved))
             {
                 try { Fetch(folder, saved); }
                 catch (Exception e) when (File.Exists(saved) &&
                     (e is WebException || e is IOException || e is InvalidDataException || e is UnauthorizedAccessException))
                 {
+                    // The app and the burnish command can fetch it in the same moment. The first one's copy serves both.
+                    if (IsFresh(saved)) return new WinGetCatalogue(saved);
                     report.IsOld = true;
                     report.Notes.Add($"Using the catalogue from {File.GetLastWriteTime(saved):d MMMM}: {e.Message}");
                 }
             }
             return new WinGetCatalogue(saved);
+        }
+
+        static bool IsFresh(string saved)
+        {
+            if (!File.Exists(saved)) return false;
+            var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(saved);
+            return age >= TimeSpan.Zero && age <= MaxAge;
         }
 
         /// <summary>Throws the saved copy away. False when there was none.</summary>
@@ -74,6 +82,7 @@ namespace Burnish.Windows
                 using (var from = response.GetResponseStream()) Copy(from, download);
                 Unpack(download, unpacked);
                 using (new WinGetCatalogue(unpacked)) { } // readable, or the saved copy stays
+                if (IsFresh(saved)) return; // somebody else was quicker
                 if (File.Exists(saved)) File.Replace(unpacked, saved, null); // never a moment without one
                 else File.Move(unpacked, saved);
                 File.SetLastWriteTimeUtc(saved, DateTime.UtcNow);
