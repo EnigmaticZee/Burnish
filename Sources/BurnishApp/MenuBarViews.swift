@@ -65,24 +65,29 @@ struct PopoverView: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             header
-            Divider()
-            banners
+            VStack(spacing: 7) { banners }.padding(.horizontal, 20).padding(.bottom, 7)
             content
-            Divider()
             footer
         }
-        .frame(width: 360)
+        .frame(width: 328)
+        .font(Look.font(13))
+        .foregroundStyle(Look.ink)
+        .background(Look.window)
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 7) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: title).font(Look.font(20, .bold)).tracking(-0.4).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: model.checkedLine).font(Look.font(12)).foregroundStyle(Look.quiet).monospacedDigit()
             }
-            Spacer()
+            Spacer(minLength: 8)
+            Button { Task { await model.check() } } label: { Label("Check Now", systemImage: "arrow.clockwise") }
+                .disabled(model.isChecking)
+                .help("Check Now")
             Menu {
                 Button("Settings…") {
                     openSettings()
@@ -93,26 +98,22 @@ struct PopoverView: View {
                 Divider()
                 Button("Quit Burnish") { NSApp.terminate(nil) }
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Label("More", systemImage: "ellipsis")
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("More")
         }
-        .padding(12)
+        .buttonStyle(RoundButton())
+        .padding(.horizontal, 20)
+        .padding(.top, 18)
+        .padding(.bottom, 11)
     }
 
     private var title: String {
         if model.isChecking && model.results.isEmpty { return String(localized: "Checking…") }
         let count = model.outdated.count
         return count == 0 ? String(localized: "Up to date") : String(localized: "\(count) updates")
-    }
-
-    private var subtitle: String {
-        if model.isChecking { return String(localized: "Checked \(model.checkedCount) of \(model.totalCount) apps") }
-        guard let last = model.lastCheck else { return String(localized: "Not checked yet") }
-        return String(localized: "Checked \(last.relativeDescription)")
     }
 
     @ViewBuilder
@@ -128,9 +129,7 @@ struct PopoverView: View {
         AppStoreBanner()
         if model.isChecking, model.totalCount > 0 {
             ProgressView(value: Double(model.checkedCount), total: Double(max(model.totalCount, 1)))
-                .progressViewStyle(.brassBar)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .progressViewStyle(.amberBar)
         }
     }
 
@@ -138,59 +137,47 @@ struct PopoverView: View {
     private var content: some View {
         let outdated = model.outdated.sorted { $0.app.name.localizedCaseInsensitiveCompare($1.app.name) == .orderedAscending }
         if outdated.isEmpty {
-            VStack(spacing: 8) {
-                Image(systemName: "checkmark.circle")
-                    .font(.system(size: 28, weight: .light))
-                    .foregroundStyle(.secondary)
-                Text(model.isChecking ? "Looking for updates" : "Everything's up to date")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+            VStack(spacing: 10) {
+                BellMark(size: 46).foregroundStyle(Look.mark)
+                Text(model.isChecking ? "Looking for updates" : "Everything's up to date").foregroundStyle(Look.quiet)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 28)
+            .padding(.vertical, 23)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(model.sections(outdated)) { section in
-                        UpdateGroupHeader(group: section.group, count: section.results.count, showsNote: false)
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 2)
-                            .help(section.group.note)
-                        ForEach(section.results) { result in
-                            PopoverRow(result: result)
-                            if result.id != section.results.last?.id { Divider().padding(.leading, 50) }
-                        }
+                        UpdateGroupHeader(group: section.group, count: section.results.count)
+                            .padding(.horizontal, 11)
+                        ForEach(section.results) { PopoverRow(result: $0) }
                     }
                 }
-                .padding(.vertical, 4)
             }
             // As tall as the list up to a limit, then it scrolls. A scroll view left to size
             // itself in a popover collapses to nothing once the list is long.
-            .frame(maxHeight: 380)
+            .scrollIndicators(.never)
+            .frame(maxHeight: 361)
             .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var footer: some View {
-        HStack {
-            Button("Update All") { Task { await model.updateAll() } }
-                .disabled(!model.canUpdateAll)
-                .help(UpdateAllHelp.text)
-            Spacer()
-            Button("Open Burnish") {
+        HStack(spacing: 8) {
+            Button {
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "main")
-            }
-            Button {
-                Task { await model.check() }
             } label: {
-                Label("Check Now", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
+                Text("Open Burnish").frame(maxWidth: .infinity)
             }
-            .disabled(model.isChecking)
-            .help("Check Now")
+            .buttonStyle(PillButton(kind: .quiet, height: 41))
+            Button { Task { await model.updateAll() } } label: { Text("Update All").frame(maxWidth: .infinity) }
+                .buttonStyle(PillButton(kind: .main, height: 41))
+                .disabled(!model.canUpdateAll)
+                .help(UpdateAllHelp.text)
         }
-        .controlSize(.small)
-        .padding(10)
+        .padding(.horizontal, 20)
+        .padding(.top, 11)
+        .padding(.bottom, 18)
     }
 }
 
@@ -200,51 +187,68 @@ struct PopoverRow: View {
     let result: AppCheckResult
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            AppIconView(url: result.app.url, size: 28)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(result.app.name).font(.callout).lineLimit(1).layoutPriority(1)
-                    if let source = result.status.candidate?.source { SourceBadge(source: source) }
+        HStack(spacing: 8) {
+            // Clicking a row (not its button) opens that app's details.
+            Button {
+                NSApp.activate(ignoringOtherApps: true)
+                model.reveal(result)
+                openWindow(id: "main")
+            } label: {
+                HStack(spacing: 11) {
+                    AppIconView(url: result.app.url, size: 41)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: result.app.name).font(Look.font(13, .semibold)).lineLimit(1)
+                        RowLine(result: result).font(Look.font(11))
+                    }
+                    Spacer(minLength: 0)
                 }
-                HStack(spacing: 6) {
-                    VersionLine(result: result).layoutPriority(1)
-                    if result.status.candidate?.isMajorUpgrade == true { Tag(text: "May be paid") }
-                    if model.isAppleSilicon, result.app.isIntelOnly { Tag(text: "Intel", symbol: "cpu") }
-                }
-                RefusalNote(result: result, offersReport: false)
+                .frame(height: 51)
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 8)
-            UpdateControl(result: result)
+            .buttonStyle(.plain)
+            UpdateControl(result: result).layoutPriority(1)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        // Clicking a row (not its button) opens that app's details.
-        .onTapGesture {
-            NSApp.activate(ignoringOtherApps: true)
-            model.reveal(result)
-            openWindow(id: "main")
-        }
+        .padding(.leading, 17)
+        .padding(.trailing, 20)
         .contextMenu { RowActions(result: result) }
     }
 }
 
+/// Something worth knowing, above a list, with an underlined way to deal with it.
 struct Banner: View {
     let text: String
     let symbol: String
     var action: (String, () -> Void)?
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(.secondary)
-            Text(text).font(.caption).foregroundStyle(.secondary)
-            Spacer()
-            if let action { Button(action.0, action: action.1).controlSize(.small) }
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Mark(symbol: symbol).font(Look.font(13)).foregroundStyle(Look.mark).frame(width: 16)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: text).font(Look.font(12)).fixedSize(horizontal: false, vertical: true)
+                if let action { Button(action.0, action: action.1).buttonStyle(TextLink()) }
+            }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.quaternary.opacity(0.4))
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Look.pill))
+    }
+}
+
+/// Every notice the main window can show, above its list.
+struct Notices: View {
+    @Environment(AppModel.self) private var model
+    let items: [AppCheckResult]
+
+    var body: some View {
+        OfflineBanner()
+        AppManagementBanner()
+        AppStoreBanner()
+        // Only over a list that has such an app in it, so it doesn't follow you around.
+        if model.intelOnlyCount > 0, items.contains(where: \.app.isIntelOnly) {
+            Banner(text: String(localized: "\(model.intelOnlyCount) apps only run on Intel chips, through Rosetta, which Apple is retiring for most apps after macOS 27."),
+                   symbol: "cpu")
+        }
     }
 }
 

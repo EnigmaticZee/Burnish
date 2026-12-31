@@ -31,30 +31,53 @@ enum PreviewRenderer {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for dark in [false, true] {
                 let suffix = dark ? "-dark" : ""
-                render(PopoverView().environment(model), width: 360, height: nil, dark: dark, to: folder.appendingPathComponent("popover\(suffix).png"))
+                render(PopoverView().environment(model), width: 328, height: nil, dark: dark, to: folder.appendingPathComponent("popover\(suffix).png"))
                 model.selectedTab = .updates
                 model.selectedID = model.outdated.first?.id
-                model.showDetails = true
-                render(MainWindow().environment(model), width: 1040, height: 660, dark: dark, to: folder.appendingPathComponent("main\(suffix).png"))
+                render(MainWindow().environment(model), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main\(suffix).png"))
                 for tab in SettingsTab.allCases {
-                    render(SettingsPane(tab: tab).environment(model), width: 520, height: nil, dark: dark,
+                    render(SettingsPane(tab: tab).environment(model), width: 558, height: nil, dark: dark,
                            to: folder.appendingPathComponent("settings-\(tab.rawValue)\(suffix).png"))
                 }
-                render(OnboardingView().environment(model), width: 480, height: 460, dark: dark, to: folder.appendingPathComponent("onboarding\(suffix).png"))
+                for step in 0..<3 {
+                    render(OnboardingView(step: step).environment(model), width: 492, height: 508, dark: dark,
+                           to: folder.appendingPathComponent("onboarding-\(step + 1)\(suffix).png"))
+                }
+                if let result = model.outdated.first(where: { $0.app.name == "Adguard" }) ?? model.outdated.first {
+                    for tab in DetailTab.allCases {
+                        render(DetailView(result: result, tab: tab).environment(model), width: 582, height: 548, dark: dark,
+                               to: folder.appendingPathComponent("panel-\(tab.rawValue)\(suffix).png"))
+                    }
+                    render(AddFeedSheet(result: result).environment(model), width: 426, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-feed\(suffix).png"))
+                    render(PutBackSheet(result: result, version: "1.0").environment(model), width: 389, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-put-back\(suffix).png"))
+                }
                 render(WhatsNewView(), width: 540, height: 600, dark: dark, to: folder.appendingPathComponent("whats-new\(suffix).png"))
             }
             for tab in StatusTab.allCases {
                 model.selectedTab = tab
                 model.selectedID = model.results(in: tab).first?.id
-                model.showDetails = tab == .updates
-                render(MainWindow().environment(model), width: 1040, height: 660, dark: false, to: folder.appendingPathComponent("tab-\(tab.rawValue).png"))
+                render(MainWindow().environment(model), width: 940, height: 568, dark: false, to: folder.appendingPathComponent("tab-\(tab.rawValue).png"))
             }
             for (index, result) in model.results.prefix(40).enumerated() {
-                render(DetailView(result: result).environment(model), width: 520, height: 1300, dark: false,
+                render(DetailView(result: result).environment(model), width: 582, height: 548, dark: false,
                        to: folder.appendingPathComponent(String(format: "detail-%02d-%@.png", index, result.app.name.replacingOccurrences(of: " ", with: "_"))))
             }
             NSApp.terminate(nil)
         }
+        return true
+    }
+
+    /// `Burnish --demo-window` opens the real windows on the sample apps, with nothing checked,
+    /// scheduled or sent. Add a list's name, or `settings` or `welcome`, to
+    /// start there, and `light` or `dark` to pick a theme.
+    static func openDemoIfRequested(model: AppModel, open: @escaping (String) -> Void) -> Bool {
+        let args = CommandLine.arguments
+        guard args.contains("--demo-window") else { return false }
+        model.loadDemo(DemoData.results(), history: DemoData.history(), lastCheck: Date().addingTimeInterval(-7 * 60))
+        model.selectedTab = StatusTab.allCases.first { args.contains($0.rawValue) } ?? .updates
+        if args.contains("stopped") { model.showDemoRun() }
+        if args.contains("light") || args.contains("dark") { NSApp.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua) }
+        open(args.contains("welcome") ? "onboarding" : args.contains("settings") ? "settings" : "main")
         return true
     }
 
@@ -106,7 +129,7 @@ enum PreviewRenderer {
     }
 
     static func render<V: View>(_ view: V, width: CGFloat, height: CGFloat?, dark: Bool, to url: URL) {
-        let host = NSHostingView(rootView: view.frame(width: width, height: height).background(Color(nsColor: .windowBackgroundColor)))
+        let host = NSHostingView(rootView: view.frame(width: width, height: height).background(Look.window))
         let size = height.map { NSSize(width: width, height: $0) } ?? host.fittingSize
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

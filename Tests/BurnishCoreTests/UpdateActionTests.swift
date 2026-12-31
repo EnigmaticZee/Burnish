@@ -44,6 +44,18 @@ let downloadable = Release(source: .homebrew, version: VersionPair(short: "2.0")
         #expect(AppCheckResult(app: tool, status: .upToDate(note: nil), decidedBy: nil).updateGroup(homebrew: .showOnly) == nil)
     }
 
+    @Test func onlyTickedUpdatesGoInAndNeverAMajorUpgrade() {
+        let kept = outdated(makeApp("Kept", "com.x.kept", "1.0"), release: downloadable)
+        let skipped = outdated(makeApp("Skipped", "com.x.skipped", "1.0"), release: downloadable)
+        let major = outdated(makeApp("Major", "com.x.major", "1.0"), release: downloadable, major: true)
+        let store = outdated(makeApp("Store", "com.x.store", "1.0", appStore: true), release: downloadable)
+        let current = AppCheckResult(app: makeApp("Current", "com.x.current", "2.0"), status: .upToDate(note: nil), decidedBy: nil)
+        let all = [kept, skipped, major, store, current]
+        #expect(all.ticked(homebrew: .showOnly, unticked: []).map(\.id) == [kept.id, skipped.id])
+        #expect(all.ticked(homebrew: .showOnly, unticked: [skipped.id]).map(\.id) == [kept.id])
+        #expect(all.ticked(homebrew: .showOnly, unticked: [kept.id, skipped.id]).isEmpty)
+    }
+
     @Test func appStoreOpensTheStore() {
         let store = Release(source: .appStore, version: VersionPair(short: "2.0"), basis: .shortVersion, downloadPage: URL(string: "macappstore://apps.apple.com/app/id1"))
         let r = outdated(makeApp("Paste", "com.x.paste", "1.0", appStore: true), release: store)

@@ -1,7 +1,6 @@
 import AppKit
 import BurnishCore
 import SwiftUI
-import WidgetUI
 
 /// Burnish's own release notes, from the copy of HISTORY.md inside the app: the short version up
 /// front, the full notes folded away, and earlier versions below. Nothing is fetched.
@@ -17,9 +16,9 @@ struct WhatsNewView: View {
                 HStack(spacing: 14) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("What's New in Burnish").font(.title2.weight(.semibold))
+                        Text("What's New in Burnish").font(Look.font(20, .bold)).tracking(-0.5)
                         if let entry {
-                            Text("Version \(entry.version) · \(Self.day(entry.date))").font(.callout).foregroundStyle(.secondary)
+                            Text("Version \(entry.version) · \(Self.day(entry.date))").font(.callout).foregroundStyle(Look.quiet)
                         }
                     }
                 }
@@ -41,7 +40,7 @@ struct WhatsNewView: View {
                                 ForEach(earlier) { old in
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text(verbatim: "\(old.version) · \(Self.day(old.date))").font(.callout.weight(.semibold))
-                                        if !old.headline.isEmpty { Text(Self.inline(old.headline)).foregroundStyle(.secondary) }
+                                        if !old.headline.isEmpty { Text(Self.inline(old.headline)).foregroundStyle(Look.quiet) }
                                         EntryNotes(entry: old)
                                     }
                                 }
@@ -52,13 +51,15 @@ struct WhatsNewView: View {
                         }
                     }
                 } else {
-                    Text("This copy of Burnish doesn't include its release notes.").foregroundStyle(.secondary)
+                    Text("This copy of Burnish doesn't include its release notes.").foregroundStyle(Look.quiet)
                 }
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 540, height: 600)
+        .foregroundStyle(Look.ink)
+        .background(Look.window.ignoresSafeArea())
         .modifier(RegularWhileOpen())
     }
 
@@ -93,18 +94,18 @@ private struct ShortVersion: View {
             Text("The short version")
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(Capsule().fill(Color.brass.opacity(0.18)))
-                .foregroundStyle(Color.brassInk)
+                .background(Capsule().fill(Look.chip))
+                .foregroundStyle(Look.mark)
             ForEach(lines, id: \.self) { line in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: "checkmark.seal").foregroundStyle(.secondary).frame(width: 16)
+                    Image(systemName: "checkmark.seal").foregroundStyle(Look.quiet).frame(width: 16)
                     Text(WhatsNewView.inline(line)).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(.quaternary.opacity(0.35)))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Look.neutral))
     }
 }
 
@@ -116,7 +117,7 @@ private struct EntryNotes: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(entry.items, id: \.self) { item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(verbatim: "•").foregroundStyle(.secondary)
+                    Text(verbatim: "•").foregroundStyle(Look.quiet)
                     Text(WhatsNewView.inline(item)).fixedSize(horizontal: false, vertical: true)
                 }
             }

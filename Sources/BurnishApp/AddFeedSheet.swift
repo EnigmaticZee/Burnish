@@ -13,33 +13,31 @@ struct AddFeedSheet: View {
     @State private var text = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Where does \(result.app.name) announce its updates?").font(.headline)
-            TextField("https://example.com/appcast.xml, or owner/repository on GitHub", text: $text)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { add() }
-            Text(hint)
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Burnish reads the feed to tell you about new versions and opens the developer's page for the download. It never installs from a feed the app didn't name itself.")
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                if model.userFeed(for: result) != nil {
-                    Button("Remove Feed", role: .destructive) {
-                        Task { await model.removeFeed(for: result) }
-                        dismiss()
-                    }
-                }
-                Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(model.userFeed(for: result) == nil ? "Add" : "Change") { add() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(parsed == nil)
+        SheetFrame(title: String(localized: "Where does \(result.app.name) announce its updates?")) {
+            // As plain text: a literal would turn the example address into a link.
+            Text(verbatim: String(localized: "https://example.com/appcast.xml, or owner/repository on GitHub")).font(Look.font(12))
+            TextField("Address", text: $text, prompt: Text(verbatim: "")).modifier(FieldBox()).onSubmit { add() }
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                if parsed != nil { Image(systemName: "checkmark.seal.fill").foregroundStyle(Look.mark) }
+                Text(verbatim: hint).font(Look.font(12, parsed == nil ? .regular : .semibold))
+                    .foregroundStyle(parsed == nil ? Look.quiet : Look.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            Fine("Burnish reads the feed to tell you about new versions and opens the developer's page for the download. It never installs from a feed the app didn't name itself.")
+        } buttons: {
+            if model.userFeed(for: result) != nil {
+                Button("Remove Feed", role: .destructive) {
+                    Task { await model.removeFeed(for: result) }
+                    dismiss()
+                }
+                .buttonStyle(PillButton())
+            }
+            Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PillButton())
+            Button(model.userFeed(for: result) == nil ? "Add" : "Change") { add() }
+                .keyboardShortcut(.defaultAction)
+                .disabled(parsed == nil)
+                .buttonStyle(PillButton(kind: .main))
         }
-        .padding(20)
-        .frame(width: 460)
         .onAppear {
             if let feed = model.userFeed(for: result) { text = feed.sparkle?.absoluteString ?? feed.github ?? "" }
         }
@@ -93,24 +91,19 @@ struct UserFeedSection: View {
 
     var body: some View {
         if let feed = model.userFeed(for: result) {
-            GroupBox {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label(feed.sparkle != nil
-                          ? String(localized: "Watching the appcast at \(feed.label), which you added.")
-                          : String(localized: "Watching the GitHub releases of \(feed.label), which you added."),
-                          systemImage: "antenna.radiowaves.left.and.right")
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack {
-                        Button("Share This Feed…") { model.shareFeed(result) }
-                        Button("Remove") { Task { await model.removeFeed(for: result) } }
-                    }
-                    .controlSize(.small)
-                    Text("Sharing opens a ready-made issue on GitHub, so everyone with this app gets the feed. Burnish is made by one person, so additions land in batches.")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            Card(symbol: "antenna.radiowaves.left.and.right") {
+                Text(feed.sparkle != nil
+                     ? String(localized: "Watching the appcast at \(feed.label), which you added.")
+                     : String(localized: "Watching the GitHub releases of \(feed.label), which you added."))
+                    .fontWeight(.semibold)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Button("Share This Feed…") { model.shareFeed(result) }
+                    Button("Remove") { Task { await model.removeFeed(for: result) } }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(4)
+                .buttonStyle(PillButton(height: 30))
+                .padding(.vertical, 10)
+                Fine("Sharing opens a ready-made issue on GitHub, so everyone with this app gets the feed. Burnish is made by one person, so additions land in batches.")
             }
         }
     }

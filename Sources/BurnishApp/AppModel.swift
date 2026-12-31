@@ -43,12 +43,14 @@ final class AppModel {
     /// Set when an install failed for want of App Management; shown as the menu bar dot.
     var needsAppManagement = false
     var installStates: [String: InstallState] = [:]
-    var selectedTab: StatusTab? = .updates
+    var selectedTab: StatusTab = .updates
     /// Set after Burnish updated itself, for a one-time note in the popover.
     var justUpdatedTo: String?
     var selectedID: String?
-    /// The main window's details inspector.
-    var showDetails = false
+    /// Updates the person has unticked in the main window, by app.
+    var unticked: Set<String> = []
+    /// The run of updates going on now, from Update All or the main window's Update button.
+    private(set) var batch: UpdateBatch?
     var settings = Settings() {
         didSet { if settings != oldValue, !isLoading { settingsChanged(from: oldValue) } }
     }
@@ -102,6 +104,18 @@ final class AppModel {
         caskDataDate = lastCheck
         caskDataOffline = false
         isOnline = true
+    }
+
+    /// Halfway through a run, with one of each outcome (see PreviewRenderer).
+    func showDemoRun() {
+        let ready = sections(outdated).first { $0.group == .oneClick }?.results ?? []
+        batch = UpdateBatch(ids: ready.map(\.id), finished: 2)
+        let states: [InstallState] = [
+            .done(relaunched: true),
+            .refused(InstallRefusal(.sameDeveloper, "Signature didn't match the installed app", downloadPage: nil, evidence: "demo")),
+            .running(.downloading(received: 62, total: 100)),
+        ]
+        for (result, state) in zip(ready, states) { installStates[result.id] = state }
     }
     #endif
 
@@ -242,6 +256,25 @@ final class AppModel {
 
     func results(in tab: StatusTab) -> [AppCheckResult] { results.filter { $0.status.tab == tab } }
 
+    /// The Updates list: what's waiting, plus what was just updated, so its "Done" stays in view
+    /// until you go to another list or check again.
+    var updatesShown: [AppCheckResult] { results.filter { $0.status.isOutdated || isDone($0) } }
+
+    func isDone(_ result: AppCheckResult) -> Bool {
+        if case .done = installStates[result.id] { return true }
+        return false
+    }
+
+    func forgetFinished() {
+        installStates = installStates.filter { if case .done = $0.value { false } else { true } }
+    }
+
+    /// What the main window's Update button installs: everything Burnish can, minus the unticked.
+    /// One that was just refused or handed to Installer has its own button instead of a tick.
+    var tickedUpdates: [AppCheckResult] {
+        outdated.ticked(homebrew: settings.homebrewHandling, unticked: unticked).filter { installStates[$0.id] == nil }
+    }
+
     func count(_ tab: StatusTab) -> Int { results.reduce(0) { $0 + ($1.status.tab == tab ? 1 : 0) } }
 
     var updateAllCandidates: [AppCheckResult] {
@@ -252,7 +285,7 @@ final class AppModel {
 
     /// Updates split by who installs them, one-click installs first, keeping each group's order.
     func sections(_ items: [AppCheckResult]) -> [UpdateSection] {
-        Dictionary(grouping: items) { $0.updateGroup(homebrew: settings.homebrewHandling) ?? .download }
+        Dictionary(grouping: items) { $0.updateGroup(homebrew: settings.homebrewHandling) ?? (isDone($0) ? .oneClick : .download) }
             .map { UpdateSection(group: $0.key, results: $0.value) }
             .sorted { $0.group < $1.group }
     }
@@ -263,7 +296,7 @@ final class AppModel {
     }
 
     /// Update All has something to do: an install Burnish can run, or App Store updates to hand over.
-    var canUpdateAll: Bool { isOnline && (!updateAllCandidates.isEmpty || !appStoreUpdates.isEmpty || !vendorUpdates.isEmpty) }
+    var canUpdateAll: Bool { isOnline && batch == nil && (!updateAllCandidates.isEmpty || !appStoreUpdates.isEmpty || !vendorUpdates.isEmpty) }
 
     func isInstalling(_ result: AppCheckResult) -> Bool {
         if case .running = installStates[result.id] { return true }
@@ -309,9 +342,36 @@ final class AppModel {
     /// Installs everything Burnish can, then hands the rest to the App Store and to each
     /// developer's own updater, opening each one once.
     func updateAll() async {
-        for result in updateAllCandidates { await update(result) }
+        guard batch == nil else { return }
+        await run(updateAllCandidates)
         if !appStoreUpdates.isEmpty { openAppStoreUpdates() }
         for updater in vendorUpdates { NSWorkspace.shared.open(updater.url) }
+    }
+
+    /// Installs the ticked updates and nothing else.
+    func updateTicked() async {
+        guard batch == nil, isOnline else { return }
+        await run(tickedUpdates)
+    }
+
+    /// One app at a time, so only one download and one "didn't quit" question is ever up.
+    private func run(_ updates: [AppCheckResult]) async {
+        guard !updates.isEmpty else { return }
+        batch = UpdateBatch(ids: updates.map(\.id))
+        for id in updates.map(\.id) {
+            // Asked again when its turn comes: it may have been updated or ignored meanwhile.
+            if let result = results.first(where: { $0.id == id }), result.status.isOutdated, !isInstalling(result) {
+                await update(result)
+            }
+            batch?.finished += 1
+        }
+        batch = nil
+    }
+
+    /// In the run going on now, and its turn hasn't come.
+    func isWaiting(_ result: AppCheckResult) -> Bool {
+        guard let batch, let place = batch.ids.firstIndex(of: result.id) else { return false }
+        return place >= batch.finished && !isInstalling(result)
     }
 
     /// The vendor updaters with something waiting, each once.
@@ -407,6 +467,7 @@ final class AppModel {
         case .installed(_, let relaunched):
             installStates[id] = .done(relaunched: relaunched)
             AppIcons.forget(result.app.url)
+            IconTint.forget(result.app.url)
             await recheck(result)
         case .openedInInstaller:
             installStates[id] = .openedInstaller
@@ -543,10 +604,16 @@ final class AppModel {
     /// Points the main window at this app's details; the caller brings the window up. With
     /// `promptForFeed`, the details open straight onto Add Update Feed.
     func reveal(_ result: AppCheckResult, promptForFeed: Bool = false) {
+        selectedTab = result.status.tab
         selectedID = result.id
-        showDetails = true
         if promptForFeed { feedPromptID = result.id }
     }
+}
+
+/// A run of updates, one after another.
+struct UpdateBatch {
+    let ids: [String]
+    var finished = 0
 }
 
 struct UpdateSection: Identifiable {

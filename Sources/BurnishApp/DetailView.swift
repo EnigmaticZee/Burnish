@@ -1,16 +1,33 @@
 import AppKit
 import BurnishCore
 import CaskIndex
+import Installer
 import Store
 import SwiftUI
 import UpdateSources
 import Versions
-import WidgetUI
 
-/// Versions, source and match confidence, release notes, and every action for one app.
+enum DetailTab: String, CaseIterable, Identifiable {
+    case overview, hallmarks, details, history
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .overview: String(localized: "Overview")
+        case .hallmarks: String(localized: "Hallmarks")
+        case .details: String(localized: "Details")
+        case .history: String(localized: "History")
+        }
+    }
+}
+
+/// Everything about one app, on a box tinted by its icon: what's waiting first, and the marks,
+/// the facts and the history a tab away. The actions stay at the bottom of every tab.
 struct DetailView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
     let result: AppCheckResult
+    @State var tab = DetailTab.overview
     @State private var showingPicker = false
     @State private var showingFeedSheet = false
     @State private var confirmingPutBack = false
@@ -20,27 +37,42 @@ struct DetailView: View {
     var body: some View {
         // Asked once per render: it looks on disk for the earlier copy.
         let restorable = model.restorableVersion(result)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                header(restorable: restorable)
-                confirmation
-                feedOffer
-                facts
-                UserFeedSection(result: result)
-                HallmarksSection(result: result)
-                notes
-                ReleaseNotesSection(result: result)
-                RulesSection(result: result)
-                HistorySection(result: result, restorable: restorable) { confirmingPutBack = true }
+        let marks = result.hallmarks(homebrew: model.settings.homebrewHandling).inOrder
+        let tabs = tabs(marks: marks)
+        let shown = tabs.contains(tab) ? tab : .overview
+        VStack(alignment: .leading, spacing: 0) {
+            tabBar(tabs, shown: shown)
+            if shown == .overview { bigHeader } else { smallHeader }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    switch shown {
+                    case .overview: overview(restorable: restorable)
+                    case .hallmarks: HallmarksTab(marks: marks)
+                    case .details: details
+                    case .history: HistoryTab(result: result, restorable: restorable) { confirmingPutBack = true }
+                    }
+                }
+                .padding(.bottom, 13)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .scrollBounceBehavior(.basedOnSize)
+            .id([result.id, shown.rawValue])
+            if shown == .overview, !marks.isEmpty, model.installStates[result.id]?.stopped != true {
+                TopHallmarks(marks: marks) { tab = .hallmarks }.padding(.top, 10)
+            }
+            actions(restorable: restorable).padding(.top, 16)
         }
-        .alert(putBackTitle(restorable), isPresented: $confirmingPutBack) {
-            Button("Put Back") { Task { await model.restore(result) } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("\(result.app.version.display) goes to the Trash, and Burnish skips that version until a newer one comes out.")
+        .padding(.top, 18)
+        .padding(.leading, 33)
+        .padding(.trailing, 26)
+        .padding(.bottom, 21)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(alignment: .topTrailing) {
+            if shown == .overview { AppIconView(url: result.app.url, size: 124).padding(.top, 15).padding(.trailing, 20) }
+        }
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(IconTint.box(for: result.app.url)))
+        .sheet(isPresented: $confirmingPutBack) {
+            PutBackSheet(result: result, version: restorable ?? "")
         }
         .sheet(isPresented: $showingPicker) {
             CaskPicker(result: result) { token in
@@ -51,6 +83,7 @@ struct DetailView: View {
         .sheet(isPresented: $showingFeedSheet) { AddFeedSheet(result: result) }
         .onAppear { openFeedPromptIfAsked() }
         .onChange(of: model.feedPromptID) { _, _ in openFeedPromptIfAsked() }
+        .onChange(of: result.id) { _, _ in openFeedPromptIfAsked() }
         .task(id: result.id) { isRunning = model.isRunning(result) }
     }
 
@@ -60,25 +93,308 @@ struct DetailView: View {
         showingFeedSheet = true
     }
 
-    private func header(restorable: String?) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            AppIconView(url: result.app.url, size: 64)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(result.app.name).font(.title2.weight(.semibold))
-                Text(result.app.bundleID).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                HStack(spacing: 8) {
-                    if result.status.isOutdated { UpdateControl(result: result, compact: false) }
-                    actionsMenu(restorable: restorable)
-                }
-                .padding(.top, 4)
-                RefusalNote(result: result)
+    /// A tab shows only when it has something to say.
+    private func tabs(marks: [Hallmark]) -> [DetailTab] {
+        DetailTab.allCases.filter {
+            switch $0 {
+            case .overview, .details: true
+            case .hallmarks: !marks.isEmpty
+            case .history: result.status.isOutdated || !model.history.events(for: result.app.bundleID).isEmpty
             }
-            Spacer()
         }
     }
 
-    private func actionsMenu(restorable: String?) -> some View {
-        Menu("More") {
+    private func tabBar(_ tabs: [DetailTab], shown: DetailTab) -> some View {
+        HStack(spacing: 2) {
+            ForEach(tabs) { item in
+                Button { tab = item } label: {
+                    Text(verbatim: item.title)
+                        .font(Look.font(13, .semibold))
+                        .foregroundStyle(item == shown ? Look.ink : Look.quiet)
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                        .frame(height: 30)
+                        .background { if item == shown { Capsule().fill(Look.chip) } }
+                        .contentShape(Capsule())
+                        .contentShape(.focusEffect, Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item == shown ? .isSelected : [])
+            }
+        }
+        .padding(.leading, -10)
+    }
+
+    // MARK: Headers
+
+    private var bigHeader: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: result.app.name)
+                .font(Look.font(30, .bold)).tracking(-0.7)
+                .lineLimit(1).minimumScaleFactor(0.45)
+                .accessibilityAddTraits(.isHeader)
+                .frame(height: 36)
+            Group {
+                if let candidate = result.status.candidate, result.status.isOutdated {
+                    HStack(spacing: 8) {
+                        Text(verbatim: result.app.version.display).foregroundStyle(Look.quiet)
+                        Image(systemName: "arrow.right").font(Look.font(11, .semibold))
+                        Text(verbatim: candidate.displayVersion)
+                    }
+                    .accessibilityElement(children: .combine)
+                } else if case .upToDate = result.status {
+                    HStack(spacing: 7) {
+                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Look.mark)
+                        Text("Up to date")
+                    }
+                } else {
+                    Text(verbatim: result.app.version.display)
+                }
+            }
+            .font(Look.font(15, .semibold)).monospacedDigit().lineLimit(1)
+            .padding(.top, 10)
+            Text(verbatim: underline).foregroundStyle(Look.quiet).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            if let candidate = result.status.candidate, result.status.isOutdated {
+                if candidate.isMajorUpgrade {
+                    Text("Major upgrade, may be paid").fontWeight(.semibold).foregroundStyle(Look.mark).padding(.top, 6)
+                }
+                if candidate.release.isCritical {
+                    Label("Security update", systemImage: "exclamationmark.shield").fontWeight(.semibold).foregroundStyle(Look.mark).padding(.top, 6)
+                }
+            }
+        }
+        .padding(.top, 16)
+        // Clear of the icon.
+        .padding(.trailing, 134)
+        .padding(.bottom, 21)
+        .frame(minHeight: 112, alignment: .top)
+    }
+
+    private var smallHeader: some View {
+        HStack(spacing: 10) {
+            AppIconView(url: result.app.url, size: 52)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: result.app.name).font(Look.font(20, .bold)).tracking(-0.5).lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: versions).font(Look.font(12)).monospacedDigit().foregroundStyle(Look.quiet)
+            }
+        }
+        .padding(.leading, -4)
+        .padding(.top, 11)
+        .padding(.bottom, 15)
+    }
+
+    private var versions: String {
+        guard result.status.isOutdated, let candidate = result.status.candidate else { return result.app.version.display }
+        return "\(result.app.version.display) → \(candidate.displayVersion)"
+    }
+
+    /// The quiet line under the version: "Released 30 December · Developer feed".
+    private var underline: String {
+        let source = (result.status.candidate?.source ?? result.decidedBy)?.label
+        switch result.status {
+        case .outdated(let candidate):
+            let released = candidate.release.date.map { String(localized: "Released \($0.formatted(.dateTime.day().month(.wide)))") }
+            return [released, source].compactMap { $0 }.joined(separator: " · ")
+        case .upToDate:
+            return [result.app.version.display, source].compactMap { $0 }.joined(separator: " · ")
+        default:
+            return statusText
+        }
+    }
+
+    // MARK: Overview
+
+    @ViewBuilder
+    private func overview(restorable: String?) -> some View {
+        VStack(alignment: .leading, spacing: 15) {
+            StoppedCard(result: result)
+            confirmation
+            ignored
+            feedOffer
+            managedByHomebrew
+            if result.status.isOutdated {
+                if model.installStates[result.id]?.stopped != true { ReleaseNotesSection(result: result) }
+            } else if let event = model.history.latestUpdate(for: result.app.bundleID) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Heading("Last update")
+                    Text(verbatim: HistoryTab.text(event.kind)).fixedSize(horizontal: false, vertical: true)
+                    Fine(verbatim: HistoryTab.day(event.date))
+                    if let restorable {
+                        Button("Put Back \(restorable)…") { confirmingPutBack = true }
+                            .buttonStyle(PillButton(height: 30)).padding(.top, 8)
+                    }
+                }
+            }
+            notes
+        }
+        .frame(maxWidth: 525, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var confirmation: some View {
+        if case let .needsConfirmation(match) = result.status {
+            Card {
+                Text(match.channelUnsure
+                     ? "Several Homebrew entries fit \(result.app.name). Which one is installed?"
+                     : "Is \(result.app.name) the app Homebrew calls “\(result.cask?.name ?? match.token)” (\(match.token))?")
+                    .font(Look.font(14, .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Button("Yes, That's It") { Task { await model.confirmMatch(result, token: match.token) } }
+                        .buttonStyle(PillButton(kind: .soft))
+                    Button("No") { Task { await model.rejectMatch(result) } }.buttonStyle(PillButton())
+                    if !match.alternatives.isEmpty {
+                        Menu("Other…") {
+                            ForEach(match.alternatives.prefix(8), id: \.self) { token in
+                                Button(token) { Task { await model.confirmMatch(result, token: token) } }
+                            }
+                            Divider()
+                            Button("Search Homebrew…") { showingPicker = true }
+                        }
+                        .menuStyle(.button).menuIndicator(.hidden).buttonStyle(PillButton()).fixedSize()
+                    }
+                }
+                .padding(.vertical, 13)
+                Fine("Burnish only alerts you about updates once it's sure which app this is.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var ignored: some View {
+        if case .ignored(let what, _) = result.status {
+            Card {
+                if case .version(let version) = what {
+                    Text("You asked Burnish to skip version \(version).").font(Look.font(14, .semibold))
+                    Text("It'll tell you when a newer one comes out.").padding(.top, 4)
+                } else {
+                    Text("You asked Burnish to ignore this app.").font(Look.font(14, .semibold))
+                    Text("It won't tell you about updates until you bring it back.").padding(.top, 4)
+                }
+                Button("Stop Ignoring") { Task { await model.stopIgnoring(result) } }
+                    .buttonStyle(PillButton(kind: .soft)).padding(.top, 13)
+            }
+        }
+    }
+
+    /// For an app Burnish can't check: the person can point it at the feed themselves.
+    @ViewBuilder
+    private var feedOffer: some View {
+        if result.canAddFeed, model.userFeed(for: result) == nil {
+            Card {
+                Text("Know where \(result.app.name) announces its updates?").font(Look.font(14, .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Add its feed and Burnish will watch it for you.").padding(.top, 4)
+                Button("Add Update Feed…") { showingFeedSheet = true }
+                    .buttonStyle(PillButton(kind: .soft)).padding(.vertical, 13)
+                Fine("A Sparkle appcast address or a GitHub repository. Burnish reads it to spot updates and leaves the install to you.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var managedByHomebrew: some View {
+        if let token = result.app.caskroomToken, model.settings.homebrewHandling != .upgradeWithBrew {
+            Card(symbol: "shippingbox") {
+                Text("Managed by Homebrew").font(Look.font(14, .semibold))
+                Text("Burnish leaves updates to `brew upgrade --cask \(token)` unless you turn that on in Settings.")
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                Button("Open Settings") {
+                    UserDefaults.standard.set(SettingsTab.updates.rawValue, forKey: "settingsTab")
+                    openSettings()
+                    WindowFront.bringSettings()
+                }
+                .buttonStyle(TextLink()).padding(.top, 10)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var notes: some View {
+        ForEach(result.notes, id: \.self) { line in
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Image(systemName: "info.circle").foregroundStyle(Look.quiet)
+                Fine(verbatim: line)
+            }
+        }
+    }
+
+    // MARK: Details
+
+    private struct Fact: Identifiable {
+        let name: LocalizedStringKey
+        let value: String
+        var help = ""
+        let id: String
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: 3), alignment: .leading, spacing: 13) {
+                ForEach(facts) { fact in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(fact.name).font(Look.font(11)).foregroundStyle(Look.quiet)
+                        Text(verbatim: fact.value).fontWeight(.semibold).monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    }
+                    .help(fact.help)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Fine("Bundle ID: \(result.app.bundleID)").textSelection(.enabled).padding(.top, 13)
+            UserFeedSection(result: result).padding(.top, 16)
+            RulesSection(result: result).padding(.top, 20)
+        }
+    }
+
+    private var facts: [Fact] {
+        var facts = [Fact(name: "Installed", value: versionText(result.app.version.short, result.app.version.build), id: "installed")]
+        if let candidate = result.status.candidate {
+            facts.append(Fact(name: "Latest", value: versionText(candidate.version.short, candidate.version.build), id: "latest"))
+            if let date = candidate.release.date {
+                facts.append(Fact(name: "Released", value: date.formatted(date: .long, time: .omitted), id: "released"))
+            }
+        }
+        facts.append(Fact(name: "Status", value: statusText, id: "status"))
+        if let source = result.status.candidate?.source ?? result.decidedBy {
+            facts.append(Fact(name: "Source", value: source.label, id: "source"))
+        }
+        if let runsOn { facts.append(Fact(name: "Runs on", value: runsOn, id: "runs")) }
+        facts.append(Fact(name: "Signed by", value: signatureText, id: "signed"))
+        facts.append(Fact(name: "Location", value: result.app.url.deletingLastPathComponent().path, id: "location"))
+        if let match = result.match {
+            facts.append(Fact(name: "Homebrew match", value: "\(match.token) · \(confidenceText(match))", help: evidenceText(match), id: "match"))
+        }
+        if let automaticText { facts.append(Fact(name: "Automatic", value: automaticText, id: "automatic")) }
+        return facts
+    }
+
+    // MARK: Actions
+
+    private func actions(restorable: String?) -> some View {
+        HStack(spacing: 8) {
+            if result.status.isOutdated || model.installStates[result.id] != nil {
+                UpdateControl(result: result, place: .details)
+            }
+            if result.status.isOutdated {
+                Button("Ignore This Version") { Task { await model.ignoreVersion(result) } }
+                    .disabled(model.isInstalling(result))
+            } else {
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([result.app.url]) }
+                if case .ignored = result.status {} else {
+                    Button("Ignore App") { Task { await model.ignoreApp(result) } }
+                }
+            }
+            Spacer(minLength: 0)
+            moreMenu(restorable: restorable)
+        }
+        .buttonStyle(PillButton())
+        .frame(height: 36)
+    }
+
+    private func moreMenu(restorable: String?) -> some View {
+        Menu {
             IgnoreActions(result: result)
             if let version = restorable {
                 Button("Put Back \(version)…") { confirmingPutBack = true }
@@ -106,148 +422,13 @@ struct DetailView: View {
                     Button("Report a Wrong Match on GitHub…") { model.reportWrongMatch(result) }
                 }
             }
+        } label: {
+            Label("More", systemImage: "ellipsis")
         }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(RoundButton(size: 36, outlined: true))
         .fixedSize()
-    }
-
-    /// For an app Burnish can't check: the person can point it at the feed themselves.
-    @ViewBuilder
-    private var feedOffer: some View {
-        if result.canAddFeed, model.userFeed(for: result) == nil {
-            GroupBox {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Know where \(result.app.name) announces its updates? Add its feed and Burnish will watch it for you.")
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("Add Update Feed…") { showingFeedSheet = true }
-                    Text("A Sparkle appcast address or a GitHub repository. Burnish reads it to spot updates and leaves the install to you.")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(4)
-            }
-        }
-    }
-
-    private func putBackTitle(_ restorable: String?) -> String {
-        String(localized: "Put back \(result.app.name) \(restorable ?? "")?")
-    }
-
-    @ViewBuilder
-    private var confirmation: some View {
-        if case let .needsConfirmation(match) = result.status {
-            GroupBox {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(match.channelUnsure
-                         ? "Several Homebrew entries fit \(result.app.name). Which one is installed?"
-                         : "Is \(result.app.name) the app Homebrew calls “\(result.cask?.name ?? match.token)” (\(match.token))?")
-                    HStack {
-                        Button("Yes, That's It") { Task { await model.confirmMatch(result, token: match.token) } }
-                            .keyboardShortcut(.defaultAction)
-                        Button("No") { Task { await model.rejectMatch(result) } }
-                        if !match.alternatives.isEmpty {
-                            Menu("Other…") {
-                                ForEach(match.alternatives.prefix(8), id: \.self) { token in
-                                    Button(token) { Task { await model.confirmMatch(result, token: token) } }
-                                }
-                                Divider()
-                                Button("Search Homebrew…") { showingPicker = true }
-                            }
-                            .fixedSize()
-                        }
-                    }
-                    Text("Burnish only alerts you about updates once it's sure which app this is.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(4)
-            }
-        }
-    }
-
-    private var facts: some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
-            GridRow {
-                label("Installed")
-                Text(versionText(result.app.version.short, result.app.version.build)).monospacedDigit().textSelection(.enabled)
-            }
-            if let candidate = result.status.candidate {
-                GridRow {
-                    label("Latest")
-                    HStack(spacing: 6) {
-                        Text(versionText(candidate.version.short, candidate.version.build)).monospacedDigit().textSelection(.enabled)
-                        if candidate.isMajorUpgrade { Tag(text: "Major upgrade, may be paid") }
-                        if candidate.release.isCritical { Tag(text: "Security update", symbol: "exclamationmark.shield") }
-                    }
-                }
-                if let date = candidate.release.date {
-                    GridRow {
-                        label("Released")
-                        Text(date.formatted(date: .abbreviated, time: .omitted))
-                    }
-                }
-            }
-            GridRow {
-                label("Status")
-                Text(statusText).fixedSize(horizontal: false, vertical: true)
-            }
-            if let automatic = automaticText {
-                GridRow {
-                    label("Automatic")
-                    Text(automatic).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if let source = result.status.candidate?.source ?? result.decidedBy {
-                GridRow {
-                    label("Source")
-                    SourceBadge(source: source)
-                }
-            }
-            if let match = result.match {
-                GridRow {
-                    label("Homebrew match")
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(match.token) · \(confidenceText(match))")
-                        Text(evidenceText(match)).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            if let runsOn {
-                GridRow {
-                    label("Runs on")
-                    Text(runsOn).foregroundStyle(result.app.isIntelOnly && model.isAppleSilicon ? .orange : .secondary)
-                }
-            }
-            GridRow {
-                label("Signed by")
-                Text(signatureText).foregroundStyle(.secondary)
-            }
-            GridRow {
-                label("Location")
-                Text(result.app.url.deletingLastPathComponent().path).foregroundStyle(.secondary).textSelection(.enabled)
-            }
-        }
-        .font(.callout)
-    }
-
-    @ViewBuilder
-    private var notes: some View {
-        let lines = result.notes
-        if !lines.isEmpty || result.app.isManagedByHomebrew {
-            VStack(alignment: .leading, spacing: 6) {
-                if let token = result.app.caskroomToken {
-                    Label("Managed by Homebrew. Burnish leaves updates to `brew upgrade --cask \(token)` unless you turn that on in Settings.",
-                          systemImage: "shippingbox")
-                }
-                ForEach(lines, id: \.self) { Label($0, systemImage: "info.circle") }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-    }
-
-    private func label(_ text: LocalizedStringKey) -> some View {
-        Text(text).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
     }
 
     private func versionText(_ short: String?, _ build: String?) -> String {
@@ -336,7 +517,103 @@ struct DetailView: View {
     }
 }
 
-/// Release notes from the source, rendered as plain SwiftUI text, never as a web page.
+extension InstallState {
+    /// The update didn't go in, so the reason matters more than the release notes.
+    var stopped: Bool {
+        switch self {
+        case .refused, .failed: true
+        default: false
+        }
+    }
+}
+
+/// A section title inside an app's box.
+struct Heading: View {
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text).font(Look.font(15, .bold)).tracking(-0.2).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Why an update didn't go in, in plain words.
+struct StoppedCard: View {
+    @Environment(AppModel.self) private var model
+    let result: AppCheckResult
+
+    var body: some View {
+        switch model.installStates[result.id] {
+        case .refused(let refusal)?:
+            Card(symbol: "exclamationmark.shield") {
+                title(refusal.message)
+                if refusal.cameFirst {
+                    Text("Burnish stopped before touching your copy.").foregroundStyle(Look.quiet).padding(.top, 4)
+                }
+                if refusal.rule == .appManagement {
+                    Button("Open Settings", action: Permissions.openAppManagement).buttonStyle(TextLink()).padding(.top, 10)
+                }
+                if refusal.evidence != nil {
+                    Button("Report This on GitHub…") { model.reportInstall(result, refusal: refusal) }
+                        .buttonStyle(TextLink()).padding(.top, 10)
+                        .help("Opens a ready-made issue with the file's details and nothing about you or your other apps")
+                }
+            }
+        case .failed(let message)?:
+            Card(symbol: "exclamationmark.shield") { title(message) }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(verbatim: text).font(Look.font(14, .semibold)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+    }
+}
+
+extension InstallRefusal {
+    /// Refused by a check, all of which run before the installed app is touched. Replacing it is
+    /// the only step that comes after.
+    var cameFirst: Bool {
+        switch rule {
+        case .replace, .permission: false
+        default: true
+        }
+    }
+}
+
+/// Asks before the earlier version comes back.
+struct PutBackSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let result: AppCheckResult
+    /// Kept from when the sheet opened, so the title can't change under the person.
+    @State var version: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            AppIconView(url: result.app.url, size: 49).padding(.leading, 21).padding(.top, 21)
+            SheetFrame(title: String(localized: "Put back \(result.app.name) \(version)?"), width: 328) {
+                Text("\(result.app.version.display) goes to the Trash, and Burnish skips that version until a newer one comes out.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } buttons: {
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PillButton())
+                Button("Put Back") {
+                    dismiss()
+                    Task { await model.restore(result) }
+                }
+                .keyboardShortcut(.defaultAction).buttonStyle(PillButton(kind: .main))
+            }
+            // The two paddings side by side would leave a gap.
+            .padding(.leading, -10)
+            .zIndex(-1)
+        }
+        .background(Look.sheet)
+    }
+}
+
+/// What changed, from the source: the short of it first, the developer's full notes one click
+/// away. Plain SwiftUI text, never a web page.
 struct ReleaseNotesSection: View {
     @Environment(AppModel.self) private var model
     let result: AppCheckResult
@@ -345,32 +622,39 @@ struct ReleaseNotesSection: View {
     @State private var digest: ReleaseDigest?
     @State private var loading = false
     @State private var showFull = false
+    @State private var showMissed = false
 
     var body: some View {
         if let release = result.status.candidate?.release {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("What's New").font(.headline)
-                if let doc = document {
-                    if let digest { QuickRead(digest: digest) }
-                    DisclosureGroup(isExpanded: $showFull) {
-                        ReleaseNotesView(document: doc).padding(.top, 6)
-                    } label: {
-                        Text(digest == nil ? "Release notes" : "Full release notes").font(.callout.weight(.medium))
+            VStack(alignment: .leading, spacing: 7) {
+                Heading("What's New")
+                if let document {
+                    if let digest, !showFull {
+                        Highlights(digest: digest)
+                    } else {
+                        ReleaseNotesView(document: document)
                     }
                 } else if loading {
                     ProgressView().controlSize(.small)
                 } else if release.source == .homebrew {
-                    Text("Homebrew doesn't carry release notes.").foregroundStyle(.secondary)
+                    Text("Homebrew doesn't carry release notes.").font(Look.font(14)).foregroundStyle(Look.quiet)
                 } else {
-                    Text("The developer didn't publish notes for this version.").foregroundStyle(.secondary)
+                    Text("The developer didn't publish notes for this version.").font(Look.font(14)).foregroundStyle(Look.quiet)
                 }
-                if let missed = release.missed, !missed.isEmpty {
-                    MissedVersions(missed: missed)
+                HStack(spacing: 16) {
+                    if digest != nil {
+                        Button(showFull ? "Quick read" : "Full release notes") { showFull.toggle() }
+                    }
+                    if let missed = release.missed, !missed.isEmpty {
+                        Button("You also skipped \(missed.count) versions") { showMissed.toggle() }
+                    }
+                    if let link = release.releaseNotes?.link ?? release.downloadPage, ["http", "https"].contains(link.scheme ?? "") {
+                        Button(release.source == .homebrew ? "Open the developer's site" : "Open in browser") { NSWorkspace.shared.open(link) }
+                    }
                 }
-                if let link = release.releaseNotes?.link ?? release.downloadPage, ["http", "https"].contains(link.scheme ?? "") {
-                    Link(release.source == .homebrew ? "Open the developer's site" : "Open in browser", destination: link)
-                        .font(.callout)
-                }
+                .buttonStyle(TextLink())
+                .padding(.top, 4)
+                if showMissed, let missed = release.missed { MissedVersions(missed: missed).padding(.top, 8) }
             }
             // Keyed on the app as well as the version: two apps both on "2.0" must not share notes.
             .task(id: [result.id, release.version.display]) { await load(release) }
@@ -382,6 +666,7 @@ struct ReleaseNotesSection: View {
         document = nil
         digest = nil
         showFull = false
+        showMissed = false
         var parsed = release.releaseNotes.flatMap(ReleaseNotesDocument.from)
         if parsed == nil, release.source == .sparkle, release.releaseNotes?.text == nil, let link = release.releaseNotes?.link {
             loading = true
@@ -396,35 +681,21 @@ struct ReleaseNotesSection: View {
     }
 }
 
-/// The summary card: a count of what changed and the first line of each kind, marked as
-/// Burnish's reading of the developer's notes rather than the notes themselves.
-struct QuickRead: View {
+/// The first line of each kind of change, picked out of the developer's notes by Burnish.
+struct Highlights: View {
     let digest: ReleaseDigest
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("Quick read")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 7).padding(.vertical, 2)
-                    .background(Capsule().fill(Color.brass.opacity(0.18)))
-                    .foregroundStyle(Color.brassInk)
-                Text("Summary").font(.caption).foregroundStyle(.secondary)
-            }
-            Text(verbatim: digest.headline).font(.callout.weight(.semibold))
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(digest.highlights, id: \.self) { line in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: Self.symbol(line.kind)).foregroundStyle(.secondary).frame(width: 16)
-                    Text(verbatim: line.text).font(.callout).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    Image(systemName: Self.symbol(line.kind)).font(Look.font(12)).foregroundStyle(Look.quiet).frame(width: 15)
+                    Text(verbatim: line.text).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Text("Sorted from the developer's notes by Burnish; the full notes are below.")
-                .font(.caption2).foregroundStyle(.secondary)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(.quaternary.opacity(0.35)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .font(Look.font(14))
+        .help("Picked from the developer's notes by Burnish")
     }
 
     static func symbol(_ kind: ReleaseDigest.Kind) -> String {
@@ -444,29 +715,22 @@ struct MissedVersions: View {
     @State private var documents: [String: ReleaseNotesDocument] = [:]
 
     var body: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(missed) { release in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("Version \(release.version)").font(.callout.weight(.semibold))
-                            if let date = release.date {
-                                Text(date.formatted(date: .abbreviated, time: .omitted)).font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        if let doc = documents[release.id] {
-                            ReleaseNotesView(document: doc)
-                        } else if let link = release.notes?.link {
-                            Link("Read the notes", destination: link).font(.callout)
-                        } else {
-                            Text("No notes for this version.").font(.callout).foregroundStyle(.secondary)
-                        }
+        VStack(alignment: .leading, spacing: 11) {
+            ForEach(missed) { release in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Version \(release.version)").fontWeight(.semibold)
+                        if let date = release.date { Fine(verbatim: date.formatted(date: .abbreviated, time: .omitted)) }
+                    }
+                    if let doc = documents[release.id] {
+                        ReleaseNotesView(document: doc)
+                    } else if let link = release.notes?.link {
+                        Button("Read the notes") { NSWorkspace.shared.open(link) }.buttonStyle(TextLink())
+                    } else {
+                        Text("No notes for this version.").foregroundStyle(Look.quiet)
                     }
                 }
             }
-            .padding(.top, 6)
-        } label: {
-            Text("You also skipped \(missed.count) versions").font(.callout.weight(.medium))
         }
         .task(id: missed) {
             var parsed: [String: ReleaseNotesDocument] = [:]
@@ -482,29 +746,29 @@ struct ReleaseNotesView: View {
     let document: ReleaseNotesDocument
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             ForEach(Array(document.blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case let .heading(level, runs):
-                    Text(attributed(runs)).font(level <= 2 ? .headline : .subheadline.weight(.semibold)).padding(.top, 4)
+                    Text(attributed(runs)).font(Look.font(level <= 2 ? 16 : 15, .semibold)).padding(.top, 4)
                 case let .paragraph(runs):
                     Text(attributed(runs)).fixedSize(horizontal: false, vertical: true)
                 case let .listItem(ordered, depth, runs):
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(verbatim: ordered.map { "\($0)." } ?? "•").foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(verbatim: ordered.map { "\($0)." } ?? "•").foregroundStyle(Look.quiet)
                         Text(attributed(runs)).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.leading, CGFloat(depth) * 14)
                 case let .code(text):
-                    Text(text).font(.callout.monospaced()).padding(8)
+                    Text(text).font(.system(size: 12, design: .monospaced)).padding(7)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(.quaternary.opacity(0.5)))
+                        .background(RoundedRectangle(cornerRadius: 5).fill(Look.chip))
                 case .rule:
                     Divider()
                 }
             }
         }
-        .font(.callout)
+        .font(Look.font(13))
         .textSelection(.enabled)
     }
 
@@ -534,26 +798,35 @@ struct CaskPicker: View {
     @State private var selection: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Which Homebrew app is \(result.app.name)?").font(.headline)
-            TextField("Search by name or token", text: $query).textFieldStyle(.roundedBorder)
-            List(matches, id: \.token, selection: $selection) { cask in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(cask.names.first ?? cask.token)
-                    (cask.disabled ? Text("\(cask.token) · \(cask.version) · no longer maintained") : Text("\(cask.token) · \(cask.version)"))
-                        .font(.caption).foregroundStyle(.secondary)
+        SheetFrame(title: String(localized: "Which Homebrew app is \(result.app.name)?")) {
+            TextField("Search by name or token", text: $query).modifier(FieldBox())
+            ScrollView {
+                LazyVStack(spacing: 2) {
+                    ForEach(matches, id: \.token) { cask in
+                        let picked = cask.token == selection
+                        Button { selection = cask.token } label: {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: cask.names.first ?? cask.token).fontWeight(.semibold)
+                                (cask.disabled ? Text("\(cask.token) · \(cask.version) · no longer maintained") : Text("\(cask.token) · \(cask.version)"))
+                                    .font(Look.font(11)).foregroundStyle(Look.quiet)
+                            }
+                            .lineLimit(1)
+                            .padding(.horizontal, 11)
+                            .frame(maxWidth: .infinity, minHeight: 41, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(picked ? Look.chip : .clear))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(picked ? .isSelected : [])
+                    }
                 }
-                .tag(cask.token)
             }
-            .frame(minHeight: 240)
-            HStack {
-                Spacer()
-                Button("Cancel") { done(nil) }.keyboardShortcut(.cancelAction)
-                Button("Use This App") { done(selection) }.keyboardShortcut(.defaultAction).disabled(selection == nil)
-            }
+            .frame(height: 213)
+        } buttons: {
+            Button("Cancel") { done(nil) }.keyboardShortcut(.cancelAction).buttonStyle(PillButton())
+            Button("Use This App") { done(selection) }.keyboardShortcut(.defaultAction).disabled(selection == nil)
+                .buttonStyle(PillButton(kind: .main))
         }
-        .padding(20)
-        .frame(width: 440, height: 400)
         .task {
             query = result.app.name
             catalog = await model.engine.catalog()
@@ -564,7 +837,7 @@ struct CaskPicker: View {
 }
 
 /// What Burnish has done with this app, newest first. Kept on this Mac.
-struct HistorySection: View {
+struct HistoryTab: View {
     @Environment(AppModel.self) private var model
     let result: AppCheckResult
     /// The version the latest update replaced, while it can still be put back; nil otherwise.
@@ -573,28 +846,23 @@ struct HistorySection: View {
 
     var body: some View {
         let events = model.history.events(for: result.app.bundleID)
-        if !events.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("History").font(.headline)
-                    Spacer()
-                    if let version = restorable {
-                        Button("Put Back \(version)…", action: putBack).controlSize(.small)
-                    }
+        VStack(alignment: .leading, spacing: 13) {
+            if events.isEmpty { Text("Nothing here yet").foregroundStyle(Look.quiet) }
+            ForEach(events.prefix(12)) { event in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Mark(symbol: Self.symbol(event.kind)).foregroundStyle(Look.quiet).frame(width: 16)
+                    Text(verbatim: Self.text(event.kind)).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    Text(verbatim: Self.day(event.date)).font(Look.font(11)).foregroundStyle(Look.quiet).monospacedDigit().fixedSize()
                 }
-                ForEach(events.prefix(12)) { event in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: Self.symbol(event.kind)).foregroundStyle(.secondary).frame(width: 16)
-                        Text(Self.text(event.kind)).fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 8)
-                        Text(event.date.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
-                            .foregroundStyle(.secondary).monospacedDigit()
-                    }
-                    .font(.callout)
-                }
+            }
+            if let restorable {
+                Button("Put Back \(restorable)…", action: putBack).buttonStyle(PillButton(height: 30)).padding(.top, 5)
             }
         }
     }
+
+    static func day(_ date: Date) -> String { date.formatted(.dateTime.day().month(.abbreviated).hour().minute()) }
 
     static func text(_ kind: HistoryEvent.Kind) -> String {
         switch kind {
@@ -632,77 +900,38 @@ struct HistorySection: View {
     }
 }
 
-/// What Burnish vouches for about this update, before and during the install.
-struct HallmarksSection: View {
-    @Environment(AppModel.self) private var model
-    let result: AppCheckResult
-    @State private var showAll = false
+/// One mark: its seal, its title, and the explanation underneath or on hover.
+private struct MarkRow: View {
+    let mark: Hallmark
+    let showsDetail: Bool
 
     var body: some View {
-        let marks = result.hallmarks(homebrew: model.settings.homebrewHandling).inOrder
-        if !marks.isEmpty {
-            let leading = marks.leading()
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Hallmarks").font(.headline)
-                    Spacer()
-                    if marks.count > leading.count {
-                        Button(showAll ? String(localized: "Show fewer") : String(localized: "Show all \(marks.count)")) {
-                            withAnimation(.easeInOut(duration: 0.2)) { showAll.toggle() }
-                        }
-                        .buttonStyle(.link)
-                        .foregroundStyle(Color.brass)
-                        .font(.callout)
-                    }
-                }
-                if showAll {
-                    ForEach(Hallmark.Group.allCases, id: \.self) { group in
-                        let inGroup = marks.filter { $0.group == group }
-                        if !inGroup.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(verbatim: group.title)
-                                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                                ForEach(inGroup) { MarkRow(mark: $0, showsDetail: true) }
-                            }
-                        }
-                    }
-                } else {
-                    ForEach(leading) { MarkRow(mark: $0, showsDetail: false) }
-                }
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Image(systemName: symbol).font(Look.font(14)).foregroundStyle(tint).frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: title).font(Look.font(12, .semibold))
+                    .lineLimit(showsDetail ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: true)
+                if showsDetail, !mark.detail.isEmpty { Fine(verbatim: mark.detail) }
             }
-            .onChange(of: result.id) { _, _ in showAll = false }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Self.stateText(mark.state))
+        // The tooltip goes on the combined element, so VoiceOver hears the explanation once
+        // rather than once per line.
+        .help([mark.title, mark.detail].filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
-    /// One mark: its seal and title, with the explanation underneath once the list is open, or
-    /// on hover while it's folded.
-    private struct MarkRow: View {
-        let mark: Hallmark
-        let showsDetail: Bool
-
-        var body: some View {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: HallmarksSection.symbol(mark.state))
-                    .foregroundStyle(HallmarksSection.tint(mark.state))
-                    .frame(width: 18)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: mark.title).font(.callout.weight(showsDetail ? .medium : .regular))
-                    if showsDetail, !mark.detail.isEmpty {
-                        Text(verbatim: mark.detail).font(.caption).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(HallmarksSection.stateText(mark.state))
-            // The tooltip goes on the combined element, so VoiceOver hears the explanation once
-            // rather than once per line.
-            .help(mark.detail.isEmpty ? HallmarksSection.stateText(mark.state) : mark.detail)
-        }
+    /// The Overview already shows both versions, so the short row leaves them out.
+    private var title: String {
+        guard !showsDetail, mark.kind == .version, let end = mark.title.firstIndex(of: ":") else { return mark.title }
+        return String(mark.title[..<end])
     }
 
-    static func symbol(_ state: Hallmark.State) -> String {
-        switch state {
+    private var symbol: String {
+        if mark.kind == .wayBack { return "arrow.uturn.backward" }
+        return switch mark.state {
         case .confirmed: "checkmark.seal.fill"
         case .checkedAtInstall: "checkmark.seal"
         case .handedOff: "arrow.right.circle"
@@ -711,11 +940,11 @@ struct HallmarksSection: View {
         }
     }
 
-    static func tint(_ state: Hallmark.State) -> Color {
-        switch state {
-        case .confirmed, .checkedAtInstall: .brass
-        case .handedOff, .notAvailable: .secondary
-        case .caution: .orange
+    private var tint: Color {
+        if mark.kind == .wayBack { return Look.quiet }
+        return switch mark.state {
+        case .confirmed, .checkedAtInstall, .caution: Look.mark
+        case .handedOff, .notAvailable: Look.quiet
         }
     }
 
@@ -730,6 +959,53 @@ struct HallmarksSection: View {
     }
 }
 
+/// The four most telling marks, on the Overview.
+struct TopHallmarks: View {
+    let marks: [Hallmark]
+    let seeAll: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 11) {
+                Heading("Hallmarks")
+                Button("See all \(marks.count)", action: seeAll).buttonStyle(TextLink())
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: 2), alignment: .leading, spacing: 8) {
+                ForEach(marks.leading(4)) { MarkRow(mark: $0, showsDetail: false) }
+            }
+        }
+    }
+}
+
+/// What Burnish vouches for about this update, before and during the install: what's known on
+/// the left, what the install checks on the right.
+struct HallmarksTab: View {
+    let marks: [Hallmark]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 20) {
+            column([.worthKnowing, .confirmed, .notOffered, .afterwards])
+            column([.checkedAtInstall, .handedOff])
+        }
+    }
+
+    private func column(_ groups: [Hallmark.Group]) -> some View {
+        VStack(alignment: .leading, spacing: 13) {
+            ForEach(groups, id: \.self) { group in
+                let inGroup = marks.filter { $0.group == group }
+                if !inGroup.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(verbatim: group.title).font(Look.font(11, .semibold)).foregroundStyle(Look.quiet)
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(inGroup) { MarkRow(mark: $0, showsDetail: true) }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// Choices for this app alone: install automatically or just tell me, stay on a major version,
 /// follow betas. Nothing to choose for App Store apps or Apple's own.
 struct RulesSection: View {
@@ -739,22 +1015,34 @@ struct RulesSection: View {
     var body: some View {
         if !result.app.isAppStore, !result.app.isApple {
             let rule = model.appRules.rule(for: result.app.bundleID)
-            let installedMajor = (result.app.version.short ?? result.app.version.build).flatMap(Version.init)?.major
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Rules for this app").font(.headline)
-                Picker("Updates", selection: binding(rule, \.updates)) {
-                    ForEach(AppRule.Updates.allCases, id: \.self) { Text(verbatim: $0.label).tag($0) }
+            VStack(alignment: .leading, spacing: 10) {
+                Heading("Rules for this app")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 20) { choices(rule) }
+                    VStack(alignment: .leading, spacing: 10) { choices(rule) }
                 }
-                .fixedSize()
-                // Rapid-release apps (Firefox 158, Chrome 156) have no major worth staying on.
-                if let major = rule.stayOnMajor ?? installedMajor, (1..<50).contains(major) {
-                    Toggle("Stay on \(major).x", isOn: Binding(
-                        get: { rule.stayOnMajor != nil },
-                        set: { on in update(rule) { $0.stayOnMajor = on ? major : nil } }))
-                }
-                Toggle("Include beta releases", isOn: binding(rule, \.followBeta))
             }
-            .font(.callout)
+        }
+    }
+
+    @ViewBuilder
+    private func choices(_ rule: AppRule) -> some View {
+        let installedMajor = (result.app.version.short ?? result.app.version.build).flatMap(Version.init)?.major
+        PillPicker(title: "Updates", options: Array(AppRule.Updates.allCases), selection: binding(rule, \.updates),
+                   label: { $0.label }, prefix: String(localized: "Updates"))
+        // Rapid-release apps (Firefox 158, Chrome 156) have no major worth staying on.
+        if let major = rule.stayOnMajor ?? installedMajor, (1..<50).contains(major) {
+            choice("Stay on \(major).x", Binding(
+                get: { rule.stayOnMajor != nil },
+                set: { on in update(rule) { $0.stayOnMajor = on ? major : nil } }))
+        }
+        choice("Include beta releases", binding(rule, \.followBeta))
+    }
+
+    private func choice(_ title: LocalizedStringKey, _ isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 7) {
+            Toggle(title, isOn: isOn).toggleStyle(SwitchStyle())
+            Text(title).font(Look.font(12)).fixedSize().accessibilityHidden(true)
         }
     }
 

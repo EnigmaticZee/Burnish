@@ -1,6 +1,29 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ — no Team ID, so Burnish won't replace it" : {
+
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · no longer maintained" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · no longer maintained"
+          }
+        }
+      }
+    },
     "%@ and %lld more" : {
       "localizations" : {
         "en" : {
@@ -24,29 +47,6 @@
 
     },
     "%@ has moved or changed since Burnish checked it. Check again." : {
-
-    },
-    "%@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "%@ · %@ · no longer maintained" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@ · no longer maintained"
-          }
-        }
-      }
-    },
-    "%@ — no Team ID, so Burnish won't replace it" : {
 
     },
     "%@'s signature changed since Burnish checked it. Check again." : {
@@ -162,6 +162,16 @@
         }
       }
     },
+    "%lld of %lld done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld done"
+          }
+        }
+      }
+    },
     "%lld security fixes" : {
       "localizations" : {
         "en" : {
@@ -183,6 +193,9 @@
           }
         }
       }
+    },
+    "%lld selected" : {
+
     },
     "%lld shiny new things" : {
       "localizations" : {
@@ -281,10 +294,7 @@
     "3 days" : {
 
     },
-    "A Sparkle appcast address or a GitHub repository. Burnish reads it to spot updates and leaves the install to you." : {
-
-    },
-    "A Sparkle appcast at %@." : {
+    "a different macOS version" : {
 
     },
     "A feed listed by the community" : {
@@ -302,6 +312,12 @@
     "A security update: %@" : {
 
     },
+    "A Sparkle appcast address or a GitHub repository. Burnish reads it to spot updates and leaves the install to you." : {
+
+    },
+    "A Sparkle appcast at %@." : {
+
+    },
     "A text file with your app list, the last check and Burnish's recent log lines, for bug reports. Nothing is sent anywhere; you choose where it goes." : {
 
     },
@@ -314,7 +330,13 @@
     "Add" : {
 
     },
+    "Add its feed and Burnish will watch it for you." : {
+
+    },
     "Add Update Feed…" : {
+
+    },
+    "Address" : {
 
     },
     "All set" : {
@@ -324,6 +346,9 @@
 
     },
     "Also check apps in ~/Applications" : {
+
+    },
+    "and %lld more" : {
 
     },
     "App Management" : {
@@ -371,10 +396,10 @@
     "Apps" : {
 
     },
-    "Apps Burnish can't find an update source for show here, with the reason." : {
+    "Apps and versions you ignore show here." : {
 
     },
-    "Apps and versions you ignore show here." : {
+    "Apps Burnish can't find an update source for show here, with the reason." : {
 
     },
     "Apps installed with Homebrew" : {
@@ -395,6 +420,12 @@
     "Automatic updates are off" : {
 
     },
+    "brew upgrade failed" : {
+
+    },
+    "brew upgrade failed: %@" : {
+
+    },
     "Build numbers don't line up (installed %@, feed %@)" : {
       "localizations" : {
         "en" : {
@@ -405,7 +436,16 @@
         }
       }
     },
+    "built for this Mac" : {
+
+    },
     "Built for this Mac" : {
+
+    },
+    "bundle ID" : {
+
+    },
+    "Bundle ID: %@" : {
 
     },
     "Burnish" : {
@@ -441,13 +481,16 @@
     "Burnish keeps your apps up to date" : {
 
     },
+    "Burnish leaves updates to `brew upgrade --cask %@` unless you turn that on in Settings." : {
+
+    },
     "Burnish lives in the menu bar and checks once a day." : {
 
     },
-    "Burnish needs App Management to replace apps." : {
+    "Burnish needs an administrator to update %@." : {
 
     },
-    "Burnish needs an administrator to update %@." : {
+    "Burnish needs App Management to replace apps." : {
 
     },
     "Burnish needs the App Management permission to replace apps. Turn it on in System Settings → Privacy & Security → App Management." : {
@@ -474,13 +517,10 @@
     "Burnish reads the feed to tell you about new versions and opens the developer's page for the download. It never installs from a feed the app didn't name itself." : {
 
     },
+    "Burnish stopped before touching your copy." : {
+
+    },
     "Burnish updated itself to %@." : {
-
-    },
-    "Burnish's data" : {
-
-    },
-    "Burnish's own update feed, about once a day" : {
 
     },
     "Burnish, %lld updates" : {
@@ -504,6 +544,12 @@
           }
         }
       }
+    },
+    "Burnish's data" : {
+
+    },
+    "Burnish's own update feed, about once a day" : {
+
     },
     "By default Burnish shows their status and leaves updating to `brew upgrade --cask`, so the two never fight." : {
 
@@ -532,13 +578,13 @@
     "Change Update Feed…" : {
 
     },
-    "Check Now" : {
-
-    },
     "Check for Burnish Updates…" : {
 
     },
     "Check for updates" : {
+
+    },
+    "Check Now" : {
 
     },
     "Checked %@" : {
@@ -575,7 +621,19 @@
     "Checking…" : {
 
     },
+    "checksum" : {
+
+    },
     "Choose a Different Homebrew App…" : {
+
+    },
+    "Close" : {
+
+    },
+    "community fix" : {
+
+    },
+    "confirmed" : {
 
     },
     "Confirmed" : {
@@ -596,13 +654,19 @@
     "Date" : {
 
     },
-    "Developer ID %@" : {
+    "Details" : {
 
     },
     "Developer feed" : {
 
     },
     "Developer feed: %@" : {
+
+    },
+    "Developer ID %@" : {
+
+    },
+    "developer's signature" : {
 
     },
     "Development certificate (not distributed)" : {
@@ -633,10 +697,10 @@
     "Download" : {
 
     },
-    "Download Page" : {
+    "Download it from the developer" : {
 
     },
-    "Download it from the developer" : {
+    "Download Page" : {
 
     },
     "Download yourself" : {
@@ -679,6 +743,9 @@
 
     },
     "Feed not reachable (%@)" : {
+
+    },
+    "file name" : {
 
     },
     "Follow Settings" : {
@@ -727,16 +794,19 @@
     "GitHub releases of %@." : {
 
     },
-    "GitHub's hourly limit was reached; try again later" : {
+    "GitHub, for apps whose downloads live there, and for community fixes and feeds" : {
 
     },
-    "GitHub, for apps whose downloads live there, and for community fixes and feeds" : {
+    "GitHub's hourly limit was reached; try again later" : {
 
     },
     "Hallmarks" : {
 
     },
     "Hide" : {
+
+    },
+    "high confidence" : {
 
     },
     "History" : {
@@ -775,6 +845,9 @@
     "How many apps have updates waiting, and which." : {
 
     },
+    "https://example.com/appcast.xml, or owner/repository on GitHub" : {
+
+    },
     "If you change your mind" : {
 
     },
@@ -788,6 +861,9 @@
 
     },
     "Ignoring version %@" : {
+
+    },
+    "Include %@" : {
 
     },
     "Include beta releases" : {
@@ -808,10 +884,16 @@
     "Installed by %@ itself" : {
 
     },
+    "installed by Homebrew" : {
+
+    },
     "Installed by Homebrew" : {
 
     },
     "Installed by the App Store" : {
+
+    },
+    "installer" : {
 
     },
     "Installs everything Burnish can update itself, except major upgrades that may be paid, then opens the App Store and developers' own updaters for the rest" : {
@@ -821,6 +903,9 @@
 
     },
     "Installs on its own from %@" : {
+
+    },
+    "Installs the ticked apps, one after another, with every check" : {
 
     },
     "Intel" : {
@@ -860,6 +945,15 @@
     "It may have unsaved work. Save it and quit %@ yourself, then choose Try Again." : {
 
     },
+    "It won't tell you about updates until you bring it back." : {
+
+    },
+    "It'll tell you when a newer one comes out." : {
+
+    },
+    "just now" : {
+
+    },
     "Just tell me" : {
 
     },
@@ -869,7 +963,10 @@
     "Keep replaced versions for 30 days" : {
 
     },
-    "Know where %@ announces its updates? Add its feed and Burnish will watch it for you." : {
+    "Know where %@ announces its updates?" : {
+
+    },
+    "Last update" : {
 
     },
     "Latest" : {
@@ -884,7 +981,31 @@
     "Looking for updates" : {
 
     },
+    "low confidence" : {
+
+    },
     "Mac App Store" : {
+
+    },
+    "macOS %@ or later" : {
+
+    },
+    "macOS asks before one app replaces another. Finding updates works without it." : {
+
+    },
+    "macOS asks before one app replaces another. To install updates, turn on Burnish in System Settings → Privacy & Security → App Management." : {
+
+    },
+    "macOS checks the new copy the way it checks anything you download." : {
+
+    },
+    "macOS Gatekeeper didn't accept the earlier version" : {
+
+    },
+    "macOS Gatekeeper didn't accept the new copy (it may not be notarised)" : {
+
+    },
+    "macOS stopped Burnish replacing an app. Turn it on to install updates." : {
 
     },
     "Made by Polite Owl, part of Observant Systems" : {
@@ -902,9 +1023,6 @@
     "Managed by Homebrew" : {
 
     },
-    "Managed by Homebrew. Burnish leaves updates to `brew upgrade --cask %@` unless you turn that on in Settings." : {
-
-    },
     "Managed by Homebrew: update it with brew upgrade" : {
 
     },
@@ -917,10 +1035,16 @@
     "May be paid" : {
 
     },
+    "medium confidence" : {
+
+    },
     "Missing the developer's signature" : {
 
     },
     "More" : {
+
+    },
+    "name" : {
 
     },
     "Name" : {
@@ -932,10 +1056,10 @@
     "Newer than yours: %@" : {
 
     },
-    "No" : {
+    "newer version" : {
 
     },
-    "No App Selected" : {
+    "No" : {
 
     },
     "No account, no analytics, no crash reports. Logs stay on this Mac." : {
@@ -965,9 +1089,6 @@
     "No update source found" : {
 
     },
-    "Not This App" : {
-
-    },
     "Not an HTTPS address: %@" : {
 
     },
@@ -986,10 +1107,19 @@
     "Not signed by a developer (Burnish won't replace it)" : {
 
     },
+    "not signed by the same developer" : {
+
+    },
+    "Not This App" : {
+
+    },
     "Nothing here yet" : {
 
     },
     "Nothing ignored" : {
+
+    },
+    "Nothing selected" : {
 
     },
     "Nothing to confirm" : {
@@ -1040,6 +1170,12 @@
     "Open Developer's Site" : {
 
     },
+    "Open in browser" : {
+
+    },
+    "Open in the App Store" : {
+
+    },
     "Open Settings" : {
 
     },
@@ -1047,12 +1183,6 @@
 
     },
     "Open System Settings…" : {
-
-    },
-    "Open in browser" : {
-
-    },
-    "Open in the App Store" : {
 
     },
     "Open the developer's site" : {
@@ -1070,6 +1200,12 @@
     "Other…" : {
 
     },
+    "Overview" : {
+
+    },
+    "Picked from the developer's notes by Burnish" : {
+
+    },
     "Privacy" : {
 
     },
@@ -1077,9 +1213,6 @@
 
     },
     "Put Back" : {
-
-    },
-    "Put Back %@…" : {
 
     },
     "Put back %@ %@?" : {
@@ -1102,6 +1235,9 @@
         }
       }
     },
+    "Put Back %@…" : {
+
+    },
     "Quick read" : {
 
     },
@@ -1120,10 +1256,10 @@
     "Relaunching" : {
 
     },
-    "Release notes" : {
+    "Released" : {
 
     },
-    "Released" : {
+    "Released %@" : {
 
     },
     "Remove" : {
@@ -1145,10 +1281,10 @@
         }
       }
     },
-    "Report This on GitHub…" : {
+    "Report a Wrong Match on GitHub…" : {
 
     },
-    "Report a Wrong Match on GitHub…" : {
+    "Report This on GitHub…" : {
 
     },
     "Rules for this app" : {
@@ -1160,6 +1296,9 @@
     "Runs on" : {
 
     },
+    "same developer" : {
+
+    },
     "Same developer as your copy" : {
 
     },
@@ -1169,22 +1308,28 @@
     "Save Diagnostics…" : {
 
     },
-    "Search Homebrew…" : {
-
-    },
     "Search apps" : {
 
     },
     "Search by name or token" : {
 
     },
+    "Search Homebrew…" : {
+
+    },
     "Security update" : {
+
+    },
+    "See all %lld" : {
 
     },
     "Sends the bundle IDs of your App Store apps to Apple's public lookup." : {
 
     },
     "Set to tell you only" : {
+
+    },
+    "Settings" : {
 
     },
     "Settings, results and history, in Application Support on this Mac." : {
@@ -1203,12 +1348,6 @@
 
     },
     "Show Details" : {
-
-    },
-    "Show all %lld" : {
-
-    },
-    "Show fewer" : {
 
     },
     "Show in Finder" : {
@@ -1238,9 +1377,6 @@
     "Sort by name or by date" : {
 
     },
-    "Sorted from the developer's notes by Burnish; the full notes are below." : {
-
-    },
     "Source" : {
 
     },
@@ -1253,10 +1389,10 @@
     "Stay on %lld.x" : {
 
     },
-    "Stop Ignoring" : {
+    "Step %lld of 3" : {
 
     },
-    "Summary" : {
+    "Stop Ignoring" : {
 
     },
     "Team %@" : {
@@ -1265,16 +1401,13 @@
     "That doesn't look like an HTTPS address or a GitHub repository yet." : {
 
     },
-    "The App Store, Homebrew or the developer's own updater installs these." : {
-
-    },
-    "The Mac App Store" : {
-
-    },
     "The app checks the update's signature with the key it ships with." : {
 
     },
     "The app is open" : {
+
+    },
+    "The App Store, Homebrew or the developer's own updater installs these." : {
 
     },
     "The copy failed, so the old version was put back" : {
@@ -1372,6 +1505,9 @@
 
     },
     "The installer package isn't signed by the same developer as the installed app" : {
+
+    },
+    "The Mac App Store" : {
 
     },
     "The new copy has a different bundle ID" : {
@@ -1479,6 +1615,9 @@
     "Timed out" : {
 
     },
+    "trusted source" : {
+
+    },
     "Try Again" : {
 
     },
@@ -1506,6 +1645,9 @@
     "Update" : {
 
     },
+    "Update %lld" : {
+
+    },
     "Update All" : {
 
     },
@@ -1513,6 +1655,9 @@
 
     },
     "Update provider \"%@\" isn't supported" : {
+
+    },
+    "update waiting" : {
 
     },
     "Update with `brew upgrade --cask %@`, or turn on Homebrew updates in Settings." : {
@@ -1578,10 +1723,16 @@
     "Updates come through %@" : {
 
     },
-    "Use This App" : {
+    "updates waiting" : {
+
+    },
+    "Updating your apps" : {
 
     },
     "Use community fixes and feeds" : {
+
+    },
+    "Use This App" : {
 
     },
     "Using data from %@" : {
@@ -1592,6 +1743,16 @@
     },
     "Version %@" : {
 
+    },
+    "Version %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@ · %2$@"
+          }
+        }
+      }
     },
     "Version %@ can't run on this Mac" : {
 
@@ -1626,16 +1787,6 @@
         }
       }
     },
-    "Version %@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Version %1$@ · %2$@"
-          }
-        }
-      }
-    },
     "Version formats don't line up (installed %@, source %@)" : {
       "localizations" : {
         "en" : {
@@ -1649,16 +1800,22 @@
     "Wait after a release" : {
 
     },
+    "Waiting" : {
+
+    },
     "Waiting for the app to quit" : {
 
     },
     "Waits for you: %@" : {
 
     },
+    "Watching the appcast at %@, which you added." : {
+
+    },
     "Watching the GitHub releases of %@, which you added." : {
 
     },
-    "Watching the appcast at %@, which you added." : {
+    "way back" : {
 
     },
     "Welcome to Burnish" : {
@@ -1716,112 +1873,19 @@
         }
       }
     },
+    "You asked Burnish to ignore this app." : {
+
+    },
+    "You asked Burnish to skip version %@." : {
+
+    },
     "You're offline" : {
 
     },
-    "Your current version goes to the Trash, and Put Back returns it." : {
-
-    },
-    "a different macOS version" : {
-
-    },
-    "and %lld more" : {
-
-    },
-    "brew upgrade failed" : {
-
-    },
-    "brew upgrade failed: %@" : {
-
-    },
-    "built for this Mac" : {
-
-    },
-    "bundle ID" : {
-
-    },
-    "checksum" : {
-
-    },
-    "community fix" : {
-
-    },
-    "confirmed" : {
-
-    },
-    "developer's signature" : {
-
-    },
-    "file name" : {
-
-    },
-    "high confidence" : {
-
-    },
-    "https://example.com/appcast.xml, or owner/repository on GitHub" : {
-
-    },
-    "installed by Homebrew" : {
-
-    },
-    "installer" : {
-
-    },
-    "just now" : {
-
-    },
-    "low confidence" : {
-
-    },
-    "macOS %@ or later" : {
-
-    },
-    "macOS Gatekeeper didn't accept the earlier version" : {
-
-    },
-    "macOS Gatekeeper didn't accept the new copy (it may not be notarised)" : {
-
-    },
-    "macOS asks before one app replaces another. Finding updates works without it." : {
-
-    },
-    "macOS asks before one app replaces another. To install updates, turn on Burnish in System Settings → Privacy & Security → App Management." : {
-
-    },
-    "macOS checks the new copy the way it checks anything you download." : {
-
-    },
-    "macOS stopped Burnish replacing an app. Turn it on to install updates." : {
-
-    },
-    "medium confidence" : {
-
-    },
-    "name" : {
-
-    },
-    "newer version" : {
-
-    },
-    "not signed by the same developer" : {
-
-    },
-    "same developer" : {
-
-    },
-    "trusted source" : {
-
-    },
-    "update waiting" : {
-
-    },
-    "updates waiting" : {
-
-    },
-    "way back" : {
-
-    },
     "your choice" : {
+
+    },
+    "Your current version goes to the Trash, and Put Back returns it." : {
 
     }
   },

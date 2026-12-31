@@ -2,7 +2,6 @@ import AppKit
 import BurnishCore
 import SwiftUI
 import UserNotifications
-import WidgetUI
 
 @main
 struct BurnishApp: App {
@@ -12,7 +11,7 @@ struct BurnishApp: App {
         MenuBarExtra {
             PopoverView()
                 .environment(delegate.model)
-                .tint(.brass)
+                .tint(Look.mark)
         } label: {
             MenuBarLabel()
                 .environment(delegate.model)
@@ -22,9 +21,10 @@ struct BurnishApp: App {
         Window("Burnish", id: "main") {
             MainWindow()
                 .environment(delegate.model)
-                .tint(.brass)
+                .tint(Look.mark)
         }
-        .defaultSize(width: 980, height: 620)
+        .defaultSize(width: 940, height: 620)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("What's New in Burnish") { WhatsNew.open() }
@@ -41,14 +41,14 @@ struct BurnishApp: App {
 
         Window("What's New in Burnish", id: WhatsNew.windowID) {
             WhatsNewView()
-                .tint(.brass)
+                .tint(Look.mark)
         }
         .windowResizability(.contentSize)
 
         Window("Welcome to Burnish", id: "onboarding") {
             OnboardingView()
                 .environment(delegate.model)
-                .tint(.brass)
+                .tint(Look.mark)
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
@@ -56,8 +56,9 @@ struct BurnishApp: App {
         Settings {
             SettingsView()
                 .environment(delegate.model)
-                .tint(.brass)
+                .tint(Look.mark)
         }
+        .windowToolbarStyle(.unified(showsTitle: false))
     }
 }
 
@@ -67,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
-        if PreviewRenderer.runIfRequested(model: model) { return }
+        if PreviewRenderer.runIfRequested(model: model) || PreviewRenderer.openDemoIfRequested(model: model, open: openWindow) { return }
         #endif
         if Notifier.available {
             UNUserNotificationCenter.current().delegate = self
@@ -158,10 +159,11 @@ final class WindowOpener {
 /// Captures `openWindow` from the menu bar label, which SwiftUI creates at launch.
 struct WindowOpenerBridge: ViewModifier {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     func body(content: Content) -> some View {
         content.onAppear {
-            WindowOpener.shared.open = { id in openWindow(id: id) }
+            WindowOpener.shared.open = { id in if id == "settings" { openSettings() } else { openWindow(id: id) } }
         }
     }
 }

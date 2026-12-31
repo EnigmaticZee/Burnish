@@ -77,6 +77,14 @@ extension AppCheckResult {
     }
 }
 
+extension Sequence where Element == AppCheckResult {
+    /// What the Update button installs: the updates Burnish can do by itself, minus the ones the
+    /// person unticked. Major upgrades and other people's updaters never slip in.
+    public func ticked(homebrew: HomebrewHandling, unticked: Set<String>) -> [AppCheckResult] {
+        filter { $0.includedInUpdateAll(homebrew: homebrew) && !unticked.contains($0.id) }
+    }
+}
+
 /// Where an update sits in the Updates list, so what one click installs never mixes with what
 /// you have to fetch yourself.
 public enum UpdateGroup: Int, Sendable, CaseIterable, Identifiable, Comparable {
