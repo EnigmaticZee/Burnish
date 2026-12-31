@@ -50,7 +50,7 @@ final class AppModel {
     var selectedTab: StatusTab = .updates
     /// What's typed in the main window's search field; nil while the field is closed.
     var search: String?
-    /// Set after Burnish updated itself, for a one-time note in the popover.
+    /// Set after Burnish was updated, for a one-time note in the popover.
     var justUpdatedTo: String?
     var selectedID: String?
     /// Updates the person has unticked in the main window, by app.

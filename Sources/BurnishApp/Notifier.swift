@@ -10,6 +10,7 @@ import UserNotifications
 enum Notifier {
     static let category = "burnish.updates"
     static let updateAllAction = "burnish.update-all"
+    nonisolated static let burnishUpdate = "burnish.self-update"
 
     static var available: Bool { Bundle.main.bundleIdentifier != nil && Bundle.main.bundleURL.pathExtension == "app" }
 
@@ -27,12 +28,7 @@ enum Notifier {
         guard available, model.settings.notificationsEnabled, !outdated.isEmpty || !autoUpdated.isEmpty else { return }
         guard CheckScheduler.mayNotify(lastNotification: model.state.lastNotification) else { return }
 
-        let center = UNUserNotificationCenter.current()
-        if !model.state.askedForNotifications {
-            _ = try? await center.requestAuthorization(options: [.alert, .sound])
-            await model.engine.store.update(.appState, default: AppState()) { $0.askedForNotifications = true }
-        }
-        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+        guard await mayPost(model) else { return }
 
         let content = UNMutableNotificationContent()
         if autoUpdated.isEmpty {
@@ -45,8 +41,27 @@ enum Notifier {
         }
         if !model.updateAllCandidates.isEmpty { content.categoryIdentifier = category }
         let request = UNNotificationRequest(identifier: "burnish.updates", content: content, trigger: nil)
-        try? await center.add(request)
+        try? await UNUserNotificationCenter.current().add(request)
         await model.engine.store.update(.appState, default: AppState()) { $0.lastNotification = Date() }
+    }
+
+    /// A new version of Burnish itself, once per version. Clicking it shows what's new and asks.
+    static func notifyAboutBurnish(_ version: String, model: AppModel) async {
+        guard available, model.settings.notificationsEnabled, await mayPost(model) else { return }
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Burnish \(version) is available")
+        content.body = String(localized: "Click to see what's new and choose whether to install it.")
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: burnishUpdate, content: content, trigger: nil))
+    }
+
+    /// Asks macOS for permission the first time there's something to say.
+    private static func mayPost(_ model: AppModel) async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        if !model.state.askedForNotifications {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            await model.engine.store.update(.appState, default: AppState()) { $0.askedForNotifications = true }
+        }
+        return await center.notificationSettings().authorizationStatus == .authorized
     }
 
     private static func names(_ all: [String]) -> String {

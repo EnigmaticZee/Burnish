@@ -144,7 +144,7 @@ struct SettingsPane: View {
             Hairline()
             SettingsSwitch(title: "Show Burnish in the Dock", detail: "While a window is open. Burnish stays in the menu bar either way.", isOn: $model.settings.showInDock)
             Hairline()
-            SettingsSwitch(title: "Keep Burnish up to date automatically", isOn: Bindable(SelfUpdater.shared).automaticallyChecks)
+            SettingsSwitch(title: "Tell me about new versions of Burnish", detail: "Burnish checks once a day. You choose whether to install.", isOn: Bindable(SelfUpdater.shared).automaticallyChecks)
         }
         HStack(spacing: 11) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 43, height: 43).accessibilityHidden(true)
@@ -154,6 +154,7 @@ struct SettingsPane: View {
             }
             Spacer(minLength: 0)
             Button("What's New") { WhatsNew.open() }.buttonStyle(PillButton(height: 30))
+            Button("Check for Updates…") { SelfUpdater.shared.checkForUpdates() }.buttonStyle(PillButton(height: 30))
         }
         .padding(.leading, 11)
         .padding(.trailing, 7)

@@ -79,9 +79,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             UNUserNotificationCenter.current().delegate = self
             Notifier.registerActions()
         }
-        // Starts Burnish's own update checks; an update waits while Burnish is busy with another app.
+        // Starts Burnish's own update checks; the restart waits while Burnish is busy with another app.
         let model = model
         SelfUpdater.shared.isBusy = { model.isBusy }
+        SelfUpdater.shared.announce = { version in Task { await Notifier.notifyAboutBurnish(version, model: model) } }
         model.justUpdatedTo = SelfUpdater.versionJustUpdatedTo()
         Task {
             await model.start()
@@ -93,8 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     /// notification itself opens the main window on the Updates tab.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let action = response.actionIdentifier
+        let isAboutBurnish = response.notification.request.identifier == Notifier.burnishUpdate
         await MainActor.run {
-            if action == Notifier.updateAllAction {
+            if isAboutBurnish {
+                SelfUpdater.shared.checkForUpdates()
+            } else if action == Notifier.updateAllAction {
                 Task { await model.updateAll() }
             } else {
                 model.selectedTab = .updates

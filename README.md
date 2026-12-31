@@ -98,7 +98,7 @@ macOS may also contact Apple when Burnish asks Gatekeeper to check a downloaded 
 2. **Open it.** Burnish is signed with a Developer ID and notarised by Apple, so it opens like any other app.
 3. **Let it update apps.** Burnish asks for **App Management** (System Settings → Privacy & Security), which macOS requires before one app can replace another. Finding updates works without it.
 
-From then on Burnish lives in your menu bar, checks once a day, and updates itself.
+From then on Burnish lives in your menu bar, checks once a day, and tells you when there's a new version of itself.
 
 ## FAQ
 
@@ -172,7 +172,7 @@ JSON and CSV reports. [docs/ADMINS.md](docs/ADMINS.md) has every key and an exam
 ✅ Intel-only apps flagged before Rosetta goes<br>
 ✅ A desktop widget, Shortcuts links and configuration profiles for IT<br>
 ✅ Daily check with at most one notification a day<br>
-✅ Burnish updates itself
+✅ Tells you about new versions of Burnish, and installs them when you say so
 
 **Next**
 
@@ -182,7 +182,7 @@ JSON and CSV reports. [docs/ADMINS.md](docs/ADMINS.md) has every key and an exam
 
 ## Support
 
-Burnish is made by one person in their spare time, and it's free. It updates itself, so fixes arrive on their own, and issues are read in batches rather than answered quickly. If something goes wrong, **Settings → Privacy → Save Diagnostics…** writes a file with everything a report needs, and nothing leaves your Mac unless you attach it. [SUPPORT.md](SUPPORT.md) has the details.
+Burnish is made by one person in their spare time, and it's free. It tells you when a new version is out, and issues are read in batches rather than answered quickly. If something goes wrong, **Settings → Privacy → Save Diagnostics…** writes a file with everything a report needs, and nothing leaves your Mac unless you attach it. [SUPPORT.md](SUPPORT.md) has the details.
 
 ## Build from source
 

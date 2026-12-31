@@ -10,7 +10,7 @@ struct MenuBarLabel: View {
     var body: some View {
         let count = model.outdated.count
         HStack(spacing: 3) {
-            Image(nsImage: MenuBarIcon.image(checking: model.isChecking, frame: model.animationFrame, dot: model.needsAppManagement))
+            Image(nsImage: MenuBarIcon.image(checking: model.isChecking, frame: model.animationFrame, dot: model.needsAppManagement || SelfUpdater.shared.available != nil))
             if count > 0 { Text(count, format: .number).monospacedDigit() }
         }
         .accessibilityLabel(count > 0 ? "Burnish, \(count) updates" : "Burnish")
@@ -46,7 +46,7 @@ enum MenuBarIcon {
                 }
             }
 
-            // Something needs the person (App Management): a small dot at the bottom right.
+            // Something needs the person (App Management, or a new version of Burnish): a small dot at the bottom right.
             if dot {
                 NSBezierPath(ovalIn: NSRect(x: rect.width - 5, y: 0, width: 5, height: 5)).fill()
             }
@@ -119,11 +119,12 @@ struct PopoverView: View {
     @ViewBuilder
     private var banners: some View {
         if let version = model.justUpdatedTo {
-            Banner(text: String(localized: "Burnish updated itself to \(version)."), symbol: "bell", action: (String(localized: "What's New"), {
+            Banner(text: String(localized: "Burnish is now version \(version)."), symbol: "bell", action: (String(localized: "What's New"), {
                 WhatsNew.open()
                 model.justUpdatedTo = nil
             }))
         }
+        BurnishUpdateBanner(version: SelfUpdater.shared.available)
         OfflineBanner()
         AppManagementBanner()
         AppStoreBanner()
@@ -272,6 +273,7 @@ struct Notices: View {
     let items: [AppCheckResult]
 
     var body: some View {
+        BurnishUpdateBanner(version: SelfUpdater.shared.available)
         OfflineBanner()
         AppManagementBanner()
         AppStoreBanner()
@@ -279,6 +281,18 @@ struct Notices: View {
         if model.intelOnlyCount > 0, items.contains(where: \.app.isIntelOnly) {
             Banner(text: String(localized: "\(model.intelOnlyCount) apps only run on Intel chips, through Rosetta, which Apple is retiring for most apps after macOS 27."),
                    symbol: "cpu")
+        }
+    }
+}
+
+/// A new version of Burnish itself, until it's installed or skipped.
+struct BurnishUpdateBanner: View {
+    let version: String?
+
+    var body: some View {
+        if let version {
+            Banner(text: String(localized: "Burnish \(version) is available."), symbol: "bell",
+                   action: (String(localized: "See What's New and Update…"), { SelfUpdater.shared.checkForUpdates() }))
         }
     }
 }

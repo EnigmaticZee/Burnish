@@ -460,6 +460,12 @@
     "Burnish %@" : {
 
     },
+    "Burnish %@ is available" : {
+
+    },
+    "Burnish %@ is available." : {
+
+    },
     "Burnish always checks /Applications." : {
 
     },
@@ -478,6 +484,9 @@
     "Burnish checks and installs these itself; Update All does them together." : {
 
     },
+    "Burnish checks once a day. You choose whether to install." : {
+
+    },
     "Burnish couldn't tell which chips the new version is built for" : {
 
     },
@@ -485,6 +494,9 @@
 
     },
     "Burnish hasn't checked yet." : {
+
+    },
+    "Burnish is now version %@." : {
 
     },
     "Burnish keeps your apps up to date" : {
@@ -527,9 +539,6 @@
 
     },
     "Burnish stopped before touching your copy." : {
-
-    },
-    "Burnish updated itself to %@." : {
 
     },
     "Burnish will tell you when a newer one comes out." : {
@@ -596,6 +605,9 @@
     "Check for updates" : {
 
     },
+    "Check for Updates…" : {
+
+    },
     "Check Now" : {
 
     },
@@ -637,6 +649,9 @@
 
     },
     "Choose a Different Homebrew App…" : {
+
+    },
+    "Click to see what's new and choose whether to install it." : {
 
     },
     "Close" : {
@@ -991,9 +1006,6 @@
 
     },
     "Just tell me" : {
-
-    },
-    "Keep Burnish up to date automatically" : {
 
     },
     "Keep replaced versions for 30 days" : {
@@ -1365,6 +1377,9 @@
     "See all %lld" : {
 
     },
+    "See What's New and Update…" : {
+
+    },
     "Sends the bundle IDs of your App Store apps to Apple's public lookup." : {
 
     },
@@ -1441,6 +1456,9 @@
 
     },
     "Team %@" : {
+
+    },
+    "Tell me about new versions of Burnish" : {
 
     },
     "That doesn't look like an HTTPS address or a GitHub repository yet." : {

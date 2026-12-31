@@ -65,6 +65,7 @@ enum PreviewRenderer {
                     putBack.loadDemo([back], history: backHistory, lastCheck: Date())
                     putBack.selectedTab = .ignored
                     render(MainWindow().environment(putBack), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-put-back\(suffix).png"))
+                    render(BurnishUpdateBanner(version: "1.1.0").padding(20), width: 328, height: nil, dark: dark, to: folder.appendingPathComponent("banner-burnish\(suffix).png"))
                     let alone = AppModel(engine: model.engine)
                     alone.loadDemo([unsigned], history: UpdateHistory(), lastCheck: Date())
                     render(MainWindow().environment(alone), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-nothing-together\(suffix).png"))
