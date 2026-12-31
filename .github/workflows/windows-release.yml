@@ -73,7 +73,7 @@ jobs:
             echo
             echo "## Install"
             echo
-            echo "Download **[Burnish-Setup.exe](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Burnish-Setup.exe)** and open it (Windows 10 version 1809 or later, or Windows 11). It installs for you only and needs no admin rights."
+            echo "Download **[Burnish-Setup.exe](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Burnish-Setup.exe)** and open it (Windows 10 version 1903 or later, or Windows 11). It installs for you only and needs no admin rights."
             echo
             echo "Windows may say it protected your PC, because Burnish has no paid certificate. Choose **More info**, then **Run anyway**."
             echo

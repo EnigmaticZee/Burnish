@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- .NET Framework 4.8 is part of Windows 10 and 11, so there is nothing else to install. -->
+  <!-- .NET Framework 4.8 is part of Windows 10 since version 1903 and of Windows 11, so there is nothing else to install. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>

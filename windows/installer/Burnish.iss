@@ -14,7 +14,8 @@ AppCopyright=Copyright (C) 2026 Zee, trading as Polite Owl
 VersionInfoVersion={#Version}
 VersionInfoDescription=Burnish Setup
 PrivilegesRequired=lowest
-MinVersion=10.0.17763
+; Version 1903, the first with .NET Framework 4.8 built in.
+MinVersion=10.0.18362
 DefaultDirName={localappdata}\Programs\Burnish
 DisableDirPage=yes
 DisableProgramGroupPage=yes
