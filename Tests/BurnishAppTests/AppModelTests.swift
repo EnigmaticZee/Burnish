@@ -36,7 +36,7 @@ import Versions
         let model = makeModel([one])
         model.installStates[one.id] = .running(.verifying)
         await model.update(one)
-        await model.restore(one)
+        await model.restore(one, skippingNewer: false)
         guard case .running(.verifying)? = model.installStates[one.id] else {
             Issue.record("the install already going on was disturbed")
             return
@@ -113,6 +113,28 @@ import Versions
         history.record(.restored(to: "1.0", from: "1.5", replacedCopy: nil), for: one.app.bundleID)
         model.loadDemo([one], history: history, lastCheck: Date())
         #expect(model.putBackVersion(one) == nil, "the person skipped 2.0 themselves")
+    }
+
+    /// Going back without skipping leaves the newer version on offer, but only the person brings it back.
+    @Test func aVersionSomeoneWentBackFromNeverReturnsByItself() {
+        let one = app(1), two = app(2)
+        let model = makeModel([one, two])
+        model.settings.autoUpdate = true
+        model.settings.autoUpdateWait = .none
+        #expect(model.autoUpdateDecision(for: one, isRunning: false) == .install)
+        var history = UpdateHistory()
+        history.record(.restored(to: "1.0", from: "2.0", replacedCopy: nil), for: one.app.bundleID)
+        model.loadDemo([one, two], history: history, lastCheck: Date())
+        guard case .skip = model.autoUpdateDecision(for: one, isRunning: false) else { Issue.record("it would undo the Put Back"); return }
+        #expect(model.updateAllCandidates.map(\.id) == [two.id])
+        #expect(model.tickedUpdates.map(\.id) == [two.id] && model.outdated.count == 2, "still on offer, just not ticked")
+        model.setTicked(true, one)
+        #expect(model.tickedUpdates.count == 2)
+        // The next version is an ordinary update again.
+        let newer = app(1, latest: "2.1")
+        model.loadDemo([newer], history: history, lastCheck: Date())
+        #expect(model.autoUpdateDecision(for: newer, isRunning: false) == .install)
+        #expect(model.updateAllCandidates.count == 1)
     }
 
     @Test func burnishIsBusyForAWholeRunNotJustEachInstall() async {

@@ -29,6 +29,19 @@ public struct UpdateHistory: Codable, Sendable, Equatable {
         events(for: bundleID).last { if case .found(version, _) = $0.kind { true } else { false } }?.date
     }
 
+    /// The put-back that still stands: the version that came back and the one it replaced. Nil once
+    /// Burnish has updated the app again.
+    public func latestPutBack(for bundleID: String) -> (to: String, from: String)? {
+        for event in events(for: bundleID) {
+            switch event.kind {
+            case let .restored(to, from, _): return (to, from)
+            case .updated: return nil
+            default: continue
+            }
+        }
+        return nil
+    }
+
     /// Burnish's most recent update of this app, when nothing has been put back since.
     public func latestUpdate(for bundleID: String) -> HistoryEvent? {
         for event in events(for: bundleID) {

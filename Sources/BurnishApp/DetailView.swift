@@ -273,9 +273,9 @@ struct DetailView: View {
         if case .ignored(let what, _) = result.status {
             Card {
                 if case .version(let version) = what, let earlier = model.putBackVersion(result) {
-                    Text("You put back \(earlier), so Burnish skips \(version).").font(Look.font(14, .semibold))
+                    Text("You put back \(earlier) and chose to skip \(version).").font(Look.font(14, .semibold))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Otherwise it would offer \(version) again straight away. It'll tell you when a newer one comes out.").padding(.top, 4)
+                    Text("Burnish will tell you when a newer one comes out.").padding(.top, 4)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if case .version(let version) = what {
                     Text("You asked Burnish to skip version \(version).").font(Look.font(14, .semibold))
@@ -621,18 +621,37 @@ struct PutBackSheet: View {
     @Environment(\.dismiss) private var dismiss
     let result: AppCheckResult
     let version: String
+    /// Asked every time, never assumed: skipping moves the app to Ignored.
+    @State var skips = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             AppIconView(url: result.app.url, size: 49).padding(.leading, 21).padding(.top, 21)
             SheetFrame(title: String(localized: "Put back \(result.app.name) \(version)?"), width: 328) {
-                Text("\(result.app.version.display) goes to the Trash. Burnish skips that version until a newer one comes out, so you'll find \(result.app.name) under Ignored.")
-                    .fixedSize(horizontal: false, vertical: true)
+                Text("\(result.app.version.display) goes to the Trash.").fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Text("Ignore \(result.app.version.display) from now on?").font(Look.font(13, .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Toggle("Ignore \(result.app.version.display) from now on?", isOn: $skips).toggleStyle(SwitchStyle())
+                }
+                .padding(.top, 6)
+                Group {
+                    if skips {
+                        Text("\(result.app.name) moves to Ignored until a newer version comes out.")
+                    } else {
+                        Text("It stays under Updates, and Burnish installs it only if you choose to.")
+                    }
+                }
+                .foregroundStyle(Look.quiet)
+                // Room for the longer of the two, so the sheet doesn't jump.
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
+                .fixedSize(horizontal: false, vertical: true)
             } buttons: {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PillButton())
                 Button("Put Back") {
                     dismiss()
-                    Task { await model.restore(result) }
+                    Task { await model.restore(result, skippingNewer: skips) }
                 }
                 .keyboardShortcut(.defaultAction).buttonStyle(PillButton(kind: .main))
             }
@@ -935,7 +954,7 @@ struct HistoryTab: View {
         case let .updated(from, to, _, automatic, checks):
             updatedText(from: from, to: to, automatic: automatic == true, checks: checks ?? [])
         case let .restored(to, from, _):
-            String(localized: "Put back \(to). \(from) went to the Trash and is skipped.")
+            String(localized: "Put back \(to). \(from) went to the Trash.")
         case let .handedOff(version, "homebrew"):
             String(localized: "Updated to \(version) with Homebrew")
         case let .handedOff(version, "downloads"):

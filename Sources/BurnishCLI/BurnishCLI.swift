@@ -199,14 +199,14 @@ struct BurnishCLI {
             }
             print("Putting back \(app.name)'s earlier version…")
             let printer = PhasePrinter()
-            let outcome = await engine.restore(AppCheckResult(app: app, status: .upToDate(note: nil)),
+            let outcome = await engine.restore(AppCheckResult(app: app, status: .upToDate(note: nil)), skippingNewer: false,
                                                progress: { printer.show($0) }, askToQuit: { name in
                 print("\(name) didn't quit within 10 seconds (it may have unsaved work). Quit it yourself and run this again.")
                 return .cancel
             })
             switch outcome {
             case .installed(let newerCopy, let relaunched):
-                print("Done. \(app.version.display) is in the Trash\(newerCopy.map { " (\($0.lastPathComponent))" } ?? "") and will be skipped\(relaunched ? "; \(app.name) was relaunched" : "").")
+                print("Done. \(app.version.display) is in the Trash\(newerCopy.map { " (\($0.lastPathComponent))" } ?? "")\(relaunched ? "; \(app.name) was relaunched" : ""). Don't want that version again? Ignore it in Burnish.")
             case .refused(let refusal):
                 print("Refused (\(refusal.rule.rawValue)): \(refusal.message)")
             case .cancelled, .openedInInstaller, .handedOver:
@@ -235,7 +235,7 @@ func describe(_ kind: HistoryEvent.Kind) -> String {
     case let .found(version, source): "found \(version) (\(source))"
     case let .updated(from, to, copy, automatic, checks):
         "\(automatic == true ? "updated automatically" : "updated") \(from) → \(to)\(checks.map { "; checked: " + $0.joined(separator: ", ") } ?? "")\(copy.map { "; earlier version at \($0)" } ?? "")"
-    case let .restored(to, from, _): "put back \(to); \(from) is skipped"
+    case let .restored(to, from, _): "put back \(to) in place of \(from)"
     case let .handedOff(version, to): "\(version) handed to \(to)"
     case let .refused(version, reason): "refused \(version): \(reason)"
     }

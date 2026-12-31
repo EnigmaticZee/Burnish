@@ -55,6 +55,8 @@ final class AppModel {
     var selectedID: String?
     /// Updates the person has unticked in the main window, by app.
     var unticked: Set<String> = []
+    /// Apps on a version that was put back, ticked again by the person.
+    private var tickedAgain: Set<String> = []
     /// Apps whose result changed while a check was running: that check read them too early.
     @ObservationIgnored private var changedDuringCheck: Set<String> = []
     /// A setting changed during a check, so its answers are already out of date.
@@ -296,7 +298,23 @@ final class AppModel {
     /// What the main window's Update button installs: everything Burnish can, minus the unticked.
     /// One that was just refused or handed to Installer has its own button instead of a tick.
     var tickedUpdates: [AppCheckResult] {
-        outdated.ticked(homebrew: settings.homebrewHandling, unticked: unticked).filter { installStates[$0.id] == nil }
+        outdated.ticked(homebrew: settings.homebrewHandling, unticked: unticked).filter { installStates[$0.id] == nil && isTicked($0) }
+    }
+
+    /// Ticked unless the person said otherwise. One they went back from starts unticked, so the next
+    /// press of Update doesn't bring it straight back.
+    func isTicked(_ result: AppCheckResult) -> Bool {
+        !unticked.contains(result.id) && (!wasPutBack(result) || tickedAgain.contains(result.id))
+    }
+
+    func setTicked(_ ticked: Bool, _ result: AppCheckResult) {
+        if ticked { unticked.remove(result.id); tickedAgain.insert(result.id) } else { unticked.insert(result.id); tickedAgain.remove(result.id) }
+    }
+
+    /// Whether the version on offer is the one the person went back from. A newer one is an ordinary update.
+    func wasPutBack(_ result: AppCheckResult) -> Bool {
+        guard let offered = result.status.candidate?.displayVersion, let last = history.latestPutBack(for: result.app.bundleID) else { return false }
+        return StatusDecider.sameVersion(last.from, offered)
     }
 
     /// Whether any update has a tick to give. Without one, the main window's Update button has nothing to offer.
@@ -307,7 +325,7 @@ final class AppModel {
     func count(_ tab: StatusTab) -> Int { results.reduce(0) { $0 + ($1.status.tab == tab ? 1 : 0) } }
 
     var updateAllCandidates: [AppCheckResult] {
-        outdated.filter { $0.includedInUpdateAll(homebrew: settings.homebrewHandling) && !isInstalling($0) }
+        outdated.filter { $0.includedInUpdateAll(homebrew: settings.homebrewHandling) && !isInstalling($0) && !wasPutBack($0) }
     }
 
     func action(for result: AppCheckResult) -> UpdateAction { result.action(homebrew: settings.homebrewHandling) }
@@ -485,7 +503,8 @@ final class AppModel {
     }
 
     func autoUpdateDecision(for result: AppCheckResult, isRunning: Bool? = nil) -> AutoUpdatePolicy.Decision {
-        AutoUpdatePolicy.decide(
+        if wasPutBack(result) { return .skip(String(localized: "You put back an earlier version")) }
+        return AutoUpdatePolicy.decide(
             result, settings: settings, rule: appRules.rule(for: result.app.bundleID),
             firstSeen: result.status.candidate.flatMap { history.firstSeen(version: $0.displayVersion, for: result.app.bundleID) },
             isRunning: isRunning ?? self.isRunning(result)
@@ -520,15 +539,19 @@ final class AppModel {
         return from
     }
 
-    func restore(_ result: AppCheckResult) async {
+    func restore(_ result: AppCheckResult, skippingNewer: Bool) async {
         guard !isInstalling(result) else { return }
         let id = result.id
         let tab = selectedTab
         selectedID = id
         installStates[id] = .running(.replacing)
-        let outcome = await engine.restore(result, progress: progressHandler(id), askToQuit: Self.askToQuitHandler)
+        let outcome = await engine.restore(result, skippingNewer: skippingNewer, progress: progressHandler(id), askToQuit: Self.askToQuitHandler)
         await finish(result, outcome)
-        if case .installed = outcome { follow(id, from: tab) }
+        guard case .installed = outcome else { return }
+        // A "Done" here would hide the button of the update it's offered again.
+        installStates[id] = nil
+        tickedAgain.remove(id)
+        follow(id, from: tab)
     }
 
     /// Goes along when the app being looked at moves to another list, so it never seems to vanish.
@@ -542,14 +565,8 @@ final class AppModel {
     /// skipped it themselves.
     func putBackVersion(_ result: AppCheckResult) -> String? {
         guard case .ignored(.version(let skipped), _) = result.status else { return nil }
-        for event in history.events(for: result.app.bundleID) {
-            switch event.kind {
-            case let .restored(to, from, _): return StatusDecider.sameVersion(from, skipped) ? to : nil
-            case .updated: return nil
-            default: continue
-            }
-        }
-        return nil
+        guard let last = history.latestPutBack(for: result.app.bundleID), StatusDecider.sameVersion(last.from, skipped) else { return nil }
+        return last.to
     }
 
     private func progressHandler(_ id: String) -> @Sendable (InstallPhase) -> Void {

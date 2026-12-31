@@ -136,8 +136,8 @@ struct UpdateControl: View {
     private var isTickable: Bool { result.includedInUpdateAll(homebrew: model.settings.homebrewHandling) }
 
     private var ticked: Binding<Bool> {
-        Binding(get: { !model.unticked.contains(result.id) },
-                set: { on in if on { model.unticked.remove(result.id) } else { model.unticked.insert(result.id) } })
+        Binding(get: { model.isTicked(result) },
+                set: { model.setTicked($0, result) })
     }
 
     private func helpText(_ action: UpdateAction) -> String {

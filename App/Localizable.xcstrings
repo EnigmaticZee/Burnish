@@ -40,17 +40,13 @@
     "%@ expects signed updates and this one isn't, so Burnish will refuse it." : {
 
     },
-    "%@ goes to the Trash. Burnish skips that version until a newer one comes out, so you'll find %@ under Ignored." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ goes to the Trash. Burnish skips that version until a newer one comes out, so you'll find %2$@ under Ignored."
-          }
-        }
-      }
+    "%@ goes to the Trash." : {
+
     },
     "%@ has moved or changed since Burnish checked it. Check again." : {
+
+    },
+    "%@ moves to Ignored until a newer version comes out." : {
 
     },
     "%@, not a developer Apple knows" : {
@@ -536,6 +532,9 @@
     "Burnish updated itself to %@." : {
 
     },
+    "Burnish will tell you when a newer one comes out." : {
+
+    },
     "Burnish, %lld updates" : {
       "localizations" : {
         "en" : {
@@ -876,6 +875,9 @@
     "If you change your mind" : {
 
     },
+    "Ignore %@ from now on?" : {
+
+    },
     "Ignore App" : {
 
     },
@@ -968,6 +970,9 @@
 
     },
     "It may have unsaved work. Save it and quit %@ yourself, then choose Try Again." : {
+
+    },
+    "It stays under Updates, and Burnish installs it only if you choose to." : {
 
     },
     "It won't tell you about updates until you bring it back." : {
@@ -1234,9 +1239,6 @@
     "Other…" : {
 
     },
-    "Otherwise it would offer %@ again straight away. It'll tell you when a newer one comes out." : {
-
-    },
     "Overview" : {
 
     },
@@ -1262,12 +1264,12 @@
         }
       }
     },
-    "Put back %@. %@ went to the Trash and is skipped." : {
+    "Put back %@. %@ went to the Trash." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Put back %1$@. %2$@ went to the Trash and is skipped."
+            "value" : "Put back %1$@. %2$@ went to the Trash."
           }
         }
       }
@@ -1937,15 +1939,18 @@
     "You asked Burnish to skip version %@." : {
 
     },
-    "You put back %@, so Burnish skips %@." : {
+    "You put back %@ and chose to skip %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "You put back %1$@, so Burnish skips %2$@."
+            "value" : "You put back %1$@ and chose to skip %2$@."
           }
         }
       }
+    },
+    "You put back an earlier version" : {
+
     },
     "You're offline" : {
 

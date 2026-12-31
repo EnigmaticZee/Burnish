@@ -186,8 +186,10 @@ public final class BurnishEngine: Sendable {
 
     /// Puts back the version Burnish replaced in its latest update of this app, then skips the
     /// version it rolled back from, so Update All doesn't put it straight back.
+    /// `skippingNewer` is the person's answer to whether the version they leave should be skipped.
     public func restore(
         _ result: AppCheckResult,
+        skippingNewer: Bool,
         progress: @escaping @Sendable (InstallPhase) -> Void,
         askToQuit: @escaping @Sendable (String) async -> QuitDecision
     ) async -> InstallOutcome {
@@ -200,7 +202,7 @@ public final class BurnishEngine: Sendable {
                                               progress: progress, askToQuit: askToQuit)
         if case .installed(let newerCopy, _) = outcome {
             await record(.restored(to: from, from: to, replacedCopy: newerCopy?.path), for: result)
-            await store.update(.ignoreRules, default: IgnoreRules()) { $0.versions[result.app.bundleID] = to }
+            if skippingNewer { await store.update(.ignoreRules, default: IgnoreRules()) { $0.versions[result.app.bundleID] = to } }
         }
         return outcome
     }
