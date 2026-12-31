@@ -1,8 +1,8 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough or install.
-# The install part really updates apps on this machine.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install or install-app.
+# The last two really update apps on this machine.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -420,8 +420,12 @@ Check 'install: at least three real updates went in' ($done -ge 3)
 $between = Import-Csv hands-on\between.csv
 foreach ($id in '7zip.7zip', 'Kitware.CMake', 'JRSoftware.InnoSetup') { $between | Where-Object package -eq $id | ForEach-Object { Write-Host "$($_.name): $($_.status) $($_.listed)" } }
 Check 'install: no downloads are left behind' (-not (Get-ChildItem "$env:LOCALAPPDATA\Burnish\updates" -ErrorAction SilentlyContinue))
+}
 
-# ---- And in the app, the way a person does it ----
+if ($Part -in 'all', 'install-app') {
+$ErrorActionPreference = 'Continue'
+# ---- Real updates in the app, the way a person does it ----
+& $Cli check --all --csv | Set-Content -Encoding UTF8 hands-on\between.csv; $between = Import-Csv hands-on\between.csv
 $wanted = @($between | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -in 'Mozilla.Firefox', 'StrawberryPerl.StrawberryPerl', 'Google.Chrome', 'MongoDB.Server' })
 $rest = @{}; $between | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -notin $wanted.package } | ForEach-Object { $rest[$_.package] = $_.new }
 [IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", (@{ Skipped = $rest } | ConvertTo-Json -Compress))

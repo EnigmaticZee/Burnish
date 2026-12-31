@@ -13,7 +13,7 @@ namespace Burnish.Cli
         const string Help = @"burnish-cli check [--all] [--csv]   list installed apps and what's out of date
     --all   include command-line tools and runtimes
     --csv   every column, for a spreadsheet
-burnish-cli update <package> [--show] [--yes]   check, then update one app: "burnish-cli update 7zip.7zip"
+burnish-cli update <package> [--show] [--yes]   check, then update one app, such as 7zip.7zip
     --show  open the installer instead of running it quietly
     --yes   go on when Burnish has a question
 burnish-cli inspect <file>   what Windows says about a file's signature, and its virus scan

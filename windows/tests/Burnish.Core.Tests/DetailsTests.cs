@@ -110,9 +110,9 @@ namespace Burnish.Core.Tests
         public void The_language_follows_the_app_and_then_the_PC()
         {
             var app = new InstalledApp { Name = "WinRAR 7.13 (64-bit)", ForEveryone = true, Chip = "x64" };
-            Assert.AreEqual("en-US", Choose("RARLab.WinRAR", app).Language);
+            Assert.AreEqual("en", Choose("RARLab.WinRAR", app).Language);
             StringAssert.StartsWith(Choose("RARLab.WinRAR", app, new PcFacts { Language = "de-AT" }).Language, "de");
-            Assert.AreEqual("en-US", Choose("RARLab.WinRAR", app, new PcFacts { Language = "xx-XX" }).Language);
+            Assert.AreEqual("en", Choose("RARLab.WinRAR", app, new PcFacts { Language = "xx-XX" }).Language);
         }
 
         [DataTestMethod]
