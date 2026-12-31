@@ -36,6 +36,8 @@ namespace Burnish.App
             icon.ShowBalloonTip(10000, updates.Count == 1 ? "An update is ready" : updates.Count + " updates are ready", names, Forms.ToolTipIcon.None);
         }
 
+        public void Tell(string title, string line) => icon.ShowBalloonTip(10000, title, line.Length > 250 ? line.Substring(0, 250) : line, Forms.ToolTipIcon.None);
+
         public void Dispose()
         {
             icon.Visible = false;

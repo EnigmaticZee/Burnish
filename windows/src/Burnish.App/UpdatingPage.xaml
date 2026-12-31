@@ -7,10 +7,11 @@
         <DockPanel Margin="0,4,0,0">
             <Border Style="{StaticResource DarkBar}">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Stop after this" Command="{Binding StopRun}" IsEnabled="{Binding Run.CanStop}" Style="{StaticResource QuietBarButton}" />
+                    <Button DockPanel.Dock="Right" Content="Stop after this" Command="{Binding StopRun}" IsEnabled="{Binding Run.CanStop}" Style="{StaticResource QuietBarButton}" Visibility="{Binding Run.IsOver, Converter={StaticResource Show}, ConverterParameter=not}" />
+                    <Button DockPanel.Dock="Right" Content="Done" Command="{Binding CloseRun}" Style="{StaticResource AmberBarButton}" Visibility="{Binding Run.IsOver, Converter={StaticResource Show}}" />
                     <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                         <TextBlock Text="{Binding Run.Summary}" Style="{StaticResource BarTitle}" />
-                        <TextBlock Text="You can keep working" Style="{StaticResource BarLine}" />
+                        <TextBlock Text="{Binding Run.More}" Style="{StaticResource BarLine}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -35,6 +36,13 @@
         </DockPanel>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding Run.Selected}" Background="{Binding App.Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24" LastChildFill="False" Visibility="{Binding IsAsking, Converter={StaticResource Show}}">
+                    <Button DockPanel.Dock="Right" Content="{Binding Yes}" Command="{Binding DataContext.SayYes, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource AmberButton}" />
+                    <Button DockPanel.Dock="Right" Content="Leave it out" Command="{Binding DataContext.SayNo, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" Height="38" local:Round.Corner="19" Margin="0,0,12,0" />
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24" LastChildFill="False" Visibility="{Binding HasPage, Converter={StaticResource Show}}">
+                    <Button DockPanel.Dock="Right" Content="Open its website" Click="OpenPage" Style="{StaticResource SoftButton}" />
+                </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
                     <StackPanel Margin="32,14,26,8">
                         <local:Hero Title="{Binding Name}" DataContext="{Binding App}">
@@ -47,6 +55,11 @@
                             <TextBlock Text="{Binding DataContext.Run.Selected.Where, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Quiet}" Margin="0,6,0,0" />
                             </StackPanel>
                         </local:Hero>
+                        <StackPanel Visibility="{Binding ProblemText, Converter={StaticResource Show}}">
+                            <TextBlock Text="{Binding ProblemTitle}" Style="{StaticResource Heading}" />
+                            <TextBlock Text="{Binding ProblemText}" Style="{StaticResource Body}" />
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsMoving, Converter={StaticResource Show}}">
                         <ProgressBar Value="{Binding Part, Mode=OneWay}" Style="{StaticResource Meter}" Margin="0,0,0,10" AutomationProperties.Name="Download" />
                         <TextBlock Text="{Binding SizeLine}" FontSize="13" />
                         <TextBlock Text="Before it installs" Style="{StaticResource Heading}" Margin="0,24,0,6" />
@@ -65,6 +78,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

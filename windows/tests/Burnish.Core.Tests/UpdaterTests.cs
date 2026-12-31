@@ -1,0 +1,264 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace Burnish.Core.Tests
+{
+    /// <summary>Every install promise gets a bad file here, and nothing may have been started.</summary>
+    [TestClass]
+    public class UpdaterTests
+    {
+        const string Site = "https://dl.example.com/";
+
+        /// <summary>A pretend PC and catalogue on which one update goes well, until a test spoils something.</summary>
+        sealed class Pretend : IPc, IWatcher
+        {
+            // The app and its update
+            public InstalledApp App = new InstalledApp { Name = "Paper Kite", Publisher = "Kite Ltd", ListedVersion = "1.0", ProductCode = "PaperKite", ProgramPath = @"C:\Kite\kite.exe", ForEveryone = true, Chip = "x64" };
+            public Confidence Confidence = Confidence.High;
+            public string NewAddress = Site + "2.0/kite.exe", OldAddress = Site + "1.0/kite.exe", FinalAddress, Extra = "", IdInDetails = "Kite.PaperKite", Type = "nullsoft";
+            public byte[] Published = Encoding.ASCII.GetBytes("the real installer"), Sent;
+            public string Checksum;
+            public long? Size;
+            public bool SpoilDetails, SpoilList, OldIsListed = true;
+            // What Windows says
+            public SignatureFacts Here = Signed("Kite Ltd"), Arrived = Signed("Kite Ltd");
+            public string Virus;
+            public int OpenFor; // how many times the app refuses to close
+            public int? Code = 0;
+            public bool Installs = true, WorksAfterWait, Answer;
+            // What happened
+            public readonly List<Command> Started = new List<Command>();
+            public readonly List<string> Asked = new List<string>();
+            public bool Reopened, WasLocked;
+            public string Folder;
+            bool open, waited, installed;
+
+            public static SignatureFacts Signed(string company) => new SignatureFacts { State = Core.Signed.Yes, Company = company };
+            public static SignatureFacts Not => new SignatureFacts { State = Core.Signed.No };
+            public static SignatureFacts Broken => new SignatureFacts { State = Core.Signed.Broken };
+
+            static string Sha(byte[] bytes) { using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(); }
+
+            byte[] DetailsFor(string version, string address, string checksum) => Encoding.UTF8.GetBytes(
+                $"PackageIdentifier: {IdInDetails}\nPackageVersion: '{version}'\nPackageUrl: https://example.com/kite\nInstallers:\n- Architecture: x64\n  InstallerType: {Type}\n"
+                + $"  InstallerUrl: {address}\n" + (checksum.Length > 0 ? $"  InstallerSha256: {checksum.ToUpperInvariant()}\n" : "") + Extra);
+            byte[] New => DetailsFor("2.0", NewAddress, Checksum ?? Sha(Published));
+            byte[] Old => DetailsFor("1.0", OldAddress, Sha(new byte[] { 1 }));
+            byte[] VersionList => Encoding.UTF8.GetBytes("sV: 1.0\nvD:\n- v: '2.0'\n  rP: manifests/new\n  s256H: " + Sha(New) + "\n" + (OldIsListed ? "- v: '1.0'\n  rP: manifests/old\n  s256H: " + Sha(Old) + "\n" : ""));
+
+            public Outcome Run(bool quietly = true)
+            {
+                open = OpenFor > 0;
+                var match = new Match { Package = new Package { Id = "Kite.PaperKite", Name = "Paper Kite", LatestVersion = "2.0", Hash = Sha(VersionList) }, Confidence = Confidence, Reason = "Test" };
+                return new Updater(this).Run(Decider.Decide(App, match), quietly, this);
+            }
+
+            public PcFacts Facts { get; } = new PcFacts();
+            public byte[] Read(string address, int most)
+            {
+                var bytes = address.EndsWith("/new") ? New : address.EndsWith("/old") ? Old : VersionList;
+                if (address.EndsWith("/new") ? SpoilDetails : address.EndsWith("mszyml") && SpoilList) bytes[bytes.Length - 1] ^= 1;
+                return bytes;
+            }
+            public byte[] Unpack(byte[] versionList) => versionList;
+            public Arriving Download(string address)
+            {
+                var bytes = Sent ?? Published;
+                return new Arriving { Content = new MemoryStream(bytes), Size = Size ?? bytes.Length, Address = FinalAddress ?? address };
+            }
+            public string NewFolder()
+            {
+                Folder = Path.Combine(Path.GetTempPath(), "burnish-test-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(Folder);
+                return Folder;
+            }
+            public void Remove(string folder) => Directory.Delete(folder, true);
+            public SignatureFacts SignatureOf(string file) => file == App.ProgramPath ? Here : Arrived;
+            public string VirusIn(string file, string address) => Virus;
+            public bool IsOpen(InstalledApp app) => open;
+            public bool Close(InstalledApp app) { if (OpenFor-- <= 1) open = false; return !open; }
+            public void OpenAgain(InstalledApp app) => Reopened = true;
+            public int? Run(Command command, string file)
+            {
+                Started.Add(command);
+                try { using (File.OpenWrite(file)) { } }
+                catch (IOException) { WasLocked = true; }
+                installed = Installs && Code != null;
+                return Code;
+            }
+            public List<InstalledApp> Apps() => new List<InstalledApp>
+            {
+                new InstalledApp { Name = App.Name, Publisher = App.Publisher, ProductCode = App.ProductCode, ForEveryone = App.ForEveryone, ListedVersion = installed && (!WorksAfterWait || waited) ? "2.0" : "1.0" },
+            };
+            public void Wait(TimeSpan time) => waited = true;
+
+            public void Found(string source, string company) { }
+            public void Downloading(long done, long size) { }
+            public void Checking() { }
+            public void Installing() { }
+            public bool Ask(string question, string yes) { Asked.Add(question); return Answer; }
+        }
+
+        static void Refused(Pretend pc, string why, Ending ending = Ending.Refused)
+        {
+            var outcome = pc.Run();
+            Assert.AreEqual(ending, outcome.Ending, outcome.Why);
+            StringAssert.Contains(outcome.Why, why);
+            Assert.AreEqual(0, pc.Started.Count, "nothing may be started");
+            Assert.IsFalse(pc.Folder != null && Directory.Exists(pc.Folder), "the download is thrown away");
+        }
+
+        static Pretend Went(Pretend pc)
+        {
+            var outcome = pc.Run();
+            Assert.AreEqual(Ending.Updated, outcome.Ending, outcome.Why);
+            Assert.AreEqual(1, pc.Started.Count);
+            Assert.IsFalse(Directory.Exists(pc.Folder), "the installer is thrown away afterwards");
+            return pc;
+        }
+
+        [TestMethod]
+        public void A_good_update_goes_in_without_a_question()
+        {
+            var pc = Went(new Pretend());
+            Assert.AreEqual(0, pc.Asked.Count);
+            Assert.AreEqual("/S", pc.Started[0].Arguments);
+            Assert.IsFalse(pc.Reopened, "it wasn't open before");
+        }
+
+        // ---- 1. A trusted source over HTTPS ----
+        [TestMethod] public void Not_a_secure_address() => Refused(new Pretend { NewAddress = "http://dl.example.com/kite.exe" }, "secure address");
+        [TestMethod] public void Sent_on_to_an_address_that_is_not_secure() => Refused(new Pretend { FinalAddress = "http://dl.example.com/kite.exe" }, "isn't secure");
+        [TestMethod] public void Changed_details() => Refused(new Pretend { SpoilDetails = true }, "changed on the way");
+        [TestMethod] public void A_changed_version_list() => Refused(new Pretend { SpoilList = true }, "changed on the way");
+        [TestMethod] public void Details_of_another_app() => Refused(new Pretend { IdInDetails = "Other.App" }, "another app");
+        [TestMethod] public void An_app_Burnish_is_not_sure_about() => Refused(new Pretend { Confidence = Confidence.Low }, "isn't sure enough");
+
+        // ---- 3. The published checksum ----
+        [TestMethod] public void Another_file_than_the_published_one() => Refused(new Pretend { Sent = Encoding.ASCII.GetBytes("the evil installer") }, "isn't the file its maker published");
+        [TestMethod] public void No_checksum() => Refused(new Pretend { Checksum = "" }, "no checksum");
+        [TestMethod] public void A_checksum_that_is_not_one() => Refused(new Pretend { Checksum = "1234" }, "no checksum");
+        [TestMethod] public void Half_a_download() => Refused(new Pretend { Size = 1000 }, "stopped half way");
+        [TestMethod] public void A_download_without_an_end() => Refused(new Pretend { Size = long.MaxValue }, "far larger");
+
+        // ---- 4. The same maker, chip and Windows ----
+        [TestMethod] public void A_broken_signature() => Refused(new Pretend { Arrived = Pretend.Broken }, "signature isn't valid");
+        [TestMethod] public void A_broken_signature_on_an_unsigned_app() => Refused(new Pretend { Here = Pretend.Not, Arrived = Pretend.Broken }, "signature isn't valid");
+        [TestMethod] public void Signed_by_somebody_else() => Refused(new Pretend { Arrived = Pretend.Signed("Evil Ltd") }, "signed by Kite Ltd, and this one by Evil Ltd");
+        [TestMethod] public void Signed_by_nobody_with_a_name() => Refused(new Pretend { Arrived = Pretend.Signed(null) }, "somebody unnamed");
+        [TestMethod] public void The_signature_was_lost() => Refused(new Pretend { Arrived = Pretend.Not }, "isn't signed at all");
+        [TestMethod] public void Another_kind_of_installer() => Refused(new Pretend { Type = "wix" }, "different kind of installer");
+        [TestMethod] public void Only_for_one_person() => Refused(new Pretend { Extra = "  Scope: user\n" }, "only installs for one person");
+        [TestMethod] public void A_newer_Windows() => Refused(new Pretend { Extra = "  MinimumOSVersion: 10.0.99999.0\n" }, "newer Windows");
+        [TestMethod] public void The_old_one_has_to_go_first() => Refused(new Pretend { Extra = "  UpgradeBehavior: uninstallPrevious\n" }, "has to be removed");
+
+        [TestMethod]
+        public void Another_chip()
+        {
+            var pc = new Pretend();
+            pc.Facts.Chip = "x86";
+            Refused(pc, "chip");
+        }
+
+        // ---- Unsigned apps ----
+        [TestMethod]
+        public void An_unsigned_app_from_the_same_source_goes_in() => Assert.AreEqual(0, Went(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not }).Asked.Count);
+
+        [TestMethod]
+        public void An_unsigned_app_that_moved_needs_a_yes()
+        {
+            Refused(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not, OldAddress = "https://elsewhere.example.net/kite.exe" }, "left it out", Ending.LeftOut);
+            Assert.AreEqual(1, Went(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not, OldAddress = "https://elsewhere.example.net/kite.exe", Answer = true }).Asked.Count);
+        }
+
+        [TestMethod] public void An_unsigned_app_with_no_earlier_version_needs_a_yes() => Refused(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not, OldIsListed = false }, "left it out", Ending.LeftOut);
+        [TestMethod] public void An_unsigned_app_known_by_name_needs_a_yes() => Refused(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not, Confidence = Confidence.Medium }, "left it out", Ending.LeftOut);
+        [TestMethod] public void A_copy_whose_signature_is_unknown_needs_a_yes() => Refused(new Pretend { Here = Pretend.Broken, Arrived = Pretend.Not }, "left it out", Ending.LeftOut);
+
+        [TestMethod]
+        public void A_copy_without_a_known_program_needs_a_yes()
+        {
+            var pc = new Pretend { Arrived = Pretend.Not };
+            pc.App.ProgramPath = null;
+            Refused(pc, "left it out", Ending.LeftOut);
+        }
+
+        [TestMethod] public void A_yes_never_overrules_a_check() => Refused(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not, Confidence = Confidence.Medium, Answer = true, Sent = new byte[] { 1, 2 } }, "isn't the file");
+        [TestMethod] public void A_virus() => Refused(new Pretend { Virus = "Windows found something harmful in it" }, "harmful");
+
+        // ---- 5. The person chooses who runs it ----
+        [TestMethod]
+        public void Show_me_each_installer_opens_it_without_options()
+        {
+            var pc = new Pretend();
+            Assert.AreEqual(Ending.Updated, pc.Run(false).Ending);
+            Assert.IsTrue(pc.Started[0].IsShown);
+            Assert.AreEqual("", pc.Started[0].Arguments);
+        }
+
+        [TestMethod]
+        public void The_file_cannot_be_changed_between_the_checks_and_the_end()
+        {
+            if (Path.DirectorySeparatorChar == '\\') Assert.IsTrue(Went(new Pretend()).WasLocked);
+        }
+
+        // ---- 6. Never force an app to close ----
+        [TestMethod]
+        public void An_app_that_stays_open_is_left_alone()
+        {
+            var pc = new Pretend { OpenFor = 5 };
+            Refused(pc, "still open", Ending.LeftOut);
+            StringAssert.Contains(pc.Asked[0], "Save your work");
+        }
+
+        [TestMethod]
+        public void An_app_that_was_open_opens_again() => Assert.IsTrue(Went(new Pretend { OpenFor = 1 }).Reopened);
+
+        // ---- 8. Admin rights only through Windows ----
+        [TestMethod]
+        public void No_to_Windows_question()
+        {
+            var outcome = new Pretend { Code = null }.Run();
+            Assert.AreEqual(Ending.LeftOut, outcome.Ending);
+            StringAssert.Contains(outcome.Why, "said no");
+        }
+
+        [TestMethod]
+        public void An_app_that_must_not_be_installed_as_administrator()
+        {
+            var pc = new Pretend { Extra = "  ElevationRequirement: elevationProhibited\n" };
+            pc.Facts.IsAdmin = true;
+            Refused(pc, "administrator");
+        }
+
+        // ---- Afterwards ----
+        [TestMethod]
+        public void Updated_is_only_said_when_the_version_changed()
+        {
+            var outcome = new Pretend { Installs = false }.Run();
+            Assert.AreEqual(Ending.Refused, outcome.Ending);
+            StringAssert.Contains(outcome.Why, "old version is still here");
+            Assert.AreEqual("https://example.com/kite", outcome.Page);
+        }
+
+        [TestMethod] public void An_installer_that_hands_over_gets_time() => Went(new Pretend { WorksAfterWait = true });
+        [TestMethod] public void The_app_list_beats_the_installers_code() => Went(new Pretend { Code = 5 });
+
+        [DataTestMethod]
+        [DataRow(3010, Ending.NeedsRestart, "Restart the PC")]
+        [DataRow(1602, Ending.LeftOut, "closed before")]
+        [DataRow(1618, Ending.Refused, "Another app is being installed")]
+        [DataRow(1603, Ending.Refused, "code 1603")]
+        public void What_an_installers_code_means(int code, Ending ending, string why)
+        {
+            var outcome = new Pretend { Code = code, Installs = false }.Run();
+            Assert.AreEqual(ending, outcome.Ending);
+            StringAssert.Contains(outcome.Why, why);
+        }
+    }
+}

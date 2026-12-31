@@ -4,7 +4,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net;
-using System.Reflection;
 using Burnish.Core;
 
 namespace Burnish.Windows
@@ -71,14 +70,8 @@ namespace Burnish.Windows
             string download = Path.Combine(folder, "catalogue-" + Guid.NewGuid().ToString("N") + ".msix"), unpacked = download + ".db";
             try
             {
-                var request = WebRequest.CreateHttp(Address);
-                request.UserAgent = "Burnish-Windows/" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
-                request.Timeout = request.ReadWriteTimeout = 30000; // for each step, so a connection that goes quiet can't hold a check up for ever
-                using (var response = request.GetResponse())
-                {
-                    if (response.ResponseUri.Scheme != "https") throw new InvalidDataException("The catalogue wasn't sent securely");
-                    using (var from = response.GetResponseStream()) Copy(from, download);
-                }
+                using (var response = Web.Open(Address))
+                using (var from = response.GetResponseStream()) Copy(from, download);
                 Unpack(download, unpacked);
                 using (new WinGetCatalogue(unpacked)) { } // readable, or the saved copy stays
                 File.Delete(saved);
@@ -92,26 +85,17 @@ namespace Burnish.Windows
             }
         }
 
-        /// <summary>Saves a stream, but never more than a catalogue could be, whatever size it claims.</summary>
         static void Copy(Stream from, string path)
         {
-            using (var to = File.Create(path))
-            {
-                var buffer = new byte[65536];
-                for (int read; (read = from.Read(buffer, 0, buffer.Length)) > 0;)
-                {
-                    if (to.Length + read > MaxSize) throw new InvalidDataException("The catalogue is far larger than expected");
-                    to.Write(buffer, 0, read);
-                }
-            }
+            using (var to = File.Create(path)) Web.Copy(from, to, MaxSize);
         }
 
         /// <summary>Takes the database out of the catalogue file, but only if Microsoft signed that file.</summary>
         public static void Unpack(string msix, string database)
         {
-            string signer = Signature.ValidSigner(msix);
-            if (SignedBy.Company(signer) != "Microsoft Corporation")
-                throw new InvalidDataException(signer == null ? "The catalogue's signature isn't valid" : "The catalogue wasn't signed by Microsoft: " + signer);
+            var signature = Signature.Read(msix);
+            if (signature.State != Signed.Yes) throw new InvalidDataException("The catalogue's signature isn't valid");
+            if (signature.Company != "Microsoft Corporation") throw new InvalidDataException("The catalogue wasn't signed by Microsoft: " + signature.Company);
             using (var zip = ZipFile.OpenRead(msix))
             {
                 var entry = zip.GetEntry("Public/index.db") ?? throw new InvalidDataException("There's no database in the catalogue");

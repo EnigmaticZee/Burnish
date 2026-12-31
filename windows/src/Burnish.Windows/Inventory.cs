@@ -44,7 +44,7 @@ namespace Burnish.Windows
                             try
                             {
                                 using (var key = list.OpenSubKey(name))
-                                    if (key != null && FromKey(name, key, upgradeCodes) is InstalledApp app) apps.Add(app);
+                                    if (key != null && FromKey(name, key, upgradeCodes, hive, view) is InstalledApp app) apps.Add(app);
                             }
                             catch (Exception e) when (IsUnreadable(e)) { problems.Add($"Couldn't read the app entry {name}: {e.Message}"); }
                         }
@@ -63,7 +63,7 @@ namespace Burnish.Windows
 
         static bool IsUnreadable(Exception e) => e is UnauthorizedAccessException || e is IOException || e is System.Security.SecurityException;
 
-        static InstalledApp FromKey(string code, RegistryKey key, Dictionary<string, string> upgradeCodes)
+        static InstalledApp FromKey(string code, RegistryKey key, Dictionary<string, string> upgradeCodes, RegistryHive hive, RegistryView view)
         {
             string Text(string name) => (key.GetValue(name) as string)?.Trim();
             string display = Text("DisplayName");
@@ -76,6 +76,9 @@ namespace Burnish.Windows
 
             string program = ProgramPath(Text("DisplayIcon"));
             var (iconPath, iconIndex) = IconPath(Text("DisplayIcon") ?? InstallerIcon(code));
+            var setup = key.GetValue("WindowsInstaller") is int msi && msi == 1 ? SetupKind.Msi : code.EndsWith("_is1", StringComparison.OrdinalIgnoreCase) ? SetupKind.Inno
+                : key.GetValue("BundleCachePath") != null || key.GetValue("BundleVersion") != null ? SetupKind.Burn : SetupKind.Other;
+            bool forEveryone = hive == RegistryHive.LocalMachine;
             return new InstalledApp
             {
                 Name = display,
@@ -88,8 +91,15 @@ namespace Burnish.Windows
                 ProductCode = code,
                 UpgradeCode = upgradeCodes.TryGetValue(code.ToUpperInvariant(), out var upgrade) ? upgrade : null,
                 Kind = InstallKind.Desktop,
+                Setup = setup,
+                ForEveryone = forEveryone,
+                Chip = (setup == SetupKind.Msi && forEveryone ? null : Pc.ChipOf(program)) ?? (forEveryone ? ChipOf(view, setup) : null),
             };
         }
+
+        /// <summary>What the list an app is in says about its chip. Only 64-bit apps are in the 64-bit list; the other one holds some of both.</summary>
+        static string ChipOf(RegistryView view, SetupKind setup) =>
+            view == RegistryView.Registry32 ? (setup == SetupKind.Msi ? "x86" : null) : Pc.NativeChip() == "x64" ? "x64" : null;
 
         /// <summary>The icon Windows Installer keeps for a product, as Chrome and others don't name one themselves.</summary>
         static string InstallerIcon(string code)

@@ -65,12 +65,13 @@ namespace Burnish.App
             }
             Theme.Follow(this, choices.Look, choices.Glass);
             ChooseDrawing();
-            model = new Model(choices, path) { AskHowToInstall = AskHowToInstall };
+            model = new Model(choices, path) { AskHowToInstall = AskHowToInstall, Updater = new Updating() };
             Theme.Changed += model.Repaint;
             // Once the click on the switch is over: the window it is in goes away.
             Theme.GlassSwitched += () => Dispatcher.BeginInvoke(new Action(ChangeWindow));
             tray = new TrayIcon(TogglePopup, ShowWindow, () => _ = model.CheckAsync(), Quit);
             model.News += tray.Announce;
+            model.Told += (title, line) => { if (window == null || !window.IsActive) tray.Tell(title, line); };
             model.PropertyChanged += (s, args) => { if (string.IsNullOrEmpty(args.PropertyName)) tray.Say("Burnish: " + model.PopupTitle); };
 
             var clock = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };

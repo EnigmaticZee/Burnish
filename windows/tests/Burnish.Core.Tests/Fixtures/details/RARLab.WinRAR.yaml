@@ -1,0 +1,483 @@
+Author: win.rar GmbH
+Commands:
+- winrar
+Copyright: "Copyright \xA9 1993-2026 by Alexander Roshal"
+CopyrightUrl: https://www.win-rar.com/winrarlicense.html
+Description: '- WinRAR is a powerful compression tool with many integrated additional
+  functions to help you organize your compressed archives.
+
+  - WinRAR puts you ahead of the crowd when it comes to compression. By consistently
+  creating smaller archives, WinRAR is often faster than the competition. This will
+  save you disk space, transmission costs AND valuable working time as well.
+
+  - WinRAR supports all popular compression formats (RAR, ZIP, CAB, ARJ, LZH, TAR,
+  GZip, UUE, ISO, BZIP2, Z and 7-Zip).
+
+  - WinRAR is ideal for multimedia files. WinRAR automatically recognizes and selects
+  the best compression method. The special compression algorithm compresses multimedia
+  files, executables and object libraries particularly well.
+
+  - WinRAR allows you to split archives into separate volumes easily, making it possible
+  to save them on several disks.
+
+  - WinRAR is also ideal if you are sending data through the web. Its AES 256-bit
+  encryption and its authenticated signature technology will give you the peace of
+  mind you have been looking for.
+
+  - WinRAR is a trial product, meaning you have the chance to thoroughly test it.
+  The program can be used absolutely free of charge for 40 days!
+
+  - WinRAR licenses are valid for all available language and platform versions. If
+  you have purchased several licenses, you can even mix versions to meet your own
+  personal needs.'
+Documentations:
+- DocumentLabel: FAQ
+  DocumentUrl: https://www.win-rar.com/faq.html
+ElevationRequirement: elevatesSelf
+FileExtensions:
+- 001
+- 7z
+- arj
+- bz
+- bz2
+- cab
+- gz
+- iso
+- jar
+- lha
+- lz
+- lzh
+- rar
+- rev
+- tar
+- taz
+- tbz
+- tbz2
+- tgz
+- tlz
+- txz
+- tzst
+- uu
+- uue
+- xxe
+- xz
+- z
+- zip
+- zipx
+- zst
+InstallModes:
+- interactive
+- silent
+InstallerSwitches:
+  InstallLocation: -d"<INSTALLPATH>"
+  Silent: -s1
+  SilentWithProgress: -s2
+InstallerType: exe
+Installers:
+- Architecture: x64
+  InstallerLocale: en
+  InstallerSha256: FD96B506F92E06F5875734F7804AC8352058B892E547F6809F5C9946B83730B5
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730.exe
+  ReleaseDate: 2026-12-11
+- Architecture: x64
+  InstallerLocale: az-Latn
+  InstallerSha256: 30D10A07CBDDBE1414A8E02655E8B9F2583C790E114ECFDD785DC926892E0D31
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730az.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: ca
+  InstallerSha256: A17C9971FB6727A03D9BB61B38A0AEE224341E7C34953BB2C031788065E7EB28
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730ca.exe
+  ReleaseDate: 2026-12-16
+- Architecture: x64
+  InstallerLocale: zh-Hans
+  InstallerSha256: A3646B20A5034CBF87F8945D7555B44183D4F1CDC685B91624667E73A38802F2
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730sc.exe
+  ReleaseDate: 2026-12-21
+- Architecture: x64
+  InstallerLocale: zh-Hant
+  InstallerSha256: 55264BC2B4A9C8E7397548520F75F6D3B63D764AA91C685E27646967DAE2EB33
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730tc.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: da
+  InstallerSha256: F6CC0C11D3B4A5CA8AF4FFED9065B98425FE6F3460E17EB9C53517D89C76DCD5
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730dk.exe
+  ReleaseDate: 2026-12-15
+- Architecture: x64
+  InstallerLocale: eu
+  InstallerSha256: FA37654985F348E0434918B6A65F44BFC5E5F8C3E2889429BEC5592353F76E4F
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730eu.exe
+  ReleaseDate: 2026-12-16
+- Architecture: x64
+  InstallerLocale: gl
+  InstallerSha256: A914F3207B6910AFD8D096AFE046DEDD631DF3F4589C23FDAF8D9C0DA1AB2259
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730gl.exe
+  ReleaseDate: 2026-12-16
+- Architecture: x64
+  InstallerLocale: de
+  InstallerSha256: 7136FF3D80ABF1BB915B2EE927105D4F6E6D65D5BD2D3AE9147ED8DF4402975E
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730d.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: el
+  InstallerSha256: B6CCB6B2ED6518E29525D6BCB724D71D0B3FA436F15380E3FD22163003FC7927
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730el.exe
+  ReleaseDate: 2026-12-16
+- Architecture: x64
+  InstallerLocale: hu
+  InstallerSha256: 65604B0CE6F97F8FF67F55231CCBB98125C6D10A953C3E37FA682ACB6745E26C
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730hu.exe
+  ReleaseDate: 2026-12-16
+- Architecture: x64
+  InstallerLocale: id
+  InstallerSha256: FDF55A7CFECCFA54828C5127935883BC867F739913284197D3915091FEA1D3B7
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730id.exe
+  ReleaseDate: 2026-12-20
+- Architecture: x64
+  InstallerLocale: ja
+  InstallerSha256: 6F8CC9A141368247337FA17024166E559CE29181C795B302BB4C171FA6629C19
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730jp.exe
+  ReleaseDate: 2026-12-22
+- Architecture: x64
+  InstallerLocale: ko
+  InstallerSha256: 543E5ECC4FA453132630445E0A7E0D0EC9E9F102837E004783A355E11E4BF788
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730kr.exe
+  ReleaseDate: 2026-12-15
+- Architecture: x64
+  InstallerLocale: lt
+  InstallerSha256: C8B77CFE8ADE105A977723272BBFFF6208D51F541BDC7ED0396F308896D49E38
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730lt.exe
+  ReleaseDate: 2026-12-24
+- Architecture: x64
+  InstallerLocale: mn-MN
+  InstallerSha256: 84BA06178AEA34974F05F23E187F59536C6A0DED220B355721737270E81D5027
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730mn.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: pl
+  InstallerSha256: 6963DE3ED9C441B6EC9CF46F17C5AAAE0634BBC532D05334872880933D99D361
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730pl.exe
+  ReleaseDate: 2026-12-24
+- Architecture: x64
+  InstallerLocale: pt-PT
+  InstallerSha256: 97C9F92C7652ACAC72F2D1B16DF733E31C9DE85910B0E58BDFB68F090A8E0D88
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730pt.exe
+  ReleaseDate: 2026-12-19
+- Architecture: x64
+  InstallerLocale: pt-BR
+  InstallerSha256: 025C8D56509550743F164FB45E947D16D3FC4EAEB621B58484881B6CA6AE6C25
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730br.exe
+  ReleaseDate: 2026-12-16
+- Architecture: x64
+  InstallerLocale: ru
+  InstallerSha256: 77302E47892488B5CDD4321790C41FB043EA21FC69AD3321DA9A39EEFAF50ADF
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730ru.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: sk
+  InstallerSha256: B6B79EB9179B6AEE53D06366FAC598C98E19D66CFD1DE58E1C4627DB43E930E0
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730sk.exe
+  ReleaseDate: 2026-12-22
+- Architecture: x64
+  InstallerLocale: sl
+  InstallerSha256: 82A0A17058B61AF3CAB108E5B948A8E75E2ADBC5736A330BF37CD6A3C275AFB5
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730slv.exe
+  ReleaseDate: 2026-12-20
+- Architecture: x64
+  InstallerLocale: es
+  InstallerSha256: E7782F740131657D1A8B0B37C1FDAF1E669A2AC2D6AD0FBC0BA9A5091E19C6C8
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730es.exe
+  ReleaseDate: 2026-12-16
+- Architecture: x64
+  InstallerLocale: es-MX
+  InstallerSha256: 74F705B8E173FC4C7F51F07A8983389545B42CB2F5867D1A00253E7E2EDF5CDD
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730esla.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: sv
+  InstallerSha256: 00EEB1FFAAE0C06E340B42D41EF97D74D54CB48687A9B4EF00192AE7B856546C
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730sw.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: th
+  InstallerSha256: 7279B9A780D8314DFFDC38E6D48D232BDA4B2277C9A6D1EFACB536428BA5B6FD
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730th.exe
+  ReleaseDate: 2026-12-19
+- Architecture: x64
+  InstallerLocale: tr
+  InstallerSha256: 6EA6CE0886AE842F28073CD76B039F6EC061FD9B1BA47D83BE9D3B699BA96683
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730tr.exe
+  ReleaseDate: 2026-12-15
+- Architecture: x64
+  InstallerLocale: uk
+  InstallerSha256: 427A43A458FB8B33EE92C4113F9EA7C1350ACB45080BACB463687C3632DA88E4
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730uk.exe
+  ReleaseDate: 2026-12-22
+- Architecture: x64
+  InstallerLocale: uz-Latn
+  InstallerSha256: 5E4206A4D168EA3376D1EFBFAA59D86C9FA3F6D911AEF9252922DB68CD3C873D
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730uz.exe
+  ReleaseDate: 2026-12-14
+- Architecture: x64
+  InstallerLocale: vi
+  InstallerSha256: 5A89666BC9174F55450692185C02BD6977742BEDB8BA07E94E000BFA44383D3D
+  InstallerUrl: https://www.rarlab.com/rar/winrar-x64-730vn.exe
+  ReleaseDate: 2026-12-16
+License: Proprietary
+LicenseUrl: https://www.win-rar.com/winrarlicense.html
+Localization:
+- Description: "- WinRAR ist ein leistungsf\xE4higes Packprogramm mit vielen integrierten
+    zus\xE4tzlichen Funktionen, welches Ihnen bei der Organisation Ihrer komprimierten
+    Archive behilflich ist.\n- WinRAR setzt sich von der Vielzahl an verschiedenen
+    Kompressionsprogrammen ab, wenn es ums Packen geht. Durch die konsequente Erstellung
+    von kleineren Archiven ist WinRAR oftmals schneller als die Konkurrenz. Dadurch
+    sparen Sie nicht nur Speicherplatz, sondern auch Kosten und wertvolle Arbeitszeit.\n-
+    WinRAR unterst\xFCtzt neben dem RAR Format auch alle alle g\xE4ngigen Komprimierungsformate
+    (ZIP, CAB, ARJ, LZH, TAR, GZip, UUE, ISO, BZIP2, Z und 7-Zip).\n- WinRAR ist ideal
+    f\xFCr Multimedia-Dateien, f\xFCr diese automatisch das am besten geeignete Komprimierungsverfahren
+    ausgew\xE4hlt wird. Der spezielle Kompressionsalgorithmus packt Multimedia-Dateien,
+    ausf\xFChrbare Dateien und Programmbibliotheken besonders gut.\n- WinRAR unterst\xFCtzt
+    gesplittete Archive (sogenannte Multi-Volumen, wobei Volumen Teile des Gesamtarchivs
+    darstellen). Grosse Archive k\xF6nnen so auf mehreren Disketten oder anderen wechselbaren
+    Medien gespeichert werden.\n- WinRAR ist ebenso ideal, wenn Sie Daten \xFCber
+    das Internet \xFCbertragen wollen. Seine 256-bit Verschl\xFCsselung und Authentit\xE4tspr\xFCfungstechnologie
+    geben Ihnen die Sicherheit nach der Sie gesucht haben.\n- WinRAR ist ein Trial
+    Product, das heisst, dass Sie die Software ausgiebig testen k\xF6nnen. Das Programm
+    kann von Ihnen 40 Tage v\xF6llig kostenfrei genutzt werden, bevor Sie sich f\xFCr
+    einen Kauf entscheiden!\n- WinRAR Lizenzen sind f\xFCr alle verf\xFCgbaren Sprachen
+    und Betriebssysteme g\xFCltig. Wenn Sie mehrere Lizenzen gekauft haben, k\xF6nnen
+    Sie diese sowohl auf verschiedenen Betriebssystemen als auch in verschiedenen
+    Sprachen entsprechend Ihrer Bed\xFCrfnisse nutzen."
+  PackageLocale: de-CH
+- CopyrightUrl: https://www.win-rar.com/winrarlicense.html?L=1
+  Description: "- WinRAR ist ein leistungsf\xE4higes Packprogramm mit vielen integrierten
+    zus\xE4tzlichen Funktionen, welches Ihnen bei der Organisation Ihrer komprimierten
+    Archive behilflich ist.\n- WinRAR setzt sich von der Vielzahl an verschiedenen
+    Kompressionsprogrammen ab, wenn es ums Packen geht. Durch die konsequente Erstellung
+    von kleineren Archiven ist WinRAR oftmals schneller als die Konkurrenz. Dadurch
+    sparen Sie nicht nur Speicherplatz, sondern auch Kosten und wertvolle Arbeitszeit.\n-
+    WinRAR unterst\xFCtzt neben dem RAR Format auch alle alle g\xE4ngigen Komprimierungsformate
+    (ZIP, CAB, ARJ, LZH, TAR, GZip, UUE, ISO, BZIP2, Z und 7-Zip).\n- WinRAR ist ideal
+    f\xFCr Multimedia-Dateien, f\xFCr diese automatisch das am besten geeignete Komprimierungsverfahren
+    ausgew\xE4hlt wird. Der spezielle Kompressionsalgorithmus packt Multimedia-Dateien,
+    ausf\xFChrbare Dateien und Programmbibliotheken besonders gut.\n- WinRAR unterst\xFCtzt
+    gesplittete Archive (sogenannte Multi-Volumen, wobei Volumen Teile des Gesamtarchivs
+    darstellen). Gro\xDFe Archive k\xF6nnen so auf mehreren Disketten oder anderen
+    wechselbaren Medien gespeichert werden.\n- WinRAR ist ebenso ideal, wenn Sie Daten
+    \xFCber das Internet \xFCbertragen wollen. Seine 256-bit Verschl\xFCsselung und
+    Authentit\xE4tspr\xFCfungstechnologie geben Ihnen die Sicherheit nach der Sie
+    gesucht haben.\n- WinRAR ist ein Trial Product, das hei\xDFt, dass Sie die Software
+    ausgiebig testen k\xF6nnen. Das Programm kann von Ihnen 40 Tage v\xF6llig kostenfrei
+    genutzt werden, bevor Sie sich f\xFCr einen Kauf entscheiden!\n- WinRAR Lizenzen
+    sind f\xFCr alle verf\xFCgbaren Sprachen und Betriebssysteme g\xFCltig. Wenn Sie
+    mehrere Lizenzen gekauft haben, k\xF6nnen Sie diese sowohl auf verschiedenen Betriebssystemen
+    als auch in verschiedenen Sprachen entsprechend Ihrer Bed\xFCrfnisse nutzen."
+  License: "Propriet\xE4re"
+  LicenseUrl: https://www.win-rar.com/winrarlicense.html?L=1
+  PackageLocale: de-DE
+  PackageUrl: https://www.win-rar.com/?L=1
+  PrivacyUrl: https://www.win-rar.com/cookies.html?L=1
+  ShortDescription: "Komprimieren, Verschl\xFCsseln, Packen und Sichern mit nur einem
+    einzigen Programm."
+  Tags:
+  - archiv
+  - archivierer
+  - dekompression
+  - dekomprimieren
+  - extrahieren
+  - extrahierer
+  - kompression
+  - komprimieren
+  - rar
+  - unarchivieren
+  - unarchivierer
+  - unzip
+  - zip
+- Description: '- WinRAR is a powerful compression tool with many integrated additional
+    functions to help you organise your compressed archives.
+
+    - WinRAR puts you ahead of the crowd when it comes to compression. By consistently
+    creating smaller archives, WinRAR is often faster than the competition. This will
+    save you disk space, transmission costs AND valuable working time as well.
+
+    - WinRAR supports all popular compression formats (RAR, ZIP, CAB, ARJ, LZH, TAR,
+    GZip, UUE, ISO, BZIP2, Z and 7-Zip).
+
+    - WinRAR is ideal for multimedia files. WinRAR automatically recognises and selects
+    the best compression method. The special compression algorithm compresses multimedia
+    files, executables and object libraries particularly well.
+
+    - WinRAR allows you to split archives into separate volumes easily, making it
+    possible to save them on several disks.
+
+    - WinRAR is also ideal if you are sending data through the web. Its AES 256-bit
+    encryption and its authenticated signature technology will give you the peace
+    of mind you have been looking for.
+
+    - WinRAR is a trial product, meaning you have the chance to thoroughly test it.
+    The program can be used absolutely free of charge for 40 days!
+
+    - WinRAR licences are valid for all available language and platform versions.
+    If you have purchased several licences, you can even mix versions to meet your
+    own personal needs.'
+  PackageLocale: en-GB
+  PackageName: WinRAR
+  ShortDescription: Compress, Encrypt, Package and Backup with only one utility.
+  Tags:
+  - archive
+  - archiver
+  - compress
+  - compression
+  - decompress
+  - decompression
+  - extract
+  - extractor
+  - rar
+  - unarchive
+  - unarchiver
+  - unzip
+  - zip
+- Description: "- WinRAR \u662F\u4E00\u4E2A\u5F3A\u5927\u7684\u538B\u7F29\u6587\u4EF6\u7BA1\u7406\u5DE5\u5177\uFF0C\u5E76\u5E2E\u52A9\u60A8\u7BA1\u7406\u538B\u7F29\u6587\u4EF6\u3002\n-
+    WinRAR \u5728\u538B\u7F29\u8F6F\u4EF6\u9886\u57DF\u529B\u538B\u7FA4\u96C4\u3002\u5728\u4E0D\u65AD\u5B9E\u73B0\u66F4\u5C0F\u7684\u6587\u4EF6\u538B\u7F29\u4E0A\u9886\u5148\u7ADE\u4E89\u5BF9\u624B\uFF0C\u8282\u7701\u4E86\u4F60\u7684\u78C1\u76D8\u7A7A\u95F4\uFF0C\u4F20\u8F93\u6210\u672C\u4EE5\u53CA\u5B9D\u8D35\u7684\u5DE5\u4F5C\u65F6\u95F4\u3002\n-
+    WinRAR \u652F\u6301\u6240\u6709\u5E38\u7528\u538B\u7F29\u683C\u5F0F (RAR, ZIP,
+    CAB, ARJ, LZH, TAR, GZip, UUE, ISO, BZIP2, Z and 7-Zip)\u3002\n- WinRAR \u81EA\u52A8\u8BC6\u522B\u548C\u9009\u62E9\u6700\u4F73\u7684\u538B\u7F29\u65B9\u6CD5\uFF0C\u5BF9\u58F0\u97F3\u53CA\u56FE\u50CF\u6587\u4EF6\u53EF\u4EE5\u7528\u72EC\u7279\u7684\u591A\u5A92\u4F53\u538B\u7F29\u7B97\u6CD5\u5927\u5927\u63D0\u9AD8\u538B\u7F29\u7387\u3002\n-
+    WinRAR \u652F\u6301\u591A\u5377\u538B\u7F29\uFF0C\u5C06\u6587\u4EF6\u5206\u5272\u6210\u591A\u4E2A\u5377\u5206\u5F00\u50A8\u5B58\u3002\n-
+    \u5982\u679C\u4F60\u662F\u901A\u8FC7\u7F51\u7EDC\u53D1\u9001\u6570\u636E\uFF0CWinRAR
+    \u4F5C\u4E3A\u7406\u60F3\u7684\u8F6F\u4EF6\uFF0C\u5B83\u7684 256 \u4F4D\u5BC6\u7801\u52A0\u5BC6\u548C\u9A8C\u8BC1\u7B7E\u540D\u6280\u672F\u4F1A\u5C31\u662F\u4F60\u4E00\u76F4\u5728\u5BFB\u627E\u7684\u5B89\u5FC3\u4FDD\u969C\u3002\n-
+    WinRAR \u662F\u5171\u4EAB\u8F6F\u4EF6\uFF0C\u8FD9\u610F\u5473\u7740\u4F60\u6709\u673A\u4F1A\u83B7\u5F97
+    40 \u5929\u7684\u514D\u8D39\u4F53\u9A8C\uFF01\n- WinRAR \u8BB8\u53EF\u8BC1\u5BF9\u6240\u6709\u53EF\u7528\u7684\u8BED\u8A00\u548C\u64CD\u4F5C\u5E73\u53F0\u7684\u7248\u672C\u6709\u6548\u3002\u5982\u679C\u60A8\u8D2D\u4E70\u4E86\u8BB8\u53EF\u8BC1\uFF0C\u60A8\u751A\u81F3\u53EF\u4EE5\u6DF7\u5408\u4F7F\u7528\u5404\u79CD\u7248\u672C\uFF0C\u4EE5\u6EE1\u8DB3\u60A8\u7684\u4E2A\u4EBA\u9700\u8981\u3002"
+  Documentations:
+  - DocumentLabel: "\u5E38\u89C1\u95EE\u9898"
+    DocumentUrl: https://www.win-rar.com/faq.html
+  License: "\u4E13\u6709\u8F6F\u4EF6"
+  PackageLocale: zh-CN
+  PackageUrl: https://www.win-rar.com/?L=7
+  ShortDescription: "\u96C6\u6587\u4EF6\u538B\u7F29\u3001\u52A0\u5BC6\u3001\u6253\u5305\u548C\u6570\u636E\u5907\u4EFD\u4E3A\u4E00\u4F53\u7684\u5B9E\u7528\u8F6F\u4EF6"
+  Tags:
+  - rar
+  - zip
+  - "\u538B\u7F29"
+  - "\u5F52\u6863"
+  - "\u6253\u5305"
+  - "\u63D0\u53D6"
+  - "\u89E3\u5305"
+  - "\u89E3\u538B"
+ManifestType: merged
+ManifestVersion: 1.28.0
+Moniker: winrar
+PackageIdentifier: RARLab.WinRAR
+PackageLocale: en-US
+PackageName: WinRAR
+PackageUrl: https://www.win-rar.com/
+PackageVersion: 7.30.0
+PrivacyUrl: https://www.win-rar.com/cookies.html
+ProductCode: WinRAR archiver
+Publisher: win.rar GmbH
+PublisherSupportUrl: https://www.win-rar.com/support.html
+PublisherUrl: https://www.rarlab.com/
+ReleaseNotes: "1. Added decompression support for sparse files in TAR archives\n     in
+  both GNU TAR and PAX sparse formats. WinRAR attempts to create\n     Windows sparse
+  files when unpacking them and resorts to filling\n     sparse holes with 0 if it
+  is not possible.\n\n  2. New \"Tab size\" option in WinRAR \"Settings/Viewer\" defines
+  the internal\n     viewer tab size.\n\n  3. NTFS alternate data streams:\n\n     a)
+  command line RAR displays stream names when saving them to archive,\n        also
+  as when extracting or testing archived streams.\n        Previously they were processed
+  silently.\n\n        Stream positions in solid archiving display output can mismatch\n
+  \       their actual archive positions, because of internal buffering\n        applied
+  to groups of smaller files;\n\n     b) command line -kb switch and GUI WinRAR \"Keep
+  broken files\" option\n        are respected also for streams. If stream data is
+  damaged,\n        but still can be unpacked partially, these options preserve\n
+  \       unpacked data on disk. Previous versions deleted broken streams\n        regardless
+  of these options;\n\n     c) error message is displayed and exit code 6 is set if
+  stream\n        can't be opened when archiving. Previously such open errors\n        had
+  been ignored silently.\n\n  4. Commands 'l' and 'v' now recognize 'a' modifier,
+  even if 't' modifier\n     isn't present. It is allowed to use 'va', 'la' or 'vba'
+  to include\n     information about service archive blocks in the single line mode.\n
+  \    For example, \"rar va arc.rar\" can be used to view included\n     NTFS alternate
+  data streams in more concise single line listing.\n\n  5. New command line -da switch
+  can be used with 'x' and 'e' commands\n     to silently delete an unpacked archive
+  after successful extraction.\n     For RAR volumes it deletes the entire volume
+  set including\n     REV recovery volumes, if available. If used with -dr switch,\n
+  \    it places deleted files to Recycle Bin instead of removing them\n     permanently.\n\n
+  \ 6. Exit code 14 is added for file delete errors when using command line\n     switches
+  -da and -df.\n\n  7. New -lim switch sets the approximate limit to disk write,\n
+  \    memory usage and run time for RAR and WinRAR in the command line mode.\n     Processing
+  is aborted with exit code 15 if this limit is exceeded.\n\n  8. When creating an
+  archive, the new command line -ed1 switch excludes\n     only those folders, which
+  do not contain any files. Unlike -ed switch,\n     information about folders with
+  files is saved in archive,\n     so timestamps and other properties of such folders
+  are preserved\n     and restored when extracting.\n\n  9. If empty folder with the
+  same name as unpacking file exists\n     and overwrite has been confirmed by a user,
+  such folder is replaced\n     by the file. Previous versions failed with \"Access
+  is denied\" error\n     in this case.\n\n 10. Proper file and folder icons are displayed
+  in the overwrite prompt\n     when extracting a folder over existing file or file
+  over existing folder.\n     Previous versions displayed the existing item icon for
+  both source\n     and destination.\n\n 11. WinRAR issues an error when unpacking
+  a truncated .tar.xz archive.\n     Previous versions did it for truncated .xz archives,
+  but not for .tar.xz.\n\n 12. Unicode paths not mappable to current ANSI code page
+  are now allowed\n     for CAB volumes. Previous versions refused to unpack multivolume\n
+  \    CAB archives if their parent folder name couldn't be represented\n     in current
+  ANSI encoding.\n\n 13. WinRAR tree panel properly displays the current folder even
+  if path\n     depth exceeds 260 characters. Previous version stopped tracking\n
+  \    the current folder in tree panel, when exceeding this threshold.\n\n 14. Same
+  archive is produced for same data and options even if recovery\n     record is included
+  into archive. Previously, if multiple copies\n     of archive with recovery record
+  had been created for same data\n     and options, all such copies always were different.\n\n
+  15. Security related fixes:\n\n     a) fixed a crash in unrar.dll library caused
+  by excessive function\n        recursion;\n\n     b) additional output filtering
+  in console RAR to prevent abusing\n        special characters in file names or archive
+  comment to hide\n        information from users;\n\n     c) to prevent performance
+  degradation and excessive memory use,\n        extraction command doesn't restore
+  missing volumes using REV files\n        if total number of volumes exceeds 4096
+  or number of missing\n        volumes exceeds 1024.\n\n        Click on REV file
+  in WinRAR or use the command line mode \"RC\"\n        command to avoid this limit;\n\n
+  \    d) hard link extraction is blocked by default if hard link target\n        includes
+  symlinks. It prevents linking to a file in symlinked folder\n        and potentially
+  overwriting such file.\n\n        By default WinRAR doesn't create symlinks pointing
+  outside of\n        destination folder. So overwriting a file outside of destination\n
+  \       folder was possible only if such symlink had been created\n        in the
+  destination folder by another tool before starting extraction;\n\n     e) existing
+  symlinks are removed before overwriting to prevent\n        utilizing link chains
+  to create a file outside of destination path.\n        Such link chains allowed
+  to create a file outside of destination path\n        in RAR version for Unix, also
+  as in UnRAR.dll library for Unix,\n        but not in WinRAR or UnRAR.dll library
+  for Windows;\n\n     f) Mark of the Web data wasn't set for extracted symbolic or
+  hard links\n        unless a link target matched one of extensions specified\n        in
+  \"Propagate mark of the Web\" option. If this option was set to\n        \"For all
+  files\", both link itself and its target properly received\n        Mark of the
+  Web;\n\n     g) fixed a vulnerability allowing to create a file outside of destination\n
+  \       path in Unix versions of RAR and UnRAR library;\n\n     h) fixed out-of-bounds
+  read in RAR extraction code resulting in crash\n        when decompressing a corrupt
+  archive. It also affects UnRAR library;\n\n     i) multiple symlink processing and
+  memory safety issues, which also\n        affect UnRAR library;\n\n     j) command
+  line -ad switch path processing hardening.\n\n     We are thankful to Mohammad Ebrahim,
+  Wolvsec @ University of Michigan,\n     for reporting items a) - d), to Landon Peng
+  (Lunbun LLC) working with\n     TrendAI Zero Day Initiative, also as to Tong Liu
+  (Lyutoon), for reporting\n     item e) independently, to Muhammad Awais for reporting
+  item f),\n     to Nguyen Tran Thanh Lam (@c240030) of Nanyang Technological University\n
+  \    for reporting issues g) and h) to Arjun Basnet, Securin for reporting\n     issues
+  g), h) and i), to Immanuel Tikhonov, github.com/immanuwell\n     for reporting the
+  issue j).\n\n 16. Bugs fixed:\n\n     a) RAR4 recovery volumes based data recovery
+  was failed with\n        seek error if one of REV files was less than 7 bytes. It
+  happened\n        even if other files were valid and allowed successful recovery;\n\n
+  \    b) encrypted multivolume archive created reading stdin data\n        with -si
+  switch could fail to unpack with erroneous checksum\n        error message."
+ReleaseNotesUrl: https://www.win-rar.com/whatsnew.html
+Scope: machine
+ShortDescription: Compress, Encrypt, Package and Backup with only one utility.
+Tags:
+- archive
+- archiver
+- compress
+- compression
+- decompress
+- decompression
+- extract
+- extractor
+- rar
+- unarchive
+- unarchiver
+- unzip
+- zip
+UpgradeBehavior: install

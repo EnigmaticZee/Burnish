@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using Burnish.Core;
 
 namespace Burnish.Windows
@@ -40,18 +39,9 @@ namespace Burnish.Windows
         {
             using (var catalogue = WinGetCatalogue.Open(DataFolder, report))
             {
-                var matcher = new Matcher(catalogue, IsArm());
+                var matcher = new Matcher(catalogue, Pc.NativeChip() == "arm64");
                 report.Results = Decider.WithoutTwins(apps.Select(a => Decider.Decide(a, a.Kind == InstallKind.StoreApp ? Match.None : matcher.Find(a))).ToList());
             }
         }
-
-        /// <summary>The PC's own chip, even when Burnish itself is being translated.</summary>
-        static bool IsArm() => IsWow64Process2(GetCurrentProcess(), out _, out ushort native) && native == 0xAA64;
-
-        [DllImport("kernel32.dll")]
-        static extern IntPtr GetCurrentProcess();
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        static extern bool IsWow64Process2(IntPtr process, out ushort processMachine, out ushort nativeMachine);
     }
 }

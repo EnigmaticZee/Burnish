@@ -1,0 +1,154 @@
+Author: Martin Prikryl
+Copyright: "Copyright \xA9 2000-2026 Martin Prikryl"
+CopyrightUrl: https://winscp.net/docs/license
+Description: WinSCP is an open source free SFTP client, FTP client, WebDAV client,
+  S3 client and SCP client and file manager for Windows. Its main function is file
+  transfer between a local and a remote computer. Beyond this, WinSCP offers scripting
+  and basic file manager functionality.
+Documentations:
+- DocumentLabel: Documentation
+  DocumentUrl: https://winscp.net/docs
+Installers:
+- AppsAndFeaturesEntries:
+  - ProductCode: winscp3_is1
+  Architecture: x86
+  ElevationRequirement: elevatesSelf
+  InstallationMetadata:
+    DefaultInstallLocation: '%LocalAppData%\Programs\WinSCP'
+  InstallerSha256: 28BFCEAB73C0F1E3707E683C6264EF8FABE77183C2700027F35E0BA8DAE25AAF
+  InstallerSwitches:
+    Custom: /CURRENTUSER
+  InstallerType: inno
+  InstallerUrl: https://sourceforge.net/projects/winscp/files/WinSCP/6.7.2/WinSCP-6.7.2-Setup.exe/download
+  ProductCode: winscp3_is1
+  Scope: user
+- AppsAndFeaturesEntries:
+  - ProductCode: winscp3_is1
+  Architecture: x86
+  ElevationRequirement: elevatesSelf
+  InstallationMetadata:
+    DefaultInstallLocation: '%ProgramFiles%\WinSCP'
+  InstallerSha256: 28BFCEAB73C0F1E3707E683C6264EF8FABE77183C2700027F35E0BA8DAE25AAF
+  InstallerSwitches:
+    Custom: /ALLUSERS
+  InstallerType: inno
+  InstallerUrl: https://sourceforge.net/projects/winscp/files/WinSCP/6.7.2/WinSCP-6.7.2-Setup.exe/download
+  ProductCode: winscp3_is1
+  Scope: machine
+- AppsAndFeaturesEntries:
+  - ProductCode: '{D2D6C472-AB89-4422-932A-8DE5BA9A488A}'
+    UpgradeCode: '{029F9450-CFEF-4408-A2BB-B69ECE29EB18}'
+  Architecture: x86
+  InstallationMetadata:
+    DefaultInstallLocation: '%ProgramFiles(x86)%\WinSCP'
+  InstallerSha256: 00C8596276AF5428BD0A79205B522AB760987AD7B38BD01BC0F7FE5143471C2E
+  InstallerSwitches:
+    InstallLocation: INSTALLDIR="<INSTALLPATH>"
+  InstallerType: wix
+  InstallerUrl: https://sourceforge.net/projects/winscp/files/WinSCP/6.7.2/WinSCP-6.7.2.msi/download
+  ProductCode: '{D2D6C472-AB89-4422-932A-8DE5BA9A488A}'
+  Scope: machine
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/winscp/winscp/blob/HEAD/license.txt
+Localization:
+- Description: "WinSCP \u662F\u4E00\u6B3E\u5F00\u6E90\u514D\u8D39/\u81EA\u7531\u7684
+    Windows \u5E73\u53F0 SFTP \u5BA2\u6237\u7AEF\u3001FTP \u5BA2\u6237\u7AEF\u3001WebDAV
+    \u5BA2\u6237\u7AEF\u3001S3 \u5BA2\u6237\u7AEF\u548C SCP \u5BA2\u6237\u7AEF\u4EE5\u53CA\u6587\u4EF6\u7BA1\u7406\u5668\u3002\u5176\u4E3B\u8981\u529F\u80FD\u662F\u5728\u672C\u5730\u8BA1\u7B97\u673A\u4E0E\u8FDC\u7A0B\u8BA1\u7B97\u673A\u4E4B\u95F4\u4F20\u8F93\u6587\u4EF6\u3002\u6B64\u5916\uFF0CWinSCP
+    \u8FD8\u63D0\u4F9B\u811A\u672C\u652F\u6301\u548C\u57FA\u672C\u7684\u6587\u4EF6\u7BA1\u7406\u529F\u80FD\u3002"
+  Documentations:
+  - DocumentLabel: "\u6587\u6863"
+    DocumentUrl: https://winscp.net/docs
+  PackageLocale: zh-CN
+  ShortDescription: "\u9002\u7528\u4E8E Windows \u7684\u514D\u8D39/\u81EA\u7531 SFTP\u3001SCP\u3001S3
+    \u548C FTP \u5BA2\u6237\u7AEF"
+  Tags:
+  - ftp
+  - ftps
+  - s3
+  - scp
+  - sftp
+  - webdav
+  - "\u4F20\u8F93"
+  - "\u6587\u4EF6"
+ManifestType: merged
+ManifestVersion: 1.28.0
+Moniker: winscp
+PackageIdentifier: WinSCP.WinSCP
+PackageLocale: en-US
+PackageName: WinSCP
+PackageUrl: https://winscp.net/
+PackageVersion: 6.7.2
+PrivacyUrl: https://winscp.net/docs/privacy
+Protocols:
+- dav
+- davs
+- ftp
+- ftpes
+- ftps
+- s3
+- scp
+- sftp
+- ssh
+- winscp-dav
+- winscp-davs
+- winscp-ftp
+- winscp-ftpes
+- winscp-ftps
+- winscp-http
+- winscp-https
+- winscp-s3
+- winscp-scp
+- winscp-sftp
+- winscp-ssh
+Publisher: Martin Prikryl
+PublisherSupportUrl: https://winscp.net/docs/support
+PublisherUrl: https://winscp.net/
+ReleaseDate: 2026-12-10
+ReleaseNotes: '- Translation completed: Icelandic.
+
+  - TLS/SSL core upgraded to OpenSSL 3.5.10.
+
+  - XML parser upgraded to Expat 2.11.0.
+
+  - Support for Diffoniq in Compare Files extension. 2499
+
+  - Centering on dialogs on workarea instead of whole screen.
+
+  - Showing warning when pasting a session URL with unsafe settings as an actual warning.
+
+  - Providing help when access is denied while writing an INI file.
+
+  - Security fix: Data connections accept any certificate after a full TLS handshake.
+  2500
+
+  - Bug fix: Failure when saving configuration (typically to an INI file) fails. 2487
+
+  - Bug fix: Column header text color is dark over black background in dark mode in
+  combination with light session color. 2489
+
+  - Bug fix: Failure when SCP upload fails. 2492
+
+  - Bug fix: After completing command-line synchronization while WinSCP is in background,
+  clicking taskbar button puts information box behind the synchronization checklist.
+
+  - Bug fix: Standalone top level dialog boxes were not centered on the screen.
+
+  - Bug fix: OpenSSH directive GSSAPIDelegateCredentials is imported incorrectly.
+  2493
+
+  - Bug fix: Failure when importing OpenSSH session with cyclic proxy jump. 2494
+
+  - Bug fix: SFTP connection is unnecessary aborted with misleading error message
+  when write to a remote file fails during upload. 2498'
+ReleaseNotesUrl: https://winscp.net/eng/docs/history#6.7.2
+ShortDescription: Free SFTP, SCP, S3 and FTP client for Windows
+Tags:
+- file
+- ftp
+- ftps
+- s3
+- scp
+- sftp
+- transfer
+- webdav
+UpgradeBehavior: install

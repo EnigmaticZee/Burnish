@@ -1,0 +1,127 @@
+AppsAndFeaturesEntries:
+- DisplayName: qBittorrent
+  ProductCode: qBittorrent
+  Publisher: The qBittorrent project
+Author: 'Sledgehammer999 <sledgehammer999@qbittorrent.org>
+
+  Christophe Dumez <chris@qbittorrent.org>'
+Copyright: "Copyright \xA9 2006-2026 The qBittorrent project"
+Description: 'qBittorrent is a bittorrent client programmed in C++ / Qt that uses
+  libtorrent (sometimes called libtorrent-rasterbar) by Arvid Norberg.
+
+  It aims to be a good alternative to all other bittorrent clients out there. qBittorrent
+  is fast, stable and provides unicode support as well as many features.'
+Documentations:
+- DocumentLabel: Wiki
+  DocumentUrl: https://github.com/qbittorrent/qBittorrent/wiki
+ElevationRequirement: elevatesSelf
+FileExtensions:
+- torrent
+Icons:
+- IconFileType: ico
+  IconResolution: custom
+  IconSha256: c5c6da117b4319f378fc2523b6b6299048db5ec7783097b5629cd61ba516d833
+  IconTheme: default
+  IconUrl: https://cdn.winget.microsoft.com/icons/c5c6da117b4319f378fc2523b6b6299048db5ec7783097b5629cd61ba516d833.ico
+InstallerType: nullsoft
+Installers:
+- Architecture: x64
+  InstallerSha256: BE11DA32EEAEDBA833C0C05A01F763F0528C41AFD020ADDFDF0F5C9B8D2F0984
+  InstallerUrl: https://github.com/qbittorrent/qBittorrent/releases/download/release-5.3.2/qbittorrent_5.3.2_x64_setup.exe
+License: GPL-3.0
+LicenseUrl: https://github.com/qbittorrent/qBittorrent/blob/master/COPYING
+Localization:
+- Author: 'Sledgehammer999 <sledgehammer999@qbittorrent.org>
+
+    Christophe Dumez <chris@qbittorrent.org>'
+  Copyright: "\u7248\u6743\u6240\u6709 \xA9 2006-2026 The qBittorrent project"
+  Description: "qBittorrent \u662F\u4E00\u6B3E\u4F7F\u7528 C++ / Qt \u7F16\u5199\u7684
+    bittorrent \u5BA2\u6237\u7AEF\uFF0C\u4F7F\u7528\u4E86 Arvid Norberg \u7684 libtorrent\uFF08\u6709\u65F6\u4E5F\u88AB\u79F0\u4E3A
+    libtorrent-rasterbar\uFF09\u3002\n\u5B83\u65E8\u5728\u6210\u4E3A\u6240\u6709\u5176\u5B83
+    bittorrent \u5BA2\u6237\u7AEF\u7684\u826F\u597D\u66FF\u4EE3\u54C1\u3002qBittorrent
+    \u5FEB\u901F\u3001\u7A33\u5B9A\uFF0C\u5E76\u63D0\u4F9B unicode \u652F\u6301\u7B49\u7279\u6027\u3002"
+  Documentations:
+  - DocumentLabel: Wiki
+    DocumentUrl: https://github.com/qbittorrent/qBittorrent/wiki
+  License: GPL-3.0
+  LicenseUrl: https://github.com/qbittorrent/qBittorrent/blob/master/COPYING
+  PackageLocale: zh-CN
+  PackageName: qBittorrent
+  PackageUrl: https://www.qbittorrent.org/
+  Publisher: The qBittorrent project
+  PublisherSupportUrl: https://github.com/qbittorrent/qBittorrent/issues
+  PublisherUrl: https://www.qbittorrent.org/
+  ReleaseNotesUrl: https://www.qbittorrent.org/news
+  ShortDescription: "\u514D\u8D39\uFF08\u81EA\u7531\uFF09\u53EF\u9760\u7684 P2P Bittorent
+    \u5BA2\u6237\u7AEF"
+  Tags:
+  - p2p
+  - "\u4E0A\u4F20"
+  - "\u4E0B\u8F7D"
+  - "\u5171\u4EAB"
+  - "\u5206\u4EAB"
+  - "\u78C1\u529B\u94FE\u63A5"
+  - "\u78C1\u94FE"
+  - "\u79CD\u5B50"
+ManifestType: merged
+ManifestVersion: 1.28.0
+PackageIdentifier: qBittorrent.qBittorrent
+PackageLocale: en-US
+PackageName: qBittorrent
+PackageUrl: https://www.qbittorrent.org/
+PackageVersion: 5.3.2
+ProductCode: qBittorrent
+Protocols:
+- magnet
+Publisher: The qBittorrent project
+PublisherSupportUrl: https://github.com/qbittorrent/qBittorrent/issues
+PublisherUrl: https://www.qbittorrent.org/
+ReleaseDate: 2026-12-24
+ReleaseNotes: '- BUGFIX: Correctly update item-by-path mapping on folder renamed (glassez)
+  #25135
+
+  - BUGFIX: Ignore invalid port mapping handles (jsavyasachi) #25260
+
+  - BUGFIX: Suppress the misleading Qt translation warning for English (pederbe) #25453
+
+  - BUGFIX: Fix crash when exiting after downloads complete (droplet-gag-saint) #25459
+
+  - BUGFIX: Query torrent and files progress with the same granularity (glassez) #25474
+
+  - BUGFIX: Avoid separate event loop in RaisedMessageBox static methods (glassez)
+  #25547
+
+  - BUGFIX: Fix crash when merging trackers to removed torrent (savef) #25556
+
+  - WEBUI: Open Transfers if the saved tab is hidden (ThanhNguyxn07) #25559
+
+  - WEBUI: Don''t expire connections mid-request (zichen0116) #25563
+
+  - PLUGINS: Expose TorrentOperatingMode to Lua (glassez) #25418
+
+  - PLUGINS: Make ShareLimitsMode fields writable by Lua plugins (glassez) #25419
+
+  - PLUGINS: Fix Lua functions cannot be called with some argument types (glassez)
+  #25430
+
+  - PLUGINS: Expose Tag to Lua (glassez) #25431
+
+  - WINDOWS: NSIS: Revise "start qBittorrent on Windows startup" (Chocobo1) #25342
+
+  - WINDOWS: NSIS: Prevent finish page re-entrancy hang (matheusmonteiro15) #25584
+
+  - MACOS: Fix deletion checkbox alignment (tirlarim) #25274'
+ReleaseNotesUrl: https://github.com/qbittorrent/qBittorrent/releases/tag/release-5.3.2
+Scope: machine
+ShortDescription: Free and reliable P2P Bittorent client.
+Tags:
+- bittorrent
+- bt
+- download
+- magnet
+- p2p
+- share
+- sharing
+- torrent
+- upload
+UpgradeBehavior: install

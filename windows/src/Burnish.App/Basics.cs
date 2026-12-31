@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime;
 using System.Runtime.CompilerServices;
@@ -37,6 +38,17 @@ namespace Burnish.App
         public event EventHandler CanExecuteChanged { add { } remove { } }
         public bool CanExecute(object parameter) => true;
         public void Execute(object parameter) => action(parameter);
+    }
+
+    static class WebPage
+    {
+        /// <summary>Only ever a web page: the address comes from a catalogue, not from us.</summary>
+        public static void Open(string address)
+        {
+            if (!Core.Source.IsSecure(address)) return;
+            try { Process.Start(new ProcessStartInfo(new Uri(address).AbsoluteUri) { UseShellExecute = true }); }
+            catch (Win32Exception) { /* a PC without a browser */ }
+        }
     }
 
     static class Memory

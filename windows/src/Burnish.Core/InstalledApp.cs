@@ -2,6 +2,9 @@ namespace Burnish.Core
 {
     public enum InstallKind { Desktop, StoreApp, Sideloaded }
 
+    /// <summary>The kind of installer that put an app here. An update has to be of the same kind.</summary>
+    public enum SetupKind { Other, Msi, Inno, Burn }
+
     /// <summary>One app found on this PC, as Windows describes it.</summary>
     public sealed class InstalledApp
     {
@@ -21,6 +24,11 @@ namespace Burnish.Core
         public string IconPath;
         public int IconIndex;
         public InstallKind Kind;
+        public SetupKind Setup;
+        /// <summary>Installed for everyone on this PC, or for this person only.</summary>
+        public bool ForEveryone;
+        /// <summary>x64, x86 or arm64; null when nothing says which.</summary>
+        public string Chip;
 
         public string Version => string.IsNullOrWhiteSpace(ListedVersion) ? FileVersion : ListedVersion;
     }

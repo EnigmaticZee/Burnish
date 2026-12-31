@@ -11,9 +11,10 @@ using Burnish.Windows;
 
 namespace Burnish.App
 {
-    /// <summary>Installs updates. There isn't one yet: it comes with the refusal tests in the next stage.</summary>
+    /// <summary>Installs updates, and knows what is new in them.</summary>
     interface IUpdater
     {
+        PackageDetails DetailsOf(CheckResult result);
         Task RunAsync(UpdateRun run, bool runInstallers);
     }
 
@@ -88,8 +89,26 @@ namespace Burnish.App
                 large = old.large;
                 real = old.real;
             }
-            if (NewVersion == old.NewVersion) ticked = old.ticked;
+            if (NewVersion == old.NewVersion)
+            {
+                ticked = old.ticked;
+                Released = old.Released;
+                Notes = old.Notes;
+                NotesAddress = old.NotesAddress;
+                HasDetails = old.HasDetails;
+            }
             if (old.Answers.FirstOrDefault(a => a.Chosen) is Answer chosen && Answers.FirstOrDefault(a => a.Package?.Id == chosen.Package?.Id) is Answer same) same.Chosen = true;
+        }
+        public bool HasDetails { get; private set; }
+        /// <summary>What the catalogue says about the new version: its date and what changed.</summary>
+        public void Use(PackageDetails details)
+        {
+            HasDetails = true;
+            if (details == null) return;
+            if (details.Released is DateTime day) Released = day.ToString(day.Year == DateTime.Now.Year ? "d MMMM" : "d MMMM yyyy", CultureInfo.InvariantCulture);
+            Notes = details.Notes;
+            NotesAddress = details.NotesPage;
+            Changed();
         }
         public void DropLargeIcon() { large = null; readingLarge = false; }
 
@@ -127,8 +146,7 @@ namespace Burnish.App
         public string ReleasedLine => Released == null ? "" : $"Released {Released}{(Megabytes > 0 ? $", {Megabytes} MB" : "")}";
         public string Major => Result.IsMajorUpgrade ? "This is a major upgrade, which may cost money. Burnish leaves it unticked." : "";
         public string SafetyTitle => Safety != null ? "Safe to install." : "Where it comes from.";
-        public string SafetyText => Safety ?? $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}."
-            + (model.Updater == null ? " This early build only checks. It can't install yet." : "");
+        public string SafetyText => Safety ?? $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}. Its file is checked before anything runs.";
         public string NotesTitle => "What's new in " + NewVersion;
 
         // Skipped
@@ -187,7 +205,7 @@ namespace Burnish.App
         public void Refresh() => Changed();
     }
 
-    enum Stage { Waiting, Downloading, Checking, Installing, Updated, Refused, Skipped }
+    enum Stage { Waiting, Downloading, Checking, Asking, Installing, Updated, Refused, Skipped }
 
     /// <summary>One app's way through an update.</summary>
     sealed class RunItem : Observable
@@ -207,11 +225,43 @@ namespace Burnish.App
         /// <summary>Why it was refused, in plain words.</summary>
         public string Problem { get => problem; set { problem = value; Changed(); } }
 
+        // What only the person can answer
+        TaskCompletionSource<bool> answer;
+        public string Yes { get; private set; }
+        public bool IsAsking => stage == Stage.Asking;
+        public void Ask(string question, string yes, TaskCompletionSource<bool> waiting)
+        {
+            answer = waiting;
+            problem = question;
+            Yes = yes;
+            Stage = Stage.Asking;
+        }
+        public void Answer(bool yes)
+        {
+            if (stage != Stage.Asking) return;
+            problem = "";
+            Stage = Stage.Checking;
+            answer.TrySetResult(yes);
+        }
+
+        /// <summary>The app's own page, for updating it by hand.</summary>
+        public string Page { get; private set; } = "";
+        public bool HasPage => stage == Stage.Refused && Page.Length > 0;
+        public void End(Stage end, string why, string page)
+        {
+            problem = why;
+            Page = page;
+            Stage = end;
+        }
+
         public bool IsDone => stage == Stage.Updated;
+        public bool IsMoving => stage < Stage.Updated && stage != Stage.Asking;
+        public string ProblemTitle => stage == Stage.Asking ? "Burnish needs an answer" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not updated";
+        public string ProblemText => problem.Length == 0 ? "" : problem.TrimEnd('.') + ".";
         string Size => App.Megabytes > 0 ? $"{(int)(part * App.Megabytes)} of {App.Megabytes} MB" : $"{(int)(part * 100)}%";
-        public string Line => stage == Stage.Waiting ? "Waiting" : stage == Stage.Downloading ? "Downloading" : stage == Stage.Checking ? "Checking"
-            : stage == Stage.Installing ? "Installing" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not installed";
-        public string Where => stage == Stage.Refused ? problem : From.Length > 0 ? "From " + From : "";
+        public string Line => stage == Stage.Waiting ? "Waiting" : stage == Stage.Downloading ? "Downloading" : stage == Stage.Checking ? "Checking" : stage == Stage.Asking ? "Needs an answer"
+            : stage == Stage.Installing ? "Installing" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not updated";
+        public string Where => From.Length > 0 ? "From " + From : "";
         public string Label => stage == Stage.Downloading ? $"{(int)(part * 100)}%" : "";
         public void Refresh() => Changed();
         public string SizeLine => stage < Stage.Downloading ? "" : Size;
@@ -219,7 +269,7 @@ namespace Burnish.App
         {
             new Step("Download", stage, Stage.Downloading),
             new Step("Check nobody changed the file", stage, Stage.Checking),
-            new Step(Signer == null ? "Check the source, as it isn't signed" : "Check it is signed by " + Signer, stage, Stage.Checking),
+            new Step(Signer == null ? "Check where it comes from" : "Check it is signed by " + Signer, stage, Stage.Checking),
             new Step("Install " + App.NewVersion, stage, Stage.Installing),
         };
     }
@@ -244,7 +294,7 @@ namespace Burnish.App
     sealed class UpdateRun : Observable
     {
         RunItem selected;
-        bool stopping;
+        bool stopping, over;
 
         public UpdateRun(IEnumerable<AppItem> apps)
         {
@@ -256,8 +306,21 @@ namespace Burnish.App
         public RunItem Selected { get => selected; set => Set(ref selected, value); }
         /// <summary>The person asked to stop once the app being updated is finished.</summary>
         public bool Stopping { get => stopping; set { Set(ref stopping, value); Changed(nameof(CanStop)); } }
-        public bool CanStop => !stopping;
-        public string Summary => $"{Items.Count(i => i.IsDone)} of {Items.Count} done";
+        public bool CanStop => !stopping && !over;
+        /// <summary>Finishes the app being updated and leaves out the rest, also the ones waiting for an answer.</summary>
+        public void Stop()
+        {
+            Stopping = true;
+            foreach (var item in Items) item.Answer(false);
+        }
+        /// <summary>Everything is done, and the page stays until the person has seen what wasn't.</summary>
+        public bool IsOver { get => over; set { over = value; Changed(); } }
+        public bool AllWell => Items.All(i => i.IsDone && i.ProblemText.Length == 0);
+        /// <summary>Raised when an app needs an answer.</summary>
+        public event Action<RunItem> Wondering;
+        public void Wonder(RunItem item) => Wondering?.Invoke(item);
+        public string Summary => $"{Items.Count(i => i.IsDone)} of {Items.Count} " + (over ? "updated" : "done");
+        public string More => !over ? "You can keep working" : Items.All(i => i.IsDone) ? "Restart to finish" : Items.Count(i => !i.IsDone) + " left as they were";
         public double Overall => Items.Count == 0 ? 0 : Items.Sum(i => i.Stage >= Stage.Updated ? 1 : i.Part * 0.8) / Items.Count;
     }
 
@@ -289,7 +352,10 @@ namespace Burnish.App
             BringBack = new Do(() => { if (SkippedApp != null) { Choices.BringBack(SkippedApp.Result); SaveAndRefresh(); } });
             SaveAnswer = new Do(KeepAnswer);
             AskAgain = new Do(() => { if (InstalledApp != null) { Choices.AskAgain(InstalledApp.App); Save(); ShowFound(); } });
-            StopRun = new Do(() => { if (Run != null) Run.Stopping = true; });
+            StopRun = new Do(() => Run?.Stop());
+            CloseRun = new Do(() => Run = null);
+            SayYes = new Do(() => Run?.Selected?.Answer(true));
+            SayNo = new Do(() => Run?.Selected?.Answer(false));
         }
 
         public Choices Choices { get; }
@@ -299,6 +365,8 @@ namespace Burnish.App
         public Func<bool> AskHowToInstall { get; set; } = () => false;
         /// <summary>Raised with the updates worth a notification.</summary>
         public event Action<List<AppItem>> News;
+        /// <summary>Raised with a title and a line when an update needs the person or has ended.</summary>
+        public event Action<string, string> Told;
 
         public Do CheckAgain { get; }
         public Do UpdateTicked { get; }
@@ -308,6 +376,9 @@ namespace Burnish.App
         public Do SaveAnswer { get; }
         public Do AskAgain { get; }
         public Do StopRun { get; }
+        public Do CloseRun { get; }
+        public Do SayYes { get; }
+        public Do SayNo { get; }
 
         public Page Page { get => page; set { page = value; foreach (var a in all) a.Refresh(); Changed(); } }
 
@@ -335,16 +406,17 @@ namespace Burnish.App
 
         // ---- The words ----
         public bool IsChecking { get => checking; private set { checking = value; Changed(); } }
-        public bool CanCheck => !checking && run == null;
+        bool IsBusy => run != null && !run.IsOver;
+        public bool CanCheck => !checking && !IsBusy;
         public string CheckedText => checking ? "Checking now…" : checkedAt == null ? (problem.Length > 0 ? "The last check didn't finish" : "Not checked yet") : "Checked " + Ago(DateTime.UtcNow - checkedAt.Value);
         public string Problem { get => problem; private set { problem = value; Changed(); } }
-        public string PopupTitle => Updates.Count > 0 ? Count(Updates.Count, "update") : checking ? "Checking" : checkedAt == null ? "Burnish" : "Everything is up to date";
+        public string PopupTitle => IsBusy ? run.Summary : Updates.Count > 0 ? Count(Updates.Count, "update") : checking ? "Checking" : checkedAt == null ? "Burnish" : "Everything is up to date";
         public string EmptyTitle => checking ? "Looking for updates" : checkedAt == null ? "Not checked yet" : "Everything is up to date";
         public string EmptyText => problem.Length > 0 ? problem : checking ? "This takes a few seconds." : checkedAt == null ? "Press Check again to look for updates."
             : all.Any(a => a.Place == Place.CantCheck) ? $"{Count(all.Count(a => a.Place == Place.CantCheck), "app")} can't be checked. Installed shows which." : "Burnish will tell you when something new comes out.";
         public string NoneTitle => search.Trim().Length > 0 ? "No app by that name" : checking ? "Looking for apps" : EmptyTitle;
         public string NoneText => search.Trim().Length > 0 ? "Try fewer letters." : EmptyText;
-        public bool CanInstall => Updater != null && run == null;
+        public bool CanInstall => Updater != null && !IsBusy;
         int TickedCount => Updates.Count(u => u.Ticked);
         public bool CanUpdateTicked => CanInstall && TickedCount > 0;
         public string UpdateButton => TickedCount == 0 || Updates.Count == 1 ? "Update" : TickedCount == Updates.Count ? "Update all" : "Update " + TickedCount;
@@ -445,8 +517,16 @@ namespace Burnish.App
             Task.Run(() =>
             {
                 foreach (var item in items) if (!item.HasIcon) item.Icon = Icons.For(item.App);
+                foreach (var item in items) if (!item.HasDetails && item.NewVersion != null) Look(item);
                 Memory.GiveBack();
             });
+        }
+
+        void Look(AppItem item)
+        {
+            try { item.Use(Updater?.DetailsOf(item.Result)); }
+            // Only the notes and the date are missing then. The update itself asks again.
+            catch (Exception) { }
         }
 
         public void Show(IEnumerable<AppItem> items, DateTime when)
@@ -528,10 +608,14 @@ namespace Burnish.App
             var items = chosen.ToList();
             if (!CanInstall || items.Count == 0) return;
             if (Choices.RunInstallers == null && !AskHowToInstall()) return;
-            Run = new UpdateRun(items);
-            try { await Updater.RunAsync(Run, Choices.RunInstallers == true); }
-            catch (Exception e) { problem = "Updating stopped: " + e.Message; }
-            finally { Run = null; }
+            var mine = Run = new UpdateRun(items);
+            mine.PropertyChanged += (s, e) => Changed(nameof(PopupTitle));
+            mine.Wondering += item => Told?.Invoke(item.Name + " needs an answer", item.ProblemText);
+            await Updater.RunAsync(mine, Choices.RunInstallers == true);
+            mine.IsOver = true;
+            Told?.Invoke(mine.Summary, mine.AllWell ? "Everything went well." : "Open Burnish to see what's left.");
+            if (mine.AllWell) Run = null; // nothing left to read
+            else Changed();
             await CheckAsync();
         }
 

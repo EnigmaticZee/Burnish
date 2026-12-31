@@ -1,0 +1,89 @@
+Author: Spotify AB
+Copyright: "\xA9 2026 Spotify AB."
+Description: "With Spotify, it\u2019s easy to find the right music or podcast for
+  every moment \u2013 on your phone, your computer, your tablet and more.\nThere are
+  millions of tracks and episodes on Spotify. So whether you\u2019re behind the wheel,
+  working out, partying or relaxing, the right music or podcast is always at your
+  fingertips. Choose what you want to listen to, or let Spotify surprise you.\nYou
+  can also browse through the collections of friends, artists, and celebrities, or
+  create a radio station and just sit back."
+ElevationRequirement: elevationProhibited
+ExpectedReturnCodes:
+- InstallerReturnCode: 26
+  ReturnResponse: packageInUse
+InstallModes:
+- silent
+InstallerSwitches:
+  Log: /log-file "<LOGPATH>"
+  Silent: /silent /skip-app-launch
+  SilentWithProgress: /silent /skip-app-launch
+InstallerType: exe
+Installers:
+- Architecture: x64
+  InstallerSha256: CEBA3041C2748DFCF8849B24EA619C85F07082C2CF354429E6A3BC2B6869696D
+  InstallerUrl: https://download.scdn.co/SpotifyFullSetupX64.exe
+- Architecture: arm64
+  InstallerSha256: AB7EE71677CBF89EF4689964ABCFE7308B7832B8563E9124D8EF7230AAC5D387
+  InstallerUrl: https://download.scdn.co/SpotifyFullSetupARM64.exe
+License: Proprietary
+LicenseUrl: https://www.spotify.com/legal/end-user-agreement/
+Localization:
+- Author: Spotify AB
+  Copyright: "\u7248\u6743\u6240\u6709 \xA9 2026 Spotify AB\u3002"
+  Description: "\u65E0\u8BBA\u4F60\u662F\u4F7F\u7528\u624B\u673A\u3001\u7535\u8111\u3001\u5E73\u677F\u7535\u8111\u8FD8\u662F\u5176\u4ED6\u8BBE\u5907\uFF0CSpotify
+    \u90FD\u53EF\u52A9\u4F60\u8F7B\u677E\u627E\u5230\u5404\u79CD\u5E94\u666F\u7684\u97F3\u4E50\u6216\u64AD\u5BA2\u3002\nSpotify
+    \u6C47\u96C6\u6570\u767E\u4E07\u66F2\u76EE\u548C\u5355\u96C6\u3002\u56E0\u6B64\uFF0C\u65E0\u8BBA\u4F60\u662F\u5F00\u8F66\u3001\u953B\u70BC\u3001\u805A\u4F1A\u8FD8\u662F\u653E\u677E\uFF0C\u5408\u4F60\u53E3\u5473\u7684\u97F3\u4E50\u6216\u64AD\u5BA2\u59CB\u7EC8\u89E6\u624B\u53EF\u53CA\u3002\u4F60\u53EF\u4EE5\u9009\u62E9\u4E2D\u610F\u7684\u97F3\u4E50\uFF0C\u4E5F\u53EF\u4EE5\u8BA9
+    Spotify \u4E3A\u4F60\u64AD\u653E\u7CBE\u9009\u5185\u5BB9\u3002\n\u4F60\u8FD8\u53EF\u4EE5\u6D4F\u89C8\u597D\u53CB\u3001\u827A\u4EBA\u548C\u660E\u661F\u7684\u6536\u85CF\uFF0C\u6216\u521B\u5EFA\u5E7F\u64AD\u7535\u53F0\uFF0C\u7136\u540E\u8F7B\u677E\u60EC\u610F\u5730\u8046\u542C\u3002"
+  License: "\u4E13\u6709\u8F6F\u4EF6"
+  LicenseUrl: https://www.spotify.com/legal/end-user-agreement/
+  PackageLocale: zh-CN
+  PackageName: Spotify
+  PackageUrl: https://www.spotify.com/download/windows/
+  PrivacyUrl: https://www.spotify.com/legal/privacy-policy/
+  Publisher: Spotify AB
+  PublisherSupportUrl: https://support.spotify.com/
+  PublisherUrl: https://www.spotify.com/
+  PurchaseUrl: https://www.spotify.com/premium/
+  ShortDescription: "\u4F60\u559C\u6B22\u7684\u97F3\u4E50\u90FD\u5728 Spotify\u3002"
+  Tags:
+  - "\u4E13\u8F91"
+  - "\u5E7F\u64AD"
+  - "\u64AD\u5BA2"
+  - "\u6B4C\u5355"
+  - "\u6B4C\u624B"
+  - "\u6B4C\u66F2"
+  - "\u6D41\u5A92\u4F53"
+  - "\u827A\u4EBA"
+  - "\u8282\u76EE"
+  - "\u97F3\u4E50"
+  - "\u97F3\u9891"
+ManifestType: merged
+ManifestVersion: 1.28.0
+PackageIdentifier: Spotify.Spotify
+PackageLocale: en-US
+PackageName: Spotify
+PackageUrl: https://www.spotify.com/download/windows/
+PackageVersion: 1.3.14.3042.gfdd7fef95d9f
+PrivacyUrl: https://www.spotify.com/legal/privacy-policy/
+ProductCode: Spotify
+Publisher: Spotify AB
+PublisherSupportUrl: https://support.spotify.com/
+PublisherUrl: https://www.spotify.com/
+PurchaseUrl: https://www.spotify.com/premium/
+ReleaseDate: 2026-12-17
+Scope: user
+ShortDescription: "All the music you\u2019ll ever need."
+Tags:
+- 9ncbcszsjrsb
+- albums
+- artists
+- audio
+- episode
+- music-streaming
+- musicstreaming
+- playlists
+- podcasts
+- radio-playlists
+- songs
+- sound
+UpgradeBehavior: install

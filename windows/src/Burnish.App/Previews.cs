@@ -44,6 +44,9 @@ namespace Burnish.App
                     window.Open(Page.Updates);
                     model.Run = SampleRun(model);
                     Save(window, Name("updating"));
+                    model.Run.Selected = model.Run.Items[2];
+                    model.Run.Selected.Ask("This version comes from github.com/harbour/light, and Burnish can't confirm that earlier ones did too. The file matches its published checksum.", "Install it", new System.Threading.Tasks.TaskCompletionSource<bool>());
+                    Save(window, Name("needs-an-answer"));
                     model.Run = null;
                     model.Show(new List<AppItem>(), DateTime.UtcNow);
                     Save(window, Name("nothing-to-update"));
@@ -182,6 +185,7 @@ namespace Burnish.App
         /// <summary>Makes the buttons look ready in the pictures. It installs nothing.</summary>
         sealed class NoUpdater : IUpdater
         {
+            public PackageDetails DetailsOf(CheckResult result) => null;
             public System.Threading.Tasks.Task RunAsync(UpdateRun run, bool runInstallers) => System.Threading.Tasks.Task.CompletedTask;
         }
     }

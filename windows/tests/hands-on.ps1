@@ -1,7 +1,8 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check or rough.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough or install.
+# The install part really updates apps on this machine.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -69,7 +70,7 @@ if ($Part -in 'all', 'window') {
 $p = Start-Process $App -ArgumentList '--render-previews', "$PWD\hands-on\screens" -PassThru
 Check 'the pictures finish' ($p.WaitForExit(120000))
 if (Test-Path hands-on\screens\failed.txt) { Get-Content hands-on\screens\failed.txt | Write-Host }
-Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 24)
+Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 26)
 }
 
 # ---- Test entries whose right answer is known ----
@@ -198,7 +199,7 @@ Check 'pages: the old VLC is under Updates' ([bool](Find-Row $p 'VLC media playe
 Choose (Find-Row $p 'VLC media player'); Shot 'updates'
 $update = (Window-Of $p).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
   Where-Object { $_.Current.Name -match '^Update( all| \d+)?$' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
-Check 'pages: Update is off, because this build cannot install' ($update -and -not $update.Current.IsEnabled)
+Check 'pages: Update is ready' ($update -and $update.Current.IsEnabled)
 Press (Find $p 'Skip this one')
 Check 'pages: a skipped update leaves Updates' (-not (Find-Row $p 'VLC media player'))
 Choose (Find $p 'Skipped'); Shot 'skipped'
@@ -374,6 +375,88 @@ Check 'rough: high contrast can come and go' (-not $p.HasExited)
 Check 'rough: Windows noted no crash' (-not (Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error' } -ErrorAction SilentlyContinue | Where-Object Message -match 'Burnish'))
 Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 Remove-Item "$list\BurnishMany*", "$list\BurnishOdd*" -Recurse
+}
+
+if ($Part -in 'all', 'install') {
+$ErrorActionPreference = 'Continue'
+# ---- What Windows says about good and bad files ----
+$bad = New-Item -ItemType Directory -Force "$env:TEMP\burnish-bad"
+$good = Get-ChildItem "$env:ProgramFiles\PowerShell\7\pwsh.exe", "$env:ProgramFiles\Git\cmd\git.exe", "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+Copy-Item $good.FullName "$bad\signed.exe"
+$bytes = [IO.File]::ReadAllBytes("$bad\signed.exe"); $middle = [int]($bytes.Length / 2); $bytes[$middle] = $bytes[$middle] -bxor 1
+[IO.File]::WriteAllBytes("$bad\changed.exe", $bytes)
+Copy-Item $Cli "$bad\unsigned.exe"
+# The harmless file every virus scanner is meant to react to, put together here so no scanner reacts to this script.
+[IO.File]::WriteAllText("$bad\test-virus.com", 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR' + '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')
+function Inspect($file) { $said = (& $Cli inspect "$bad\$file" 2>&1 | Out-String).Trim(); Write-Host "$file`: $said"; $said }
+Check 'install: a signed file is seen as signed' ((Inspect 'signed.exe') -match 'Signed: Yes \S')
+Check 'install: one changed byte and its signature is broken' ((Inspect 'changed.exe') -match 'Signed: Broken')
+Check 'install: an unsigned file is seen as unsigned' ((Inspect 'unsigned.exe') -match 'Signed: No')
+$scanner = Get-MpComputerStatus -ErrorAction SilentlyContinue
+Write-Host "Windows' virus scanner: service $($scanner.AMServiceEnabled), scanning $($scanner.RealTimeProtectionEnabled), downloads $($scanner.IoavProtectionEnabled)"
+$virus = Inspect 'test-virus.com'
+if ($scanner.IoavProtectionEnabled) { Check 'install: the test virus is stopped' ($virus -notmatch 'nothing found') } else { Write-Host 'NOT TESTED  the virus scan: it is switched off on this machine' }
+
+# ---- Real updates of apps that came with this machine, one of each kind ----
+& $Cli check --all --csv | Set-Content -Encoding UTF8 hands-on\before.csv
+$before = Import-Csv hands-on\before.csv
+$before | Where-Object status -eq UpdateAvailable | Format-Table name, listed, file, new, package, confidence -AutoSize | Out-String -Width 200 | Write-Host
+$fm = "$env:ProgramFiles\7-Zip\7zFM.exe"
+$done = 0
+foreach ($id in '7zip.7zip', 'Kitware.CMake', 'JRSoftware.InnoSetup', 'LLVM.LLVM') {
+  $row = $before | Where-Object { $_.package -eq $id -and $_.status -eq 'UpdateAvailable' } | Select-Object -First 1
+  if (-not $row) { Write-Host "NOT TESTED  $id has no update here"; continue }
+  $wasOpen = $id -eq '7zip.7zip' -and (Test-Path $fm)
+  if ($wasOpen) { Start-Process $fm; Start-Sleep 3 }
+  $time = Measure-Command { $script:said = & $Cli update $id --yes 2>&1 | Out-String }
+  $code = $LASTEXITCODE
+  Write-Host "---- $id after $([math]::Round($time.TotalSeconds)) s, code $code`n$script:said"
+  Check "install: $id is updated" ($code -eq 0)
+  if ($code -eq 0) { $done++ }
+  if ($wasOpen) { Start-Sleep 3; Check 'install: 7-Zip was closed for it and is open again' ([bool](Get-Process 7zFM -ErrorAction SilentlyContinue)); Get-Process 7zFM -ErrorAction SilentlyContinue | Stop-Process }
+}
+Check 'install: at least three real updates went in' ($done -ge 3)
+& $Cli check --all --csv | Set-Content -Encoding UTF8 hands-on\between.csv
+$between = Import-Csv hands-on\between.csv
+foreach ($id in '7zip.7zip', 'Kitware.CMake', 'JRSoftware.InnoSetup') { $between | Where-Object package -eq $id | ForEach-Object { Write-Host "$($_.name): $($_.status) $($_.listed)" } }
+Check 'install: no downloads are left behind' (-not (Get-ChildItem "$env:LOCALAPPDATA\Burnish\updates" -ErrorAction SilentlyContinue))
+
+# ---- And in the app, the way a person does it ----
+$wanted = @($between | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -in 'Mozilla.Firefox', 'StrawberryPerl.StrawberryPerl', 'Google.Chrome', 'MongoDB.Server' })
+$rest = @{}; $between | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -notin $wanted.package } | ForEach-Object { $rest[$_.package] = $_.new }
+[IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", (@{ Skipped = $rest } | ConvertTo-Json -Compress))
+Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
+$p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 8; Shot 'install-ready'
+function Update-Button { (Window-Of $p).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
+  Where-Object { $_.Current.Name -match '^Update( all| \d+)?$' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1 }
+# The question comes in a window of its own, so wait for that.
+$button = Update-Button
+$button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 3; Shot 'install-first-question'
+function On-Desktop($name) { [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $name)) }
+$continue = On-Desktop 'Continue'
+Check 'install: it asks who runs the installers, once' ([bool]$continue)
+if ($continue) { Press $continue }
+$seen = @{}
+$over = Wait-Until {
+  $names = @(Names $p)
+  foreach ($stage in 'Downloading', 'Checking', 'Installing', 'Needs an answer') { if ($names -contains $stage -and -not $seen[$stage]) { $seen[$stage] = $true; Shot ('install-' + $stage.ToLower().Replace(' ', '-')) } }
+  $yes = Find $p 'Install it'; if (-not $yes) { $yes = Find $p "It's closed" }
+  if ($yes -and $yes.Current.IsEnabled -and -not $yes.Current.IsOffscreen) { Write-Host "Asked: $(($names -match 'checksum|still open') -join ' ')"; Press $yes }
+  ($names -contains 'Done') -or ($seen.Count -gt 0 -and -not ($names -match ' of \d+ done$'))
+} 2400
+Shot 'install-over'
+Write-Host "Seen on the way: $($seen.Keys -join ', ')"; (Names $p) | Where-Object { $_ } | Write-Host
+Check 'install: the updates in the app finish' $over
+$doneButton = Find $p 'Done'; if ($doneButton) { Press $doneButton }
+[void](Checked $p); Start-Sleep 3; Shot 'install-afterwards'
+& $Cli check --all --csv | Set-Content -Encoding UTF8 hands-on\after-install.csv
+$after = Import-Csv hands-on\after-install.csv
+foreach ($w in $wanted) {
+  $now = $after | Where-Object package -eq $w.package | Select-Object -First 1
+  Check "install: $($w.name) went from $($w.listed) to $($now.listed) in the app" ($now.status -eq 'UpToDate')
+}
+Check 'install: the app is still running' (-not $p.HasExited)
+Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 }
 
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue

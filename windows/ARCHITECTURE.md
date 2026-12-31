@@ -1,6 +1,7 @@
 # Burnish for Windows: architecture
 
-Status: draft, 30 December 2026. Nothing here is built yet.
+Status: draft, 30 December 2026. The checker, the app and installing are built; Put Back, updating without asking,
+and sources other than WinGet's catalogue are not.
 
 ## Goal
 
