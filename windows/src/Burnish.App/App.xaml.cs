@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Runtime;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -32,11 +31,19 @@ namespace Burnish.App
             }
 
             // One copy at a time: starting Burnish again brings the first copy's window forward.
-            instance = new Mutex(true, "Burnish.SingleInstance", out bool first);
-            showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Burnish.ShowWindow");
-            if (!first)
+            try
             {
-                showSignal.Set();
+                instance = new Mutex(true, "Burnish.SingleInstance", out bool first);
+                showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Burnish.ShowWindow");
+                if (!first)
+                {
+                    showSignal.Set();
+                    Shutdown(0);
+                    return;
+                }
+            }
+            catch (UnauthorizedAccessException) // the first copy runs as administrator and can't be reached from here
+            {
                 Shutdown(0);
                 return;
             }
@@ -46,13 +53,20 @@ namespace Burnish.App
             }) { IsBackground = true }.Start();
 
             string path = Path.Combine(Checker.DataFolder, "choices.json");
-            var choices = Choices.Load(path);
+            Choices choices;
+            try { choices = Choices.Load(path); }
+            catch (Exception problem) when (problem is IOException || problem is UnauthorizedAccessException)
+            {
+                // Another program holds the file. Start all the same, and don't write over what is in it.
+                choices = new Choices();
+                path = null;
+            }
             Theme.Follow(this, choices.Look, choices.Glass);
             model = new Model(choices, path) { AskHowToInstall = AskHowToInstall };
             Theme.Changed += model.Repaint;
             // Once the click on the switch is over: the window it is in goes away.
             Theme.GlassSwitched += () => Dispatcher.BeginInvoke(new Action(ChangeWindow));
-            tray = new TrayIcon(() => (popup ?? (popup = new TrayPopup(model, ShowWindow))).Toggle(), ShowWindow, () => _ = model.CheckAsync(), Quit);
+            tray = new TrayIcon(TogglePopup, ShowWindow, () => _ = model.CheckAsync(), Quit);
             model.News += tray.Announce;
             model.PropertyChanged += (s, args) => { if (string.IsNullOrEmpty(args.PropertyName)) tray.Say("Burnish: " + model.PopupTitle); };
 
@@ -79,6 +93,16 @@ namespace Burnish.App
             return true;
         }
 
+        void TogglePopup()
+        {
+            if (popup == null)
+            {
+                popup = new TrayPopup(model, ShowWindow);
+                popup.Closed += (s, e) => popup = null;
+            }
+            popup.Toggle();
+        }
+
         void ShowWindow() => ShowWindow(null);
 
         void ShowWindow(Action<MainWindow> prepare)
@@ -91,9 +115,11 @@ namespace Burnish.App
                 window.Closed += (s, e) =>
                 {
                     if (mine.WindowState == WindowState.Normal) size = mine.InnerSize;
-                    if (window == mine) window = null; // otherwise another has taken its place
-                    // Hand the window's memory back once it has really gone.
-                    Dispatcher.BeginInvoke(new Action(() => { GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }), DispatcherPriority.ApplicationIdle);
+                    if (window != mine) return; // another has taken its place
+                    window = null;
+                    model.DropLargeIcons();
+                    // Once the window has really gone.
+                    Dispatcher.BeginInvoke(new Action(Memory.GiveBack), DispatcherPriority.ApplicationIdle);
                 };
                 prepare?.Invoke(window);
             }

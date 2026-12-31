@@ -16,7 +16,7 @@
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding Question}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="43,0,43,29">
-                    <Button DockPanel.Dock="Right" Content="Save answer" Command="{Binding DataContext.SaveAnswer, RelativeSource={RelativeSource AncestorType=UserControl}}" IsEnabled="{Binding DataContext.CanCheck, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource AmberButton}" />
+                    <Button DockPanel.Dock="Right" Content="Save answer" Command="{Binding DataContext.SaveAnswer, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource AmberButton}" />
                     <TextBlock Text="Asked once. You can change it under Installed." Style="{StaticResource Quiet}" FontSize="15" VerticalAlignment="Center" />
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">

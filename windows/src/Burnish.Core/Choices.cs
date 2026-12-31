@@ -65,11 +65,36 @@ namespace Burnish.Core
             LastAnnounced = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         }
 
+        /// <summary>A file changed by hand can hold nothing where a list belongs, or a time that makes no sense.</summary>
+        [OnDeserialized]
+        void Repair(StreamingContext context)
+        {
+            Skipped = Skipped ?? new Dictionary<string, string>();
+            Confirmed = Confirmed ?? new Dictionary<string, string>();
+            LeftAlone = LeftAlone ?? new HashSet<string>();
+            Policies = Policies ?? new Dictionary<string, Policy>();
+            Announced = Announced ?? new Dictionary<string, string>();
+            if (CheckEveryHours < 0 || CheckEveryHours > 24 * 365) CheckEveryHours = 24;
+        }
+
         /// <summary>
         /// The same app keeps the same key after an update. Product codes don't: many installers get a
         /// new one with every version.
         /// </summary>
-        public static string KeyOf(InstalledApp app) => NameCleaner.Name(app.Name) + "|" + NameCleaner.Publisher(app.Publisher);
+        static string KeyOf(InstalledApp app) => NameCleaner.Name(app.Name) + "|" + NameCleaner.Publisher(app.Publisher);
+
+        /// <summary>
+        /// The package, when Burnish is sure of it: Python 3.12 and 3.13 have one name and maker between them,
+        /// and skipping an update to one says nothing about the other.
+        /// </summary>
+        public static string KeyOf(CheckResult result) => result.Match.CanRaiseAlert ? result.Match.Package.Id : KeyOf(result.App);
+
+        /// <summary>What a check found, with the person's answers put in.</summary>
+        public List<CheckResult> Apply(IEnumerable<CheckResult> found) => Decider.WithoutTwins(found.Select(r =>
+        {
+            var match = Answer(r.App, r.Match);
+            return match == r.Match ? r : Decider.Decide(r.App, match);
+        }).ToList());
 
         /// <summary>Uses the person's answer when Burnish wasn't sure. A sure match is never changed.</summary>
         public Match Answer(InstalledApp app, Match match)
@@ -95,30 +120,29 @@ namespace Burnish.Core
 
         bool IsQuiet(CheckResult result)
         {
-            string key = KeyOf(result.App);
-            if (PolicyOf(result.App) == Policy.Never) return true;
-            if (!Skipped.TryGetValue(key, out var version)) return false;
+            if (PolicyOf(result) == Policy.Never) return true;
+            if (!Skipped.TryGetValue(KeyOf(result), out var version)) return false;
             if (version == result.NewVersion) return true;
             // Anything newer than the skipped version shows again.
             var verdict = UpdateComparator.Compare(version, result.NewVersion);
             return verdict == Verdict.Same || verdict == Verdict.Older;
         }
 
-        public Policy PolicyOf(InstalledApp app) => Policies.TryGetValue(KeyOf(app), out var policy) ? policy : Policy.Ask;
+        public Policy PolicyOf(CheckResult result) => Policies.TryGetValue(KeyOf(result), out var policy) ? policy : Policy.Ask;
 
-        public void SetPolicy(InstalledApp app, Policy policy)
+        public void SetPolicy(CheckResult result, Policy policy)
         {
-            if (policy == Policy.Ask) Policies.Remove(KeyOf(app));
-            else Policies[KeyOf(app)] = policy;
+            if (policy == Policy.Ask) Policies.Remove(KeyOf(result));
+            else Policies[KeyOf(result)] = policy;
         }
 
-        public void Skip(CheckResult result) => Skipped[KeyOf(result.App)] = result.NewVersion;
+        public void Skip(CheckResult result) => Skipped[KeyOf(result)] = result.NewVersion;
 
         /// <summary>Undoes Skip and Never tell me.</summary>
-        public void BringBack(InstalledApp app)
+        public void BringBack(CheckResult result)
         {
-            Skipped.Remove(KeyOf(app));
-            if (PolicyOf(app) == Policy.Never) SetPolicy(app, Policy.Ask);
+            Skipped.Remove(KeyOf(result));
+            if (PolicyOf(result) == Policy.Never) SetPolicy(result, Policy.Ask);
         }
 
         public void Confirm(InstalledApp app, Package package)
@@ -149,9 +173,9 @@ namespace Burnish.Core
         {
             var none = new List<CheckResult>();
             if (!Notify || (now >= LastAnnounced && now - LastAnnounced < TimeSpan.FromHours(24))) return none;
-            var news = updates.Where(u => !Announced.TryGetValue(KeyOf(u.App), out var said) || said != u.NewVersion).ToList();
+            var news = updates.Where(u => !Announced.TryGetValue(KeyOf(u), out var said) || said != u.NewVersion).ToList();
             if (news.Count == 0) return none;
-            foreach (var u in news) Announced[KeyOf(u.App)] = u.NewVersion;
+            foreach (var u in news) Announced[KeyOf(u)] = u.NewVersion;
             LastAnnounced = now;
             return news;
         }

@@ -48,26 +48,59 @@ namespace Burnish.Core.Tests
         public void NeverTellMeIsQuietAndCanBeUndone()
         {
             var choices = new Choices();
-            choices.SetPolicy(App(), Policy.Never);
+            choices.SetPolicy(Update("1.1"), Policy.Never);
             Assert.AreEqual(Place.Skipped, choices.PlaceOf(Update("9.0")));
-            choices.BringBack(App());
+            choices.BringBack(Update("1.1"));
             Assert.AreEqual(Place.Update, choices.PlaceOf(Update("9.0")));
-            Assert.AreEqual(Policy.Ask, choices.PolicyOf(App()));
+            Assert.AreEqual(Policy.Ask, choices.PolicyOf(Update("1.1")));
         }
 
         [TestMethod]
         public void BringingBackKeepsInstallItForMe()
         {
             var choices = new Choices();
-            choices.SetPolicy(App(), Policy.Install);
+            choices.SetPolicy(Update("1.1"), Policy.Install);
             choices.Skip(Update("1.1"));
-            choices.BringBack(App());
+            choices.BringBack(Update("1.1"));
             Assert.AreEqual(Place.Update, choices.PlaceOf(Update("1.1")));
-            Assert.AreEqual(Policy.Install, choices.PolicyOf(App()));
+            Assert.AreEqual(Policy.Install, choices.PolicyOf(Update("1.1")));
         }
 
         static readonly Package Stable = new Package { Row = 1, Id = "Maker.Sample" }, Beta = new Package { Row = 2, Id = "Maker.Sample.Beta" };
         static Match Unsure => new Match { Package = Stable, Candidates = new[] { Stable, Beta }, Confidence = Confidence.Low };
+
+        [TestMethod]
+        public void TwoVersionLinesOfOneAppAreKeptApart()
+        {
+            CheckResult Python(string line, string next) => new CheckResult
+            {
+                App = App($"Python {line}.1 (64-bit)", "Python Software Foundation"), Status = Status.UpdateAvailable, NewVersion = next,
+                Match = new Match { Package = new Package { Id = "Python.Python." + line }, Confidence = Confidence.High },
+            };
+            var choices = new Choices();
+            choices.Skip(Python("3.13", "3.13.9"));
+            Assert.AreEqual(Place.Skipped, choices.PlaceOf(Python("3.13", "3.13.9")));
+            Assert.AreEqual(Place.Update, choices.PlaceOf(Python("3.12", "3.12.8")), "skipping one hid the other");
+            var both = new[] { Python("3.13", "3.13.9"), Python("3.12", "3.12.8") };
+            Assert.AreEqual(2, choices.TakeNews(both, Noon).Count);
+            Assert.AreEqual(0, choices.TakeNews(both, Noon.AddDays(2)).Count, "the two took turns being news");
+        }
+
+        [TestMethod]
+        public void AnAnswerIsUsedWithoutANewCheckAndCanBeTakenBack()
+        {
+            var found = new List<CheckResult> { Decider.Decide(App(), new Match { Package = Sample("1.5"), Candidates = new[] { Sample("1.5") }, Confidence = Confidence.Low }) };
+            var choices = new Choices();
+            Assert.AreEqual(Status.NeedsConfirmation, choices.Apply(found)[0].Status);
+            choices.Confirm(App(), Sample("1.5"));
+            Assert.AreEqual(Status.UpdateAvailable, choices.Apply(found)[0].Status);
+            choices.LeaveAlone(App());
+            Assert.AreEqual(Status.CantCheck, choices.Apply(found)[0].Status);
+            choices.AskAgain(App());
+            Assert.AreEqual(Status.NeedsConfirmation, choices.Apply(found)[0].Status);
+        }
+
+        static Package Sample(string version) => new Package { Row = 1, Id = "Maker.Sample", Name = "Sample", LatestVersion = version };
 
         [TestMethod]
         public void AnAnswerSettlesTheQuestion()
@@ -149,7 +182,7 @@ namespace Burnish.Core.Tests
             var choices = new Choices { Look = Look.Dark, Glass = true, RunInstallers = false, Notify = false, WaitDays = 7 };
             choices.Save(path);
             choices.Skip(Update("1.1"));
-            choices.SetPolicy(App("Another"), Policy.Install);
+            choices.SetPolicy(Update("1.1", App("Another")), Policy.Install);
             choices.LeaveAlone(App("Third"));
             choices.Save(path);
 
@@ -161,7 +194,7 @@ namespace Burnish.Core.Tests
             Assert.IsFalse(back.Notify);
             Assert.AreEqual(7, back.WaitDays);
             Assert.AreEqual(Place.Skipped, back.PlaceOf(Update("1.1")));
-            Assert.AreEqual(Policy.Install, back.PolicyOf(App("Another")));
+            Assert.AreEqual(Policy.Install, back.PolicyOf(Update("1.1", App("Another"))));
             Assert.IsTrue(back.WasAnswered(App("Third")));
         });
 
@@ -174,6 +207,17 @@ namespace Burnish.Core.Tests
             Assert.AreEqual(24, back.CheckEveryHours);
             Assert.IsNull(back.RunInstallers);
             Assert.AreEqual(Place.Update, back.PlaceOf(Update("1.1")));
+        });
+
+        [TestMethod]
+        public void AFileWithNothingWhereAListBelongsStillWorks() => InAFolder(path =>
+        {
+            File.WriteAllText(path, "{\"Skipped\":null,\"Policies\":null,\"LeftAlone\":null,\"Confirmed\":null,\"Announced\":null,\"CheckEveryHours\":2000000000}");
+            var back = Choices.Load(path);
+            Assert.AreEqual(Place.Update, back.PlaceOf(Update("1.1")));
+            Assert.IsFalse(back.WasAnswered(App()));
+            Assert.AreEqual(1, back.TakeNews(new[] { Update("1.1") }, Noon).Count);
+            Assert.IsFalse(back.IsCheckDue(Noon, Noon.AddHours(1)));
         });
 
         [TestMethod]

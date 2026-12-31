@@ -103,6 +103,12 @@ namespace Burnish.Core.Tests
         [DataRow("15826.10.19", ">", "15726.10.5")]
         [DataRow("50700.0.2609242043", "<", "50702.0.2610141002")]
         [DataRow("452000182", "=", "452000182")]
+        [DataRow("1.2-beta", "=", "1.2.0-beta")]
+        [DataRow("2.0rc1", "=", "2.0.0-rc.1")]
+        [DataRow("2.0-rc1", "<", "2.0.0-rc2")]
+        [DataRow("2-beta", "<", "2.0.1-alpha")]
+        [DataRow("1.0.5", ">", "1-beta")]
+        [DataRow("0.0-beta", "<", "0.0.1")]
         [DataTestMethod]
         public void Ordering(string left, string op, string right)
         {

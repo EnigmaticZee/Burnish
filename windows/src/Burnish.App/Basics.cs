@@ -3,6 +3,7 @@ using System.Collections;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Runtime;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -39,6 +40,18 @@ namespace Burnish.App
         public void Execute(object parameter) => action(parameter);
     }
 
+    static class Memory
+    {
+        /// <summary>Hands back what a finished check or a closed window leaves behind. The next one may be a day away.</summary>
+        public static void GiveBack()
+        {
+            GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+    }
+
     /// <summary>Shows something only when there is something to show; with "not", only when there isn't.</summary>
     public sealed class Show : IValueConverter
     {
@@ -71,18 +84,17 @@ namespace Burnish.App
 
         protected override void OnRender(DrawingContext draw)
         {
-            double drop = Spread / 5;
-            for (int i = 0; i < Spread; i++)
+            double drop = Spread / 5; // it hangs a little lower than the window
+            for (double away = -drop; away < Spread; away++)
             {
-                double left = 1 - i / Spread;
-                var brush = new SolidColorBrush(Color.FromArgb((byte)(44 * left * left), 0x1E, 0x12, 0x06));
+                double left = (Spread - away) / (Spread + drop);
+                var brush = new SolidColorBrush(Color.FromArgb((byte)(30 * left * left), 0x1E, 0x12, 0x06));
                 var pen = new Pen(brush, 1);
                 brush.Freeze();
                 pen.Freeze();
                 var line = new Rect(0, drop, ActualWidth, ActualHeight);
-                line.Inflate(i + 0.5, i + 0.5);
-                // The first one is filled, to show where the shadow hangs lower than the window.
-                draw.DrawRoundedRectangle(i == 0 ? brush : null, pen, line, Corner + i, Corner + i);
+                line.Inflate(away + 0.5, away + 0.5);
+                draw.DrawRoundedRectangle(null, pen, line, Corner + away, Corner + away);
             }
         }
     }

@@ -34,8 +34,7 @@
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding InstalledApp}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="43,0,43,29">
-                    <Button Content="Ask me about this app again" Command="{Binding DataContext.AskAgain, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Left"
-                            IsEnabled="{Binding DataContext.CanCheck, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" Visibility="{Binding WasAnswered, Converter={StaticResource Show}}" />
+                    <Button Content="Ask me about this app again" Command="{Binding DataContext.AskAgain, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Left" Style="{StaticResource SoftButton}" Visibility="{Binding WasAnswered, Converter={StaticResource Show}}" />
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
                     <StackPanel Margin="43,23,37,8">

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
-using System.Runtime;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Media;
@@ -73,10 +72,25 @@ namespace Burnish.App
         public ImageSource Icon
         {
             get => icon;
-            set { icon = value; hue = Icons.HueOf(value); Changed(); }
+            set { icon = value; hue = Icons.HueOf(value); HasIcon = true; Changed(); }
         }
-        /// <summary>Keeps the pictures from the check before, so nothing flickers.</summary>
-        public void KeepIcon(AppItem old) { icon = old.icon; hue = old.hue; large = old.large; real = old.real; }
+        public bool HasIcon { get; private set; }
+        /// <summary>Takes over from the check before: the pictures, the tick and an answer not saved yet.</summary>
+        public void Continue(AppItem old)
+        {
+            icon = old.icon;
+            hue = old.hue;
+            // A new version may bring a new icon, which is then read again.
+            if (App.IconPath == old.App.IconPath && App.IconIndex == old.App.IconIndex && App.ProgramPath == old.App.ProgramPath && Version == old.Version)
+            {
+                HasIcon = old.HasIcon;
+                large = old.large;
+                real = old.real;
+            }
+            if (NewVersion == old.NewVersion) ticked = old.ticked;
+            if (old.Answers.FirstOrDefault(a => a.Chosen) is Answer chosen && Answers.FirstOrDefault(a => a.Package?.Id == chosen.Package?.Id) is Answer same) same.Chosen = true;
+        }
+        public void DropLargeIcon() { large = null; readingLarge = false; }
 
         /// <summary>The icon for the big box. It is read when first shown, as few apps ever are.</summary>
         public ImageSource LargeIcon
@@ -97,7 +111,7 @@ namespace Burnish.App
         public void UsePicture(ImageSource picture) { large = picture; real = 256; Icon = picture; }
 
         public Brush Box => Theme.Box(hue);
-        public bool Ticked { get => ticked; set { Set(ref ticked, value); model.TicksChanged(); } }
+        public bool Ticked { get => ticked; set { if (ticked == value) return; Set(ref ticked, value); model.TicksChanged(); } }
 
         // What only some updates have; the window leaves out what is missing.
         public string Released { get; set; }
@@ -117,7 +131,7 @@ namespace Burnish.App
         public string NotesTitle => "What's new in " + NewVersion;
 
         // Skipped
-        public bool IsMuted => model.Choices.PolicyOf(App) == Policy.Never;
+        public bool IsMuted => model.Choices.PolicyOf(Result) == Policy.Never;
         public string SkippedLine => $"You have {Version}." + (IsMuted ? " You asked never to be told about it." : $" You skipped {NewVersion}{(SkippedOn == null ? "" : " on " + SkippedOn)}.");
         public string NextText => IsMuted ? $"Burnish stays quiet about every update to {Name} until you bring it back."
             : $"Burnish stays quiet about {NewVersion}. When something newer comes out, it shows up in Updates again.";
@@ -146,7 +160,7 @@ namespace Burnish.App
         public string InstalledLine => (Version.Length > 0 ? $"Version {Version}. " : "") + StateText;
         public bool CanHaveUpdates => Place != Place.CantCheck && Place != Place.Question;
         public string PolicyLine => "Just for " + Name;
-        public Policy Policy { get => model.Choices.PolicyOf(App); set => model.SetPolicy(this, value); }
+        public Policy Policy { get => model.Choices.PolicyOf(Result); set => model.SetPolicy(this, value); }
         public bool WasAnswered => model.Choices.WasAnswered(App);
 
         // The row in each list
@@ -252,8 +266,9 @@ namespace Burnish.App
     {
         readonly string choicesPath;
         List<AppItem> all = new List<AppItem>();
+        List<CheckResult> found = new List<CheckResult>(); // as the check left it, before the person's answers
         Page page;
-        bool checking;
+        bool checking, isOld;
         string problem = "", search = "";
         DateTime? checkedAt, triedAt;
         AppItem update, installed, question, skipped;
@@ -269,9 +284,9 @@ namespace Burnish.App
             UpdateTicked = new Do(() => StartUpdate(Updates.Where(u => u.Ticked)));
             UpdateOne = new Do(o => { if (o is AppItem item) StartUpdate(new[] { item }); });
             Skip = new Do(() => { if (Update != null) { Choices.Skip(Update.Result); SaveAndRefresh(); } });
-            BringBack = new Do(() => { if (SkippedApp != null) { Choices.BringBack(SkippedApp.App); SaveAndRefresh(); } });
-            SaveAnswer = new Do(() => _ = AnswerAsync());
-            AskAgain = new Do(() => { if (InstalledApp != null) { Choices.AskAgain(InstalledApp.App); Save(); _ = CheckAsync(); } });
+            BringBack = new Do(() => { if (SkippedApp != null) { Choices.BringBack(SkippedApp.Result); SaveAndRefresh(); } });
+            SaveAnswer = new Do(KeepAnswer);
+            AskAgain = new Do(() => { if (InstalledApp != null) { Choices.AskAgain(InstalledApp.App); Save(); ShowFound(); } });
             StopRun = new Do(() => { if (Run != null) Run.Stopping = true; });
         }
 
@@ -303,7 +318,6 @@ namespace Burnish.App
         public AppItem InstalledApp { get => installed; set { if (value != null || Installed.Count == 0) Set(ref installed, value); } }
         public AppItem Question { get => question; set { if (value != null || Questions.Count == 0) Set(ref question, value); } }
         public AppItem SkippedApp { get => skipped; set { if (value != null || Skipped.Count == 0) Set(ref skipped, value); } }
-        public int InstalledCount => all.Count;
         public string SearchHint => $"Search {all.Count} apps";
         public string Search
         {
@@ -359,7 +373,7 @@ namespace Burnish.App
             }
         }
         /// <summary>The first few updates, for the pop-up.</summary>
-        public List<AppItem> TopUpdates => Updates.Take(6).ToList();
+        public List<AppItem> TopUpdates { get; private set; } = new List<AppItem>();
         public string MoreText => Updates.Count > 6 ? $"And {Updates.Count - 6} more in Burnish" : "";
 
         static string Count(int n, string what) => n + " " + what + (n == 1 ? "" : "s");
@@ -371,7 +385,8 @@ namespace Burnish.App
         {
             foreach (var name in new[] { nameof(CanUpdateTicked), nameof(UpdateButton), nameof(TickedText), nameof(TickedMore) }) Changed(name);
         }
-        public void TimePassed() { Changed(nameof(CheckedText)); Changed(nameof(TickedMore)); }
+        public void TimePassed() { foreach (var name in new[] { nameof(CheckedText), nameof(TickedMore), nameof(InstalledShort) }) Changed(name); }
+        public void DropLargeIcons() => all.ForEach(a => a.DropLargeIcon());
         /// <summary>The colours changed, and each app's tint with them.</summary>
         public void Repaint()
         {
@@ -386,19 +401,15 @@ namespace Burnish.App
             problem = "";
             triedAt = DateTime.UtcNow;
             IsChecking = true;
-            var notes = new List<string>();
+            List<string> notes = null;
             try
             {
-                var results = await Task.Run(() => Checker.RunAsync(notes.Add, Choices));
-                Show(results, DateTime.UtcNow);
-                var items = all;
-                _ = Task.Run(() =>
-                {
-                    foreach (var item in items) item.Icon = Icons.For(item.App);
-                    // A check reads a lot that nothing needs afterwards, and it may be a day until the next one.
-                    GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-                    GC.Collect();
-                });
+                var report = await Task.Run(() => Checker.Run());
+                notes = report.Notes;
+                isOld = report.IsOld;
+                found = report.Results;
+                checkedAt = DateTime.UtcNow;
+                ShowFound();
                 var news = Choices.TakeNews(Updates.Select(u => u.Result), DateTime.UtcNow);
                 if (news.Count > 0)
                 {
@@ -413,26 +424,27 @@ namespace Burnish.App
             }
             finally
             {
-                if (problem.Length == 0) problem = string.Join(" ", notes);
+                if (problem.Length == 0 && notes != null) problem = string.Join(" ", notes);
                 IsChecking = false;
             }
         }
 
-        /// <summary>A check that failed is tried again after an hour, not every minute.</summary>
-        public bool IsCheckDue => CanCheck && Choices.IsCheckDue(checkedAt, DateTime.UtcNow)
+        /// <summary>A check that failed, or had only an old catalogue, is tried again after an hour, not every minute.</summary>
+        public bool IsCheckDue => CanCheck && Choices.IsCheckDue(isOld ? null : checkedAt, DateTime.UtcNow)
             && (triedAt == null || DateTime.UtcNow < triedAt || DateTime.UtcNow - triedAt >= TimeSpan.FromHours(1));
 
-        void Show(IEnumerable<CheckResult> results, DateTime when)
+        /// <summary>Shows what the last check found, with the person's answers put in. Quick, so it needs no new check.</summary>
+        void ShowFound()
         {
-            var before = all.GroupBy(a => Choices.KeyOf(a.App)).ToDictionary(g => g.Key, g => g.First());
-            var items = results.Where(r => !r.IsTool).Select(r => new AppItem(this, r)).ToList();
+            var items = Choices.Apply(found).Where(r => !r.IsTool).Select(r => new AppItem(this, r)).ToList();
             foreach (var item in items)
+                if (Same(all, item) is AppItem old) item.Continue(old);
+            Show(items, checkedAt ?? DateTime.UtcNow);
+            Task.Run(() =>
             {
-                if (!before.TryGetValue(Choices.KeyOf(item.App), out var old)) continue;
-                item.KeepIcon(old);
-                if (old.NewVersion == item.NewVersion) item.Ticked = old.Ticked;
-            }
-            Show(items, when);
+                foreach (var item in items) if (!item.HasIcon) item.Icon = Icons.For(item.App);
+                Memory.GiveBack();
+            });
         }
 
         public void Show(IEnumerable<AppItem> items, DateTime when)
@@ -448,6 +460,7 @@ namespace Burnish.App
             Updates = In(Place.Update);
             Questions = In(Place.Question);
             Skipped = In(Place.Skipped);
+            TopUpdates = Updates.Take(6).ToList();
             update = Keep(Updates, update);
             question = Keep(Questions, question);
             skipped = Keep(Skipped, skipped);
@@ -464,24 +477,29 @@ namespace Burnish.App
         }
 
         /// <summary>The same app stays selected after a new check; otherwise the first one is.</summary>
-        static AppItem Keep(List<AppItem> list, AppItem was) =>
-            (was == null ? null : list.FirstOrDefault(a => Choices.KeyOf(a.App) == Choices.KeyOf(was.App))) ?? list.FirstOrDefault();
+        static AppItem Keep(List<AppItem> list, AppItem was) => (was == null ? null : Same(list, was)) ?? list.FirstOrDefault();
+
+        /// <summary>An app in a newer list. Its code in Windows' list settles it, unless an update changed that.</summary>
+        static AppItem Same(List<AppItem> list, AppItem was) => list.Contains(was) ? was
+            : list.FirstOrDefault(a => a.App.Name == was.App.Name && a.App.ProductCode == was.App.ProductCode && a.App.FamilyName == was.App.FamilyName)
+            ?? list.FirstOrDefault(a => Choices.KeyOf(a.Result) == Choices.KeyOf(was.Result));
 
         // ---- The person's choices ----
         public void SetPolicy(AppItem item, Policy policy)
         {
-            Choices.SetPolicy(item.App, policy);
+            if (Choices.PolicyOf(item.Result) == policy) return;
+            Choices.SetPolicy(item.Result, policy);
             SaveAndRefresh();
         }
 
-        async Task AnswerAsync()
+        void KeepAnswer()
         {
             var answer = Question?.Answers.FirstOrDefault(a => a.Chosen);
             if (answer == null) return;
             if (answer.Package == null) Choices.LeaveAlone(Question.App);
             else Choices.Confirm(Question.App, answer.Package);
             Save();
-            await CheckAsync(); // the catalogue is saved, so this is quick
+            ShowFound();
         }
 
         void SaveAndRefresh()

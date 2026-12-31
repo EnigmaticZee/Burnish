@@ -1,7 +1,7 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages or check.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check or rough.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -56,6 +56,7 @@ function Find-Row($p, $name) {
     }
   }
 }
+function Memory-Of($p) { $p.Refresh(); [math]::Round($p.PrivateMemorySize64 / 1MB) }
 function Press($e) { $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 1 }
 function Choose($e) { $e.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 1 }
 function Checked($p) { Wait-Until { (Names $p) -match '^Checked ' } 240 }
@@ -110,6 +111,13 @@ foreach ($light in 1, 0) {
     Write-Host "Idle for 10 s in the tray: $([math]::Round($used, 2)) s of CPU, $mb MB of memory, $own MB of it its own"
     Check 'under 100 MB with the window closed' ($mb -lt 100)
     Check 'quiet when idle' ($used -lt 0.5)
+    # A window that isn't let go of when it closes would show here.
+    $sizes = foreach ($i in 1..6) {
+      $again = Start-Process $App -PassThru; [void](Wait-Until { Window-Of $p }); Start-Sleep 1
+      Press (Find $p 'Close'); Start-Sleep 2; Memory-Of $p
+    }
+    Write-Host "Its own memory after opening and closing the window again and again: $($sizes -join ', ') MB"
+    Check 'opening and closing the window does not pile up memory' ($sizes[5] - $sizes[1] -lt 8)
   }
   Stop-Process -Id $p.Id -Force; $p.WaitForExit()
 }
@@ -162,6 +170,15 @@ Shot 'pop-up'
 if ($popup) {
   $r = $popup.Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
   Check 'pop-up: it sits inside the screen' ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
+  [Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 2
+  Check 'pop-up: Alt+F4 closes it and Burnish carries on' ((-not $p.HasExited) -and -not (On-Screen '^Burnish updates$' '.'))
+  $bell = On-Screen 'Burnish: ' 'Shell_TrayWnd'
+  if (-not $bell) {
+    $more = On-Screen 'hidden icons' 'Shell_TrayWnd'
+    if ($more) { Click $more; $bell = On-Screen 'Burnish: ' 'Overflow' }
+  }
+  if ($bell) { Click $bell }
+  Check 'pop-up: and the bell opens it again' ((-not $p.HasExited) -and [bool](On-Screen '^Burnish updates$' '.'))
 }
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()
 }
@@ -188,6 +205,19 @@ Check 'pages: the unsure Obsidian is a question' ([bool](Find-Row $p 'Obsidian')
 Choose (Find-Row $p 'Obsidian'); Choose (Find $p 'No'); Press (Find $p 'Save answer'); [void](Checked $p); Start-Sleep 1
 Check 'pages: an answered question goes away' (-not (Find-Row $p 'Obsidian'))
 Choose (Find $p 'Settings'); Shot 'settings'
+# Start with Windows, and what Task Manager notes when it is switched off there.
+function Starts { (Find $p 'Start with Windows').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; $approved = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+(Starts).Toggle(); Start-Sleep 1
+Check 'pages: Start with Windows is noted in Windows' ((Get-ItemProperty $run).Burnish -match 'Burnish\.exe" --minimized$')
+New-Item -Force $approved -ErrorAction SilentlyContinue | Out-Null
+Set-ItemProperty $approved Burnish ([byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) -Type Binary
+Choose (Find $p 'Installed'); Choose (Find $p 'Settings')
+$offThere = (Starts).Current.ToggleState -eq 'Off'
+(Starts).Toggle(); Start-Sleep 1
+Check 'pages: switched off in Task Manager it shows as off, and can be switched on again' ($offThere -and (Starts).Current.ToggleState -eq 'On' -and -not (Get-ItemProperty $approved).Burnish)
+(Starts).Toggle(); Start-Sleep 1
+Check 'pages: and off again' (-not (Get-ItemProperty $run).Burnish)
 # The glass switch makes a new window in the old one's place.
 $glass = Find $p 'Glass effect'
 Check 'pages: glass is offered on this Windows' ($glass -and $glass.Current.IsEnabled)
@@ -237,8 +267,102 @@ foreach ($e in $entries) {
   Check "$($e.Name) by $($e.Publisher): $($e.Want)" ($row.status -eq $e.Want)
   Remove-Item "$list\$($e.Key)" -Recurse
 }
+# ---- When things go wrong ----
+$data = "$env:LOCALAPPDATA\Burnish"; $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"; $hostsBefore = [IO.File]::ReadAllText($hosts)
+function Try-Check($what) {
+  $time = Measure-Command { & $Cli check --csv 2> hands-on\said.txt | Set-Content -Encoding UTF8 hands-on\after.csv }
+  $script:code = $LASTEXITCODE; $script:said = Get-Content -Raw hands-on\said.txt; $script:took = $time.TotalSeconds
+  $script:rows2 = @(Import-Csv hands-on\after.csv).Count
+  Write-Host "$what`: code $script:code, $script:rows2 apps, $([math]::Round($script:took, 1)) s. $script:said"
+}
+[IO.File]::WriteAllText("$data\catalogue.db", 'not a database'); Try-Check 'Damaged catalogue'
+Check 'a damaged catalogue is fetched again' ($script:code -eq 0 -and $script:rows2 -gt 5 -and (Get-Item "$data\catalogue.db").Length -gt 1MB)
+# Damaged further in, where it still opens.
+$bytes = [IO.File]::ReadAllBytes("$data\catalogue.db"); for ($i = 40960; $i -lt $bytes.Length; $i += 4096) { $bytes[$i] = 0 }
+[IO.File]::WriteAllBytes("$data\catalogue.db", $bytes); Try-Check 'Damaged further in'
+Check 'and so is one that is damaged further in' ($script:code -eq 0 -and $script:rows2 -gt 5)
+
+[IO.File]::AppendAllText($hosts, "`r`n127.0.0.1 cdn.winget.microsoft.com`r`n"); Clear-DnsClientCache; Start-Sleep 1
+(Get-Item "$data\catalogue.db").LastWriteTime = (Get-Date).AddDays(-3); Try-Check 'No connection'
+Check 'without a connection the older catalogue is used, and it says so' ($script:code -eq 0 -and $script:rows2 -gt 5 -and $script:said -match 'Using the catalogue from')
+$silent = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), 443; $silent.Start(); Try-Check 'A server that never answers'
+Check 'a server that never answers does not hold it up for ever' ($script:code -eq 0 -and $script:took -lt 70 -and $script:said -match 'Using the catalogue from')
+$silent.Stop()
+Remove-Item "$data\catalogue.db"; Try-Check 'No connection and no catalogue'
+Check 'with neither it says so and stops' ($script:code -eq 1 -and $script:said -match "couldn't finish")
+[IO.File]::WriteAllText($hosts, $hostsBefore); Clear-DnsClientCache
+Check 'no half downloads are left behind' (-not (Get-ChildItem "$data\catalogue-*"))
+
 Write-Host "`nEverything found on this machine:"
 $rows | Where-Object code -notlike 'BurnishTest*' | Format-Table status, name, listed, file, new, package, why, reason -AutoSize | Out-String -Width 260 | Write-Host
+}
+
+if ($Part -in 'all', 'rough') {
+# ---- Rough treatment: hundreds of apps, entries that make no sense, a damaged file, quick clicking ----
+foreach ($i in 1..300) {
+  New-Item -Force "$list\BurnishMany$i" | Out-Null
+  Set-ItemProperty "$list\BurnishMany$i" DisplayName "Many Apps $i"; Set-ItemProperty "$list\BurnishMany$i" DisplayVersion "1.$i"
+}
+$odd = @(
+  @{ DisplayName = 'Odd: ' + ('long ' * 800); DisplayVersion = '9' * 500 }
+  @{ DisplayName = "Odd: $([char]::ConvertFromUtf32(0x1F980)) `"quotes`" & <tags>"; DisplayVersion = 'not a version'; DisplayIcon = 'C:\bad<>|"path.exe",0' }
+  @{ DisplayName = 'Odd: ' + [char]0x202E + 'backwards'; DisplayVersion = '-1'; DisplayIcon = 'C:\Windows\System32\drivers\etc\hosts' }
+  @{ DisplayName = 'Odd: numbers'; DisplayVersion = 7; Publisher = 7 }
+  @{ DisplayName = 'Odd: icon number'; DisplayIcon = 'C:\Windows\explorer.exe,99999999999' }
+  @{ DisplayName = '...'; DisplayVersion = '1.0' }
+  @{ DisplayName = 12 }
+)
+$n = 0
+foreach ($o in $odd) { $n++; New-Item -Force "$list\BurnishOdd$n" | Out-Null; foreach ($k in $o.Keys) { Set-ItemProperty "$list\BurnishOdd$n" $k $o[$k] } }
+$data = "$env:LOCALAPPDATA\Burnish"; New-Item -ItemType Directory -Force $data | Out-Null
+[IO.File]::WriteAllText("$data\choices.json", '{"Notify":fal')
+Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$p = Start-Process $App -PassThru; [void](Wait-Until { Window-Of $p }); $opened = $clock.Elapsed.TotalSeconds
+Check 'rough: the check finishes' (Checked $p)
+Write-Host "The window came after $([math]::Round($opened, 1)) s, the first check with 300 more apps after $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s"
+Check 'rough: a damaged choices file is put aside' (Test-Path "$data\choices.json.damaged")
+Choose (Find $p 'Installed'); Start-Sleep 3
+Check 'rough: all 300 are in the list' ([int](((Names $p) -match '^Search \d+ apps$' | Select-Object -First 1) -replace '\D') -ge 300)
+$box = Find $p 'Search installed apps'; $typed = $box.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+$typed.SetValue('Odd'); Start-Sleep 1; Shot 'odd-apps'
+foreach ($row in (Window-Of $p).FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem)))) { Choose $row }
+Shot 'odd-app'
+Check 'rough: odd apps can all be opened' (-not $p.HasExited)
+$typed.SetValue('no such app at all'); Start-Sleep 1; Shot 'nothing-found'
+Check 'rough: a search without a result says so' ([bool](Find $p 'No app by that name'))
+$typed.SetValue('')
+$before = Memory-Of $p
+foreach ($i in 1..15) {
+  foreach ($page in 'Updates', 'Installed', 'Questions', 'Skipped', 'Settings') {
+    (Find $p $page).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+  }
+}
+Start-Sleep 2; $after = Memory-Of $p
+Write-Host "Its own memory before 75 quick page changes: $before MB, after: $after MB"
+Check 'rough: quick page changes neither stop it nor pile up memory' ((-not $p.HasExited) -and $after - $before -lt 40)
+Choose (Find $p 'Installed')
+foreach ($i in 1..5) { $button = Find $p 'Check again'; if ($button.Current.IsEnabled) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }; Start-Sleep -Milliseconds 700 }
+Check 'rough: checking again and again finishes' (Checked $p)
+
+# As small as it goes, on one half of the screen, and in Windows' high contrast.
+Choose (Find $p 'Updates')
+$size = (Window-Of $p).GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern)
+$size.Resize(100, 100); Start-Sleep 1; Shot 'smallest'
+$b = [Windows.Forms.SystemInformation]::WorkingArea
+$size.Move(0, 0); $size.Resize([math]::Max(1016, $b.Width / 2), $b.Height); Start-Sleep 1; Shot 'half-the-screen'
+Add-Type -Namespace Native -Name Contrast -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Setting { public int Size, Flags; public string Scheme; }
+[DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SystemParametersInfoW")] public static extern bool Set(uint what, int size, ref Setting value, uint how);
+public static bool Turn(bool on) { var s = new Setting { Flags = on ? 1 : 0, Scheme = on ? "High Contrast Black" : null }; s.Size = Marshal.SizeOf(typeof(Setting)); return Set(0x43, s.Size, ref s, 3); }
+'@
+[void][Native.Contrast]::Turn($true); Start-Sleep 6; Shot 'high-contrast'
+Choose (Find $p 'Installed'); Shot 'high-contrast-installed'; Choose (Find $p 'Settings'); Shot 'high-contrast-settings'
+[void][Native.Contrast]::Turn($false); Start-Sleep 5; Choose (Find $p 'Updates'); Shot 'after-high-contrast'
+Check 'rough: high contrast can come and go' (-not $p.HasExited)
+Check 'rough: Windows noted no crash' (-not (Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error' } -ErrorAction SilentlyContinue | Where-Object Message -match 'Burnish'))
+Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+Remove-Item "$list\BurnishMany*", "$list\BurnishOdd*" -Recurse
 }
 
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue

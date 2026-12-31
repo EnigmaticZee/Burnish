@@ -39,11 +39,18 @@ namespace Burnish.Windows
                     {
                         if (list == null) continue;
                         foreach (var name in list.GetSubKeyNames())
-                            using (var key = list.OpenSubKey(name))
-                                if (key != null && FromKey(name, key, upgradeCodes) is InstalledApp app) apps.Add(app);
+                        {
+                            // One locked or half removed entry must not hide every app after it.
+                            try
+                            {
+                                using (var key = list.OpenSubKey(name))
+                                    if (key != null && FromKey(name, key, upgradeCodes) is InstalledApp app) apps.Add(app);
+                            }
+                            catch (Exception e) when (IsUnreadable(e)) { problems.Add($"Couldn't read the app entry {name}: {e.Message}"); }
+                        }
                     }
                 }
-                catch (Exception e) when (e is UnauthorizedAccessException || e is IOException || e is System.Security.SecurityException)
+                catch (Exception e) when (IsUnreadable(e))
                 {
                     problems.Add($"Couldn't read the app list for {hive} ({view}): {e.Message}");
                 }
@@ -53,6 +60,8 @@ namespace Burnish.Windows
             return apps.GroupBy(a => (a.Name, a.Version, a.Kind)).Select(g => g.OrderByDescending(a => a.FileVersion != null).First())
                 .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
+
+        static bool IsUnreadable(Exception e) => e is UnauthorizedAccessException || e is IOException || e is System.Security.SecurityException;
 
         static InstalledApp FromKey(string code, RegistryKey key, Dictionary<string, string> upgradeCodes)
         {
@@ -147,7 +156,7 @@ namespace Burnish.Windows
                                 if (Unpack(packedProduct) is string product && Unpack(packedUpgrade) is string upgrade) codes[product] = upgrade;
                 }
             }
-            catch (Exception e) when (e is UnauthorizedAccessException || e is IOException || e is System.Security.SecurityException)
+            catch (Exception e) when (IsUnreadable(e))
             {
                 problems.Add("Couldn't read Windows Installer's upgrade codes: " + e.Message);
             }

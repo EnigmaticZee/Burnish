@@ -140,9 +140,12 @@ namespace Burnish.App
         {
             if (message == 0x24 && ScreenOf(handle) is Screen screen) // WM_GETMINMAXINFO
             {
+                var bar = new Bar { Size = Marshal.SizeOf<Bar>() };
                 var sizes = Marshal.PtrToStructure<MinMax>(l);
                 sizes.MaxPlace = new Pixel { X = screen.Work.Left - screen.All.Left, Y = screen.Work.Top - screen.All.Top };
-                sizes.MaxSize = new Pixel { X = screen.Work.Right - screen.Work.Left, Y = screen.Work.Bottom - screen.Work.Top };
+                // A taskbar that hides itself only comes back when a window leaves it a line of the screen.
+                bool hidesItself = screen.Work.Bottom == screen.All.Bottom && screen.Work.Top == screen.All.Top && (SHAppBarMessage(4, ref bar).ToInt64() & 1) != 0;
+                sizes.MaxSize = new Pixel { X = screen.Work.Right - screen.Work.Left, Y = screen.Work.Bottom - screen.Work.Top - (hidesItself ? 1 : 0) };
                 Marshal.StructureToPtr(sizes, l, false);
             }
             return IntPtr.Zero;
@@ -165,7 +168,11 @@ namespace Burnish.App
         struct MinMax { public Pixel Reserved, MaxSize, MaxPlace, MinTrack, MaxTrack; }
         [StructLayout(LayoutKind.Sequential)]
         struct Screen { public int Size; public Box All, Work; public int Flags; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct Bar { public int Size; public IntPtr Window; public int Message, Edge; public Box Place; public IntPtr More; }
 
+        [DllImport("shell32.dll")]
+        static extern IntPtr SHAppBarMessage(int message, ref Bar bar);
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
         [DllImport("user32.dll")]

@@ -18,7 +18,7 @@ No account, no telemetry, no server of our own. This is every request it makes:
 
 | Request | When |
 | --- | --- |
-| WinGet's catalogue, `cdn.winget.microsoft.com` | At most once a day, on a check |
+| WinGet's catalogue, `cdn.winget.microsoft.com` | At most once a day, on a check. Again only if that failed, or if the saved copy is damaged |
 
 The list of installed apps never leaves the PC.
 

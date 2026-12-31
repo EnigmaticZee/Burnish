@@ -41,7 +41,23 @@ namespace Burnish.Core
         public string Raw { get; }
         public IReadOnlyList<Part> Parts { get; }
 
-        AppVersion(string raw, List<Part> parts) { Raw = raw; Parts = parts; }
+        readonly List<Part> telling;
+
+        AppVersion(string raw, List<Part> parts) { Raw = raw; Parts = parts; telling = Telling(parts); }
+
+        /// <summary>Zeros at the end or just before a word say nothing: 1.2.0-beta is 1.2-beta.</summary>
+        static List<Part> Telling(List<Part> parts)
+        {
+            var kept = new List<Part>();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                int next = i;
+                while (next < parts.Count && parts[next].IsNumber && parts[next].Text == "0") next++;
+                if (i > 0 && next > i && (next == parts.Count || !parts[next].IsNumber)) i = next;
+                if (i < parts.Count) kept.Add(parts[i]);
+            }
+            return kept;
+        }
 
         /// <summary>The version, or null when it can't be read.</summary>
         public static AppVersion Parse(string text)
@@ -58,8 +74,6 @@ namespace Burnish.Core
 
         /// <summary>The first number, when it fits.</summary>
         public long? Major => Parts[0].Text.Length <= 18 ? long.Parse(Parts[0].Text) : (long?)null;
-
-        public bool IsPrerelease => Parts.Any(p => !p.IsNumber);
 
         /// <summary>True when the other version's parts start with all of this one's: 3.13 and 3.13.9.</summary>
         public bool IsPrefixOf(AppVersion other)
@@ -81,10 +95,10 @@ namespace Burnish.Core
         public int CompareTo(AppVersion other)
         {
             if (other is null) return 1;
-            int count = Math.Max(Parts.Count, other.Parts.Count);
+            int count = Math.Max(telling.Count, other.telling.Count);
             for (int i = 0; i < count; i++)
             {
-                int c = Compare(i < Parts.Count ? Parts[i] : (Part?)null, i < other.Parts.Count ? other.Parts[i] : (Part?)null);
+                int c = Compare(i < telling.Count ? telling[i] : (Part?)null, i < other.telling.Count ? other.telling[i] : (Part?)null);
                 if (c != 0) return c;
             }
             return 0;
@@ -113,12 +127,8 @@ namespace Burnish.Core
 
         public override int GetHashCode()
         {
-            // Trailing zeros don't count, so 1.2 and 1.2.0 hash alike.
-            int end = Parts.Count;
-            while (end > 0 && Parts[end - 1].IsNumber && Parts[end - 1].Text == "0") end--;
             int hash = 17;
-            for (int i = 0; i < end; i++)
-                hash = unchecked(hash * 31 + (Parts[i].Rank >= 0 ? Parts[i].Rank : StringComparer.Ordinal.GetHashCode(Parts[i].Text)));
+            foreach (var p in telling) hash = unchecked(hash * 31 + (p.Rank >= 0 ? p.Rank : StringComparer.Ordinal.GetHashCode(p.Text)));
             return hash;
         }
 

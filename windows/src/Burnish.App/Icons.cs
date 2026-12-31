@@ -51,8 +51,7 @@ namespace Burnish.App
                 if (app.ProgramPath != null && FromFile(app.ProgramPath, 0, size, out real) is ImageSource own) return own;
             }
             // One unreadable icon must never stop the list from showing.
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException || e is ArgumentException
-                || e is FormatException || e is OverflowException || e is ExternalException) { }
+            catch (Exception) { }
             real = Size;
             return Plain.Value;
         }

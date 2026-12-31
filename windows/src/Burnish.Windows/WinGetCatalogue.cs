@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Net.Http;
+using System.Net;
 using System.Reflection;
-using System.Threading.Tasks;
 using Burnish.Core;
 
 namespace Burnish.Windows
@@ -34,43 +33,51 @@ namespace Burnish.Windows
             catch { database.Dispose(); throw; }
         }
 
-        public int Count => (int)(long)database.Query("select count(*) from packages")[0][0];
-
         /// <summary>Opens today's catalogue, fetching it when the saved one is over a day old.</summary>
-        /// <param name="note">Set when an older saved copy had to be used.</param>
-        public static async Task<WinGetCatalogue> OpenAsync(string folder, Action<string> note)
+        public static WinGetCatalogue Open(string folder, Report report)
         {
             Directory.CreateDirectory(folder);
-            string saved = Path.Combine(folder, "catalogue.db");
+            string saved = SavedIn(folder);
             var age = File.Exists(saved) ? DateTime.UtcNow - File.GetLastWriteTimeUtc(saved) : TimeSpan.MaxValue;
             if (age < TimeSpan.Zero || age > MaxAge)
             {
-                try { await FetchAsync(folder, saved).ConfigureAwait(false); }
+                try { Fetch(folder, saved); }
                 catch (Exception e) when (File.Exists(saved) &&
-                    (e is HttpRequestException || e is TaskCanceledException || e is IOException || e is InvalidDataException))
+                    (e is WebException || e is IOException || e is InvalidDataException || e is UnauthorizedAccessException))
                 {
-                    note($"Using the catalogue from {File.GetLastWriteTime(saved):d MMMM}: {e.Message}");
+                    report.IsOld = true;
+                    report.Notes.Add($"Using the catalogue from {File.GetLastWriteTime(saved):d MMMM}: {e.Message}");
                 }
             }
             return new WinGetCatalogue(saved);
         }
 
-        static async Task FetchAsync(string folder, string saved)
+        /// <summary>Throws the saved copy away. False when there was none.</summary>
+        internal static bool Forget(string folder)
         {
+            if (!File.Exists(SavedIn(folder))) return false;
+            File.Delete(SavedIn(folder));
+            return true;
+        }
+
+        static string SavedIn(string folder) => Path.Combine(folder, "catalogue.db");
+
+        static void Fetch(string folder, string saved)
+        {
+            // Left behind when the PC went off in the middle of a download.
+            foreach (var old in Directory.GetFiles(folder, "catalogue-*"))
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(old) > MaxAge) File.Delete(old);
+
             string download = Path.Combine(folder, "catalogue-" + Guid.NewGuid().ToString("N") + ".msix"), unpacked = download + ".db";
             try
             {
-                using (var client = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
+                var request = WebRequest.CreateHttp(Address);
+                request.UserAgent = "Burnish-Windows/" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+                request.Timeout = request.ReadWriteTimeout = 30000; // for each step, so a connection that goes quiet can't hold a check up for ever
+                using (var response = request.GetResponse())
                 {
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("Burnish-Windows/" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
-                    using (var response = await client.GetAsync(Address, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
-                    {
-                        response.EnsureSuccessStatusCode();
-                        if (response.RequestMessage.RequestUri.Scheme != "https") throw new InvalidDataException("The catalogue wasn't sent securely");
-                        if (response.Content.Headers.ContentLength > MaxSize) throw new InvalidDataException("The catalogue is far larger than expected");
-                        using (var from = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
-                        using (var to = File.Create(download)) await from.CopyToAsync(to).ConfigureAwait(false);
-                    }
+                    if (response.ResponseUri.Scheme != "https") throw new InvalidDataException("The catalogue wasn't sent securely");
+                    using (var from = response.GetResponseStream()) Copy(from, download);
                 }
                 Unpack(download, unpacked);
                 using (new WinGetCatalogue(unpacked)) { } // readable, or the saved copy stays
@@ -85,18 +92,30 @@ namespace Burnish.Windows
             }
         }
 
+        /// <summary>Saves a stream, but never more than a catalogue could be, whatever size it claims.</summary>
+        static void Copy(Stream from, string path)
+        {
+            using (var to = File.Create(path))
+            {
+                var buffer = new byte[65536];
+                for (int read; (read = from.Read(buffer, 0, buffer.Length)) > 0;)
+                {
+                    if (to.Length + read > MaxSize) throw new InvalidDataException("The catalogue is far larger than expected");
+                    to.Write(buffer, 0, read);
+                }
+            }
+        }
+
         /// <summary>Takes the database out of the catalogue file, but only if Microsoft signed that file.</summary>
         public static void Unpack(string msix, string database)
         {
             string signer = Signature.ValidSigner(msix);
-            if (signer == null || !signer.Split(',').Any(p => p.Trim() == "O=Microsoft Corporation"))
+            if (SignedBy.Company(signer) != "Microsoft Corporation")
                 throw new InvalidDataException(signer == null ? "The catalogue's signature isn't valid" : "The catalogue wasn't signed by Microsoft: " + signer);
             using (var zip = ZipFile.OpenRead(msix))
             {
                 var entry = zip.GetEntry("Public/index.db") ?? throw new InvalidDataException("There's no database in the catalogue");
-                if (entry.Length > MaxSize) throw new InvalidDataException("The catalogue is far larger than expected");
-                using (var from = entry.Open())
-                using (var to = File.Create(database)) from.CopyTo(to);
+                using (var from = entry.Open()) Copy(from, database);
             }
         }
 

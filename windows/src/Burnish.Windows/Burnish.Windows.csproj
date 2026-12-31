@@ -7,6 +7,5 @@
   <ItemGroup>
     <ProjectReference Include="..\Burnish.Core\Burnish.Core.csproj" />
     <Reference Include="System.IO.Compression" />
-    <Reference Include="System.Net.Http" />
   </ItemGroup>
 </Project>

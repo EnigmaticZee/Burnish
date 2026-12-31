@@ -8,6 +8,7 @@ namespace Burnish.App
     public partial class TrayPopup : Window
     {
         DateTime hidden;
+        bool closing;
 
         internal TrayPopup(Model model, Action open)
         {
@@ -15,7 +16,9 @@ namespace Burnish.App
             InitializeComponent();
             OpenButton.Click += (s, e) => { Hide(); open(); };
             SizeChanged += (s, e) => Place();
-            Deactivated += (s, e) => { hidden = DateTime.UtcNow; Hide(); };
+            // Alt+F4 really closes it, and a window on its way out can no longer be hidden.
+            Closing += (s, e) => closing = true;
+            Deactivated += (s, e) => { hidden = DateTime.UtcNow; if (!closing) Hide(); };
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Hide(); };
         }
 

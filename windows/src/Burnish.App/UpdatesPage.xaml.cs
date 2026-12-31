@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,7 +15,10 @@ namespace Burnish.App
             // Only ever a web page: the address comes from a catalogue, not from us.
             if (((FrameworkElement)sender).DataContext is AppItem item && Uri.TryCreate(item.NotesAddress, UriKind.Absolute, out var address)
                 && address.Scheme == Uri.UriSchemeHttps)
-                Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true });
+            {
+                try { Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true }); }
+                catch (Win32Exception) { /* a PC without a browser */ }
+            }
         }
     }
 }

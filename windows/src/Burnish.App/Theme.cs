@@ -61,7 +61,7 @@ namespace Burnish.App
         };
 
         static Look look;
-        static bool glass, dark, contrast;
+        static bool glass, dark, contrast, applied;
 
         /// <summary>Raised after the colours changed, on the window's thread.</summary>
         public static event Action Changed;
@@ -102,8 +102,12 @@ namespace Burnish.App
 
         static void Apply(Application app)
         {
-            dark = look == Look.Dark || (look == Look.SameAsWindows && WindowsIsDark());
-            contrast = SystemParameters.HighContrast;
+            bool nowDark = look == Look.Dark || (look == Look.SameAsWindows && WindowsIsDark()), nowContrast = SystemParameters.HighContrast;
+            // Windows reports many changes that have nothing to do with colours.
+            if (applied && !contrast && !nowContrast && dark == nowDark) return;
+            applied = true;
+            dark = nowDark;
+            contrast = nowContrast;
             foreach (var s in Shades) app.Resources[s.Key] = contrast ? Paint(s.Contrast()) : Paint(dark ? s.Dark : s.Pale);
             Changed?.Invoke();
         }

@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [window, tray, pages, check]
+        part: [window, tray, pages, check, rough]
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:

@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using Burnish.Core;
 using Burnish.Windows;
 
@@ -17,12 +15,12 @@ namespace Burnish.Cli
     --csv   every column, for a spreadsheet
 burnish-cli unpack <file> <database>   take the database out of a WinGet catalogue file, if Microsoft signed it";
 
-        static async Task<int> Main(string[] args)
+        static int Main(string[] args)
         {
             Console.OutputEncoding = new UTF8Encoding(false);
             try
             {
-                if (args.Length > 0 && args[0] == "check") return await Check(args.Contains("--all"), args.Contains("--csv"));
+                if (args.Length > 0 && args[0] == "check") return Check(args.Contains("--all"), args.Contains("--csv"));
                 if (args.Length == 3 && args[0] == "unpack")
                 {
                     WinGetCatalogue.Unpack(args[1], args[2]);
@@ -39,9 +37,11 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             }
         }
 
-        static async Task<int> Check(bool all, bool csv)
+        static int Check(bool all, bool csv)
         {
-            var results = await Checker.RunAsync(Console.Error.WriteLine);
+            var report = Checker.Run();
+            report.Notes.ForEach(Console.Error.WriteLine);
+            var results = report.Results;
             var shown = results.Where(r => all || !r.IsTool).ToList();
             if (csv)
             {
