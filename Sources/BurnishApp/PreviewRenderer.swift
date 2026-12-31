@@ -57,6 +57,14 @@ enum PreviewRenderer {
                     model.installStates[unsigned.id] = .handedOver(URL(fileURLWithPath: "/tmp/Sample-4.1.7.dmg"))
                     render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-saved\(suffix).png"))
                     model.installStates[unsigned.id] = nil
+                    var back = unsigned
+                    if let candidate = unsigned.status.candidate { back.status = .ignored(.version(candidate.displayVersion), candidate) }
+                    var backHistory = UpdateHistory()
+                    backHistory.record(.restored(to: "4.0.11", from: "4.1.7", replacedCopy: nil), for: back.app.bundleID)
+                    let putBack = AppModel(engine: model.engine)
+                    putBack.loadDemo([back], history: backHistory, lastCheck: Date())
+                    putBack.selectedTab = .ignored
+                    render(MainWindow().environment(putBack), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-put-back\(suffix).png"))
                     let alone = AppModel(engine: model.engine)
                     alone.loadDemo([unsigned], history: UpdateHistory(), lastCheck: Date())
                     render(MainWindow().environment(alone), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-nothing-together\(suffix).png"))

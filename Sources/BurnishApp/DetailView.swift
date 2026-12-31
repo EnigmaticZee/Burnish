@@ -272,14 +272,22 @@ struct DetailView: View {
     private var ignored: some View {
         if case .ignored(let what, _) = result.status {
             Card {
-                if case .version(let version) = what {
+                if case .version(let version) = what, let earlier = model.putBackVersion(result) {
+                    Text("You put back \(earlier), so Burnish skips \(version).").font(Look.font(14, .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Otherwise it would offer \(version) again straight away. It'll tell you when a newer one comes out.").padding(.top, 4)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if case .version(let version) = what {
                     Text("You asked Burnish to skip version \(version).").font(Look.font(14, .semibold))
                     Text("It'll tell you when a newer one comes out.").padding(.top, 4)
                 } else {
                     Text("You asked Burnish to ignore this app.").font(Look.font(14, .semibold))
                     Text("It won't tell you about updates until you bring it back.").padding(.top, 4)
                 }
-                Button("Stop Ignoring") { Task { await model.stopIgnoring(result) } }
+                Button("Stop Ignoring") {
+                    model.selectedID = result.id
+                    Task { await model.stopIgnoring(result) }
+                }
                     .buttonStyle(PillButton(kind: .soft)).padding(.top, 13)
             }
         }
@@ -618,7 +626,7 @@ struct PutBackSheet: View {
         HStack(alignment: .top, spacing: 0) {
             AppIconView(url: result.app.url, size: 49).padding(.leading, 21).padding(.top, 21)
             SheetFrame(title: String(localized: "Put back \(result.app.name) \(version)?"), width: 328) {
-                Text("\(result.app.version.display) goes to the Trash, and Burnish skips that version until a newer one comes out.")
+                Text("\(result.app.version.display) goes to the Trash. Burnish skips that version until a newer one comes out, so you'll find \(result.app.name) under Ignored.")
                     .fixedSize(horizontal: false, vertical: true)
             } buttons: {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PillButton())

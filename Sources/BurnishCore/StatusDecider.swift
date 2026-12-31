@@ -94,7 +94,7 @@ public enum StatusDecider {
         }
     }
 
-    static func sameVersion(_ a: String, _ b: String) -> Bool {
+    public static func sameVersion(_ a: String, _ b: String) -> Bool {
         if a == b { return true }
         guard let x = Version(a), let y = Version(b) else { return false }
         return x == y

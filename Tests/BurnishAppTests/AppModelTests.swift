@@ -67,6 +67,54 @@ import Versions
         #expect(!makeModel([DemoData.unsignedCopy()]).hasTickableUpdates)
     }
 
+    private func skipping(_ result: AppCheckResult) -> AppCheckResult {
+        var skipped = result
+        guard let candidate = result.status.candidate else { return result }
+        skipped.status = .ignored(.version(candidate.displayVersion), candidate)
+        return skipped
+    }
+
+    /// Putting an app back skips the newer version, which moves the app to Ignored. The window goes
+    /// along, or the app seems to have vanished.
+    @Test func theWindowFollowsAnAppThatWasPutBack() {
+        let one = skipping(app(1))
+        let model = makeModel([one, app(2, latest: nil)])
+        model.selectedTab = .upToDate
+        model.selectedID = one.id
+        model.follow(one.id, from: .upToDate)
+        #expect(model.selectedTab == .ignored && model.selectedID == one.id)
+        // Someone who went elsewhere meanwhile stays there.
+        model.selectedTab = .updates
+        model.follow(one.id, from: .upToDate)
+        #expect(model.selectedTab == .updates)
+    }
+
+    @Test func stopIgnoringTakesEffectAtOnceAndGoesToTheApp() async {
+        let one = skipping(app(1))
+        let model = makeModel([one])
+        model.selectedTab = .ignored
+        model.selectedID = one.id
+        model.installStates[one.id] = .done(relaunched: false)
+        await model.stopIgnoring(one)
+        #expect(model.outdated.map(\.id) == [one.id])
+        #expect(model.selectedTab == .updates && model.selectedID == one.id)
+        #expect(model.tickedUpdates.map(\.id) == [one.id], "a leftover Done would hide its Update button")
+    }
+
+    @Test func aSkipThatPutBackMadeSaysSo() {
+        let one = skipping(app(1))
+        let model = makeModel([one])
+        #expect(model.putBackVersion(one) == nil)
+        var history = UpdateHistory()
+        history.record(.updated(from: "1.0", to: "2.0", previousCopy: nil), for: one.app.bundleID)
+        history.record(.restored(to: "1.0", from: "2.0", replacedCopy: nil), for: one.app.bundleID)
+        model.loadDemo([one], history: history, lastCheck: Date())
+        #expect(model.putBackVersion(one) == "1.0")
+        history.record(.restored(to: "1.0", from: "1.5", replacedCopy: nil), for: one.app.bundleID)
+        model.loadDemo([one], history: history, lastCheck: Date())
+        #expect(model.putBackVersion(one) == nil, "the person skipped 2.0 themselves")
+    }
+
     @Test func burnishIsBusyForAWholeRunNotJustEachInstall() async {
         let model = makeModel([app(1), app(2)])
         #expect(!model.isBusy)

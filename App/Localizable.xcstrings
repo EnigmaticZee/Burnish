@@ -40,8 +40,15 @@
     "%@ expects signed updates and this one isn't, so Burnish will refuse it." : {
 
     },
-    "%@ goes to the Trash, and Burnish skips that version until a newer one comes out." : {
-
+    "%@ goes to the Trash. Burnish skips that version until a newer one comes out, so you'll find %@ under Ignored." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ goes to the Trash. Burnish skips that version until a newer one comes out, so you'll find %2$@ under Ignored."
+          }
+        }
+      }
     },
     "%@ has moved or changed since Burnish checked it. Check again." : {
 
@@ -1227,6 +1234,9 @@
     "Other…" : {
 
     },
+    "Otherwise it would offer %@ again straight away. It'll tell you when a newer one comes out." : {
+
+    },
     "Overview" : {
 
     },
@@ -1926,6 +1936,16 @@
     },
     "You asked Burnish to skip version %@." : {
 
+    },
+    "You put back %@, so Burnish skips %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "You put back %1$@, so Burnish skips %2$@."
+          }
+        }
+      }
     },
     "You're offline" : {
 

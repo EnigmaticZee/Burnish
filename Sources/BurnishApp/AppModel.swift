@@ -523,9 +523,33 @@ final class AppModel {
     func restore(_ result: AppCheckResult) async {
         guard !isInstalling(result) else { return }
         let id = result.id
+        let tab = selectedTab
+        selectedID = id
         installStates[id] = .running(.replacing)
         let outcome = await engine.restore(result, progress: progressHandler(id), askToQuit: Self.askToQuitHandler)
         await finish(result, outcome)
+        if case .installed = outcome { follow(id, from: tab) }
+    }
+
+    /// Goes along when the app being looked at moves to another list, so it never seems to vanish.
+    /// Someone who picked another app or list meanwhile stays where they are.
+    func follow(_ id: String, from tab: StatusTab) {
+        guard selectedID == id, selectedTab == tab, let result = results.first(where: { $0.id == id }) else { return }
+        selectedTab = result.status.tab
+    }
+
+    /// The version that was put back, when that's why the newer one is skipped; nil when the person
+    /// skipped it themselves.
+    func putBackVersion(_ result: AppCheckResult) -> String? {
+        guard case .ignored(.version(let skipped), _) = result.status else { return nil }
+        for event in history.events(for: result.app.bundleID) {
+            switch event.kind {
+            case let .restored(to, from, _): return StatusDecider.sameVersion(from, skipped) ? to : nil
+            case .updated: return nil
+            default: continue
+            }
+        }
+        return nil
     }
 
     private func progressHandler(_ id: String) -> @Sendable (InstallPhase) -> Void {
@@ -597,7 +621,19 @@ final class AppModel {
             $0.apps.remove(result.app.bundleID)
             $0.versions[result.app.bundleID] = nil
         }
+        // What the last check found shows at once; looking again can take seconds, and until then
+        // the button would seem dead.
+        let tab = selectedTab
+        if let candidate = result.status.candidate {
+            installStates[result.id] = nil
+            var changed = result
+            changed.status = .outdated(candidate)
+            replace(changed)
+            follow(result.id, from: tab)
+        }
+        let now = selectedTab
         await recheck(result)
+        follow(result.id, from: now)
     }
 
     // MARK: Per-app rules
