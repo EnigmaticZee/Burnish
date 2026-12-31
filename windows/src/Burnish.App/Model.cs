@@ -134,7 +134,7 @@ namespace Burnish.App
             }
         }
         /// <summary>A small picture stays small: stretched to full size it would be a blur.</summary>
-        public double LargeSize => large == null || real >= 88 ? 88 : 56;
+        public double LargeSize => large == null || real >= 72 ? 72 : 48;
         /// <summary>For the pictures: one drawing for both sizes.</summary>
         public void UsePicture(ImageSource picture) { large = picture; real = 256; Icon = picture; }
 
@@ -146,7 +146,6 @@ namespace Burnish.App
         public int Megabytes { get; set; }
         public List<string> Notes { get; set; } = new List<string>();
         public string NotesAddress { get; set; }
-        public string Safety { get; set; }
         public List<PastUpdate> Past { get; private set; } = new List<PastUpdate>();
         public bool HasWayBack => Past.Any(p => p.CanGoBack);
         /// <summary>What was here before, newest first. Versions ahead of this one are left out: those are updates.</summary>
@@ -168,19 +167,100 @@ namespace Burnish.App
         public string SkippedOn { get; set; }
 
         public string OldVersion => Version.Length > 0 ? Version : "Unknown version";
-        public string ReleasedLine => Released == null ? "" : $"Released {Released}{(Megabytes > 0 ? $", {Megabytes} MB" : "")}";
-        public string Major => Result.IsMajorUpgrade ? "This is a major upgrade, which may cost money. Burnish leaves it unticked." : "";
-        public string SafetyTitle => Safety != null ? "Safe to install." : "Where it comes from.";
-        public string SafetyText => Safety ?? (Offer == null ? CatalogueText : Offer.Kind == OfferKind.OwnFeed ? $"The app's own update feed, at {Source.Of(Offer.KnownAddress)}. The file is checked before anything runs."
-            : Offer.Kind == OfferKind.GitHub ? $"Its newest release at {Source.Of(Offer.KnownAddress)}, which Microsoft's app catalogue doesn't list yet. The file is checked before anything runs."
+        public Model Model => model;
+
+        // ---- The tabs ----
+        Tab Tab => model.Tab == Tab.Checks && Marks.Count == 0 || model.Tab == Tab.History && Past.Count == 0 ? Tab.Overview : model.Tab;
+        // A tab is only ever picked; picking one clears the others.
+        void Pick(Tab tab, bool picked) { if (picked && Tab != tab) { model.Tab = tab; Changed(); } }
+        public bool IsOverview { get => Tab == Tab.Overview; set => Pick(Tab.Overview, value); }
+        public bool IsChecks { get => Tab == Tab.Checks; set => Pick(Tab.Checks, value); }
+        public bool IsDetails { get => Tab == Tab.Details; set => Pick(Tab.Details, value); }
+        public bool IsHistory { get => Tab == Tab.History; set => Pick(Tab.History, value); }
+
+        // ---- What can be done ----
+        public bool IsWaiting => Place == Place.Update;
+        public bool IsSkipped => Place == Place.Skipped;
+        public bool IsUpToDate => Place == Place.UpToDate;
+        public bool CanUpdate => IsWaiting && !IsReadOnly;
+        public string UpdateName => "Update " + Name;
+        public string Location => !string.IsNullOrEmpty(App.Folder) ? App.Folder : string.IsNullOrEmpty(App.ProgramPath) ? "" : System.IO.Path.GetDirectoryName(App.ProgramPath) ?? "";
+        public bool ShowsFolder => !IsWaiting && !IsSkipped && Location.Length > 0;
+
+        // ---- Overview ----
+        public bool HasTwoVersions => IsWaiting || IsSkipped;
+        public string StateLine => HasTwoVersions ? OldVersion : IsUpToDate ? "Up to date" : OldVersion;
+        public string VersionsLine => HasTwoVersions ? $"{OldVersion} \u2192 {NewVersion}" : OldVersion;
+        string SourceName => Offer != null ? (Offer.Kind == OfferKind.GitHub ? "GitHub" : Offer.Kind == OfferKind.Community ? "Burnish's community list" : "The app's own feed")
+            : Result.Match.CanRaiseAlert ? "Microsoft's catalogue" : null;
+        /// <summary>The quiet line: "Released 29 December, 84 MB, Microsoft's catalogue".</summary>
+        public string Underline
+        {
+            get
+            {
+                if (IsSkipped) return IsMuted ? "You asked never to be told about its updates" : "You skipped this version" + (SkippedOn == null ? "" : " on " + SkippedOn);
+                if (!IsWaiting && !IsUpToDate) return StateText;
+                return string.Join(" \u00b7 ", new[] { IsUpToDate && Version.Length > 0 ? Version : null, IsWaiting && Released != null ? "Released " + Released : null, IsWaiting && Megabytes > 0 ? Megabytes + " MB" : null, SourceName }.Where(t => t != null));
+            }
+        }
+        public bool ShowsNotes => HasTwoVersions && (Notes.Count > 0 || !string.IsNullOrEmpty(NotesAddress) || HasDetails);
+        public string LastUpdate => HasTwoVersions || Past.Count < 2 || !Past[0].InUse || Past[0].Of.Since == null ? ""
+            : $"From {Past[1].Version} to {Past[0].Version}, {(Past[0].When == "Today" || Past[0].When == "Yesterday" ? Past[0].When.ToLowerInvariant() : "on " + Past[0].When)}.";
+        /// <summary>What the person should know and no other line says.</summary>
+        public string Remark => IsSkipped ? NextText : !IsWaiting ? "" : IsReadOnly ? SourceText : Result.IsMajorUpgrade ? "This is a major upgrade, which may cost money. Burnish leaves it unticked." : "";
+        string SourceText => Offer == null ? $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason.TrimEnd('.')}."
+            : Offer.Kind == OfferKind.OwnFeed ? $"The app's own update feed, at {Source.Of(Offer.KnownAddress)}."
+            : Offer.Kind == OfferKind.GitHub ? $"Its newest release at {Source.Of(Offer.KnownAddress)}, which Microsoft's app catalogue doesn't list yet."
             : Offer.Kind == OfferKind.UpdatesItself ? "The app's own update feed. It updates itself, with a check only it can do: open it to get this version."
-            : $"Its releases at {Source.Of(Offer.KnownAddress)}, from Burnish's community list. Burnish doesn't install from there.");
-        string CatalogueText => $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}. Its file is checked before anything runs.";
-        public string NotesTitle => "What's new in " + NewVersion;
+            : $"Its releases at {Source.Of(Offer.KnownAddress)}, from Burnish's community list. Burnish doesn't install from there.";
+
+        // ---- Checks ----
+        /// <summary>What to mind first, then what is known, then what is checked once the file is here.</summary>
+        public List<Mark> Marks
+        {
+            get
+            {
+                var marks = new List<Mark>();
+                if (SourceName == null || !(HasTwoVersions || IsUpToDate)) return marks;
+                if (HasTwoVersions && Result.IsMajorUpgrade) marks.Add(new Mark(MarkKind.Mind, "Major upgrade", "It may cost money, so Burnish leaves it unticked."));
+                if (HasTwoVersions && IsReadOnly) marks.Add(new Mark(MarkKind.Mind, "Not installed by Burnish", Offer.Kind == OfferKind.UpdatesItself ? "The app updates itself: open it to get this version." : "Burnish only tells you about this one."));
+                marks.Add(new Mark(MarkKind.Known, SourceName, SourceText));
+                marks.Add(HasTwoVersions ? new Mark(MarkKind.Known, "Newer than yours", VersionsLine) : new Mark(MarkKind.Known, "Nothing newer", $"{OldVersion} is the newest one listed."));
+                if (!HasTwoVersions || IsReadOnly) return marks;
+                marks.Add(new Mark(MarkKind.Later, "Matches the published checksum", "So nobody changed the file on its way here."));
+                marks.Add(new Mark(MarkKind.Later, "Signature compared with yours", "If your copy is signed, the new one has to be signed by the same company."));
+                marks.Add(new Mark(MarkKind.Later, "Scanned for viruses", "By the virus protection on this PC."));
+                return marks;
+            }
+        }
+        public List<Mark> KnownMarks => Marks.Where(m => m.Kind != MarkKind.Later).ToList();
+        public List<Mark> LaterMarks => Marks.Where(m => m.Kind == MarkKind.Later).ToList();
+        public List<Mark> TopMarks => Marks.Take(4).ToList();
+        public bool ShowsTopMarks => IsOverview && Marks.Count > 0;
+        public string SeeAll => Marks.Count > 4 ? "See all " + Marks.Count : "See more";
+
+        // ---- Details ----
+        public List<KeyValuePair<string, string>> Facts
+        {
+            get
+            {
+                var facts = new List<KeyValuePair<string, string>>();
+                void Add(string name, string value) { if (!string.IsNullOrWhiteSpace(value)) facts.Add(new KeyValuePair<string, string>(name, value)); }
+                Add("Installed", OldVersion);
+                if (HasTwoVersions) Add("Latest", NewVersion);
+                if (HasTwoVersions) Add("Released", Released);
+                Add("Status", Place == Place.Update ? "Update available" : Place == Place.Skipped ? "Skipped" : Place == Place.UpToDate ? "Up to date" : Place == Place.Question ? "Needs an answer" : "Can't be checked");
+                Add("Source", SourceName);
+                Add("Publisher", App.Publisher);
+                Add("Installed for", App.ForEveryone ? "Everyone on this PC" : "Just you");
+                Add("Made for", App.Chip == "arm64" ? "ARM" : App.Chip == "x64" ? "64-bit" : App.Chip == "x86" ? "32-bit" : "");
+                if (Result.Match.CanRaiseAlert) Add("In the catalogue as", Result.Match.Package.Id);
+                return facts;
+            }
+        }
 
         // Skipped
         public bool IsMuted => model.Choices.PolicyOf(Result) == Policy.Never;
-        public string SkippedLine => $"You have {Version}." + (IsMuted ? " You asked never to be told about it." : $" You skipped {NewVersion}{(SkippedOn == null ? "" : " on " + SkippedOn)}.");
         public string NextText => IsMuted ? $"Burnish stays quiet about every update to {Name} until you bring it back."
             : $"Burnish stays quiet about {NewVersion}. When something newer comes out, it shows up in Updates again.";
 
@@ -206,7 +286,6 @@ namespace Burnish.App
                 }
             }
         }
-        public string InstalledLine => (Version.Length > 0 ? $"Version {Version}. " : "") + StateText;
         public bool CanHaveUpdates => Place != Place.CantCheck && Place != Place.Question;
         public string PolicyLine => "Just for " + Name;
         public Policy Policy { get => model.Choices.PolicyOf(Result); set => model.SetPolicy(this, value); }
@@ -233,6 +312,18 @@ namespace Burnish.App
 
         public void Refresh() => Changed();
     }
+
+    /// <summary>One thing Burnish knows, or checks, about an update.</summary>
+    sealed class Mark
+    {
+        public Mark(MarkKind kind, string text, string more) { Kind = kind; Text = text; More = more; }
+        public MarkKind Kind { get; }
+        public string Text { get; }
+        public string More { get; }
+    }
+
+    /// <summary>The tabs inside an app's box. The picked one stays from app to app.</summary>
+    enum Tab { Overview, Checks, Details, History }
 
     enum Stage { Waiting, Downloading, Checking, Asking, Installing, Updated, Refused, Skipped }
 
@@ -388,10 +479,10 @@ namespace Burnish.App
             UpdateTicked = new Do(() => StartUpdate(Updates.Where(u => u.Ticked)));
             UpdateOne = new Do(o => { if (o is AppItem item) StartUpdate(new[] { item }); });
             GoBack = new Do(o => { if (o is PastUpdate past && past.CanGoBack) Start(new[] { new RunItem(past.App, past.Of) }); });
-            Skip = new Do(() => { if (Update != null) { Choices.Skip(Update.Result); SaveAndRefresh(); } });
-            BringBack = new Do(() => { if (SkippedApp != null) { Choices.BringBack(SkippedApp.Result); SaveAndRefresh(); } });
+            Skip = new Do(o => { if (o is AppItem item) { Choices.Skip(item.Result); SaveAndRefresh(); } });
+            BringBack = new Do(o => { if (o is AppItem item) { Choices.BringBack(item.Result); SaveAndRefresh(); } });
             SaveAnswer = new Do(KeepAnswer);
-            AskAgain = new Do(() => { if (InstalledApp != null) { Choices.AskAgain(InstalledApp.App); Save(); ShowFound(); } });
+            AskAgain = new Do(o => { if (o is AppItem item) { Choices.AskAgain(item.App); Save(); ShowFound(); } });
             StopRun = new Do(() => Run?.Stop());
             CloseRun = new Do(() => Run = null);
             SayYes = new Do(() => Run?.Selected?.Answer(true));
@@ -645,6 +736,7 @@ namespace Burnish.App
         }
 
         // ---- Updating ----
+        public Tab Tab { get; set; }
         public UpdateRun Run { get => run; set { run = value; Changed(); } }
 
         void StartUpdate(IEnumerable<AppItem> chosen) => Start(chosen.Select(a => new RunItem(a)).ToList());

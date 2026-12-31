@@ -31,45 +31,6 @@
                 <TextBlock Text="{Binding NoneText}" Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="420" />
             </StackPanel>
         </Border>
-        <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding InstalledApp}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
-            <DockPanel>
-                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24">
-                    <Button Content="Ask me about this app again" Command="{Binding DataContext.AskAgain, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Left" Style="{StaticResource SoftButton}" Visibility="{Binding WasAnswered, Converter={StaticResource Show}}" />
-                </DockPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
-                    <StackPanel Margin="32,14,26,8">
-                        <local:Hero Title="{Binding Name}">
-                            <TextBlock Text="{Binding InstalledLine}" Style="{StaticResource Quiet}" />
-                        </local:Hero>
-                        <DockPanel Margin="0,4,0,24" Visibility="{Binding CanHaveUpdates, Converter={StaticResource Show}}">
-                            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding DataContext.Settings.Policies, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectedValue="{Binding Policy}" AutomationProperties.Name="When there's an update" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="When there's an update" FontSize="15" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding PolicyLine}" Style="{StaticResource Quiet}" />
-                            </StackPanel>
-                        </DockPanel>
-                        <StackPanel Visibility="{Binding Past, Converter={StaticResource Show}}">
-                            <TextBlock Text="Past updates" Style="{StaticResource Heading}" />
-                            <ItemsControl ItemsSource="{Binding Past}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Height="44">
-                                            <DockPanel>
-                                                <TextBlock DockPanel.Dock="Left" Width="130" Text="{Binding When}" Style="{StaticResource Quiet}" FontSize="14" VerticalAlignment="Center" />
-                                                <Button DockPanel.Dock="Right" Content="Go back to this" AutomationProperties.Name="{Binding ButtonName}" Command="{Binding DataContext.GoBack, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
-                                                        IsEnabled="{Binding DataContext.CanInstall, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" Height="32" local:Round.Corner="16" Padding="14,0" Visibility="{Binding CanGoBack, Converter={StaticResource Show}}" />
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Style="{StaticResource Quiet}" VerticalAlignment="Center" Visibility="{Binding State, Converter={StaticResource Show}}" />
-                                                <TextBlock Text="{Binding Version}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Text="Going back reinstalls the older version. Some apps lose settings or refuse, and Burnish tells you before it starts." Style="{StaticResource Quiet}" Margin="0,16,0,0" Visibility="{Binding HasWayBack, Converter={StaticResource Show}}" />
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
+        <local:AppDetails Grid.Column="2" DataContext="{Binding InstalledApp}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
     </Grid>
 </UserControl>

@@ -80,7 +80,18 @@ namespace Burnish.App
             }
         }
 
-        void ModelChanged(object sender, PropertyChangedEventArgs e) { if (string.IsNullOrEmpty(e.PropertyName)) ShowPage(); }
+        UpdateRun seen;
+        void ModelChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (!string.IsNullOrEmpty(e.PropertyName)) return;
+            if (model.Run != seen)
+            {
+                seen = model.Run;
+                // It may have been started from another page, and it may have a question.
+                if (seen != null) Open(Page.Updates);
+            }
+            ShowPage();
+        }
 
         void Dress()
         {

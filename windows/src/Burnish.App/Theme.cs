@@ -52,6 +52,7 @@ namespace Burnish.App
             S("Box", "#F7F7F7", "#242322", Back, "#A8F7F7F7", "#9E242322"),
             // The picked row in every list. On glass it darkens or lightens whatever shows through.
             S("Picked", "#E4E4E4", "#3D3A38", Back, "#1C000000", "#1FFFFFFF"),
+            S("Chip", "#14000000", "#1FFFFFFF", Back),
             S("Rim", "#00FFFFFF", "#00FFFFFF", Words, "#BFFFFFFF", "#1FFFFFFF"),
             S("Hover", "#0D000000", "#12FFFFFF", Back),
             S("Edge", "#14000000", "#17FFFFFF", Words),

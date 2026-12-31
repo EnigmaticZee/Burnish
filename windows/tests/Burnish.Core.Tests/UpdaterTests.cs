@@ -26,7 +26,7 @@ namespace Burnish.Core.Tests
             public long? Size;
             public bool SpoilDetails, SpoilList, OldIsListed = true;
             // What Windows says
-            public SignatureFacts Kept, Here = Signed("Kite Ltd"), Arrived = Signed("Kite Ltd");
+            public SignatureFacts FromPackage, Here = Signed("Kite Ltd"), Arrived = Signed("Kite Ltd");
             public string Virus;
             public int OpenFor; // how many times the app refuses to close
             public int? Code = 0;
@@ -100,7 +100,7 @@ namespace Burnish.Core.Tests
                 return Folder;
             }
             public void Remove(string folder) => Directory.Delete(folder, true);
-            public SignatureFacts SignatureOf(string file) => file == App.ProgramPath ? Here : file == App.PackagePath ? Kept : Arrived;
+            public SignatureFacts SignatureOf(string file) => file == App.ProgramPath ? Here : file == App.PackagePath ? FromPackage : Arrived;
             public string VirusIn(string file, string address) => Virus;
             public bool IsOpen(InstalledApp app) => open;
             public bool Close(InstalledApp app) { if (OpenFor-- <= 1) open = false; return !open; }
@@ -231,7 +231,7 @@ namespace Burnish.Core.Tests
 
         static Pretend WithoutProgram(SignatureFacts kept, SignatureFacts arrived)
         {
-            var pc = new Pretend { Kept = kept, Arrived = arrived, OldIsListed = false };
+            var pc = new Pretend { FromPackage = kept, Arrived = arrived, OldIsListed = false };
             pc.App.ProgramPath = null;
             pc.App.PackagePath = @"C:\Windows\Installer\1a2b.msi";
             return pc;

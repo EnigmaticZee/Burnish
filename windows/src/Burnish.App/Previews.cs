@@ -37,6 +37,15 @@ namespace Burnish.App
                         if (page == Page.Installed) model.InstalledApp = model.Installed.Single(i => i.Name == "Slow Radio");
                         Save(window, Name(page.ToString().ToLowerInvariant()));
                     }
+                    foreach (var tab in new[] { Tab.Checks, Tab.Details, Tab.History })
+                    {
+                        window.Open(tab == Tab.History ? Page.Installed : Page.Updates);
+                        model.Tab = tab;
+                        model.Repaint();
+                        Save(window, Name("tab-" + tab.ToString().ToLowerInvariant()));
+                    }
+                    model.Tab = Tab.Overview;
+                    model.Repaint();
                     for (int group = 0; group < 4; group++)
                     {
                         window.OpenSettings(group);
@@ -161,7 +170,7 @@ namespace Burnish.App
         static AppItem Item(Model model, string name, string version, string next, int size, string released, params string[] notes) =>
             new AppItem(model, new CheckResult { App = App(name, version), Status = Status.UpdateAvailable, Match = Sure(name), NewVersion = next, IsMajorUpgrade = version[0] != next[0] })
             {
-                Megabytes = size, Released = released, Notes = notes.ToList(), Safety = $"Straight from the maker's own site and signed by {name} Ltd, like the copy you have.",
+                Megabytes = size, Released = released, Notes = notes.ToList(),
             };
 
         static AppItem Unsure(Model model)

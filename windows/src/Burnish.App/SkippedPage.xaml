@@ -13,25 +13,6 @@
                 <TextBlock Text="Skip an update and it waits here, in case you change your mind." Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="420" />
             </StackPanel>
         </Border>
-        <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding SkippedApp}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
-            <DockPanel>
-                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24">
-                    <Button Content="Bring it back" Command="{Binding DataContext.BringBack, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Right" Style="{StaticResource AmberButton}" />
-                </DockPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
-                    <StackPanel Margin="32,14,26,8">
-                        <local:Hero Title="{Binding Name}">
-                            <TextBlock Text="{Binding SkippedLine}" Style="{StaticResource Quiet}" />
-                        </local:Hero>
-                        <StackPanel Visibility="{Binding Notes, Converter={StaticResource Show}}" Margin="0,0,0,24">
-                            <TextBlock Text="{Binding NotesTitle}" Style="{StaticResource Heading}" />
-                            <ItemsControl ItemsSource="{Binding Notes}" Focusable="False" ItemTemplate="{StaticResource Note}" />
-                        </StackPanel>
-                        <TextBlock Text="What happens next" Style="{StaticResource Heading}" />
-                        <TextBlock Text="{Binding NextText}" Style="{StaticResource Body}" />
-                    </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
+        <local:AppDetails Grid.Column="2" DataContext="{Binding SkippedApp}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" />
     </Grid>
 </UserControl>

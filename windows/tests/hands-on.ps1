@@ -70,7 +70,7 @@ if ($Part -in 'all', 'window') {
 $p = Start-Process $App -ArgumentList '--render-previews', "$PWD\hands-on\screens" -PassThru
 Check 'the pictures finish' ($p.WaitForExit(120000))
 if (Test-Path hands-on\screens\failed.txt) { Get-Content hands-on\screens\failed.txt | Write-Host }
-Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 26)
+Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 34)
 }
 
 # ---- Test entries whose right answer is known ----
@@ -206,10 +206,12 @@ $p = Start-Process $App -PassThru
 Check 'pages: the check finishes' (Checked $p)
 Check 'pages: the old VLC is under Updates' ([bool](Find-Row $p 'VLC media player'))
 Choose (Find-Row $p 'VLC media player'); Shot 'updates'
+foreach ($tab in 'Checks', 'Details') { Choose (Find $p $tab); Shot "updates-$tab"; Check "pages: the $tab tab opens" ([bool](Find $p $(if ($tab -eq 'Checks') { 'Newer than yours' } else { 'Installed for' }))) }
+Choose (Find $p 'Overview')
 $update = (Window-Of $p).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
   Where-Object { $_.Current.Name -match '^Update( all| \d+)?$' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
 Check 'pages: Update is ready' ($update -and $update.Current.IsEnabled)
-Press (Find $p 'Skip this one')
+Press (Find $p 'Skip this version')
 Check 'pages: a skipped update leaves Updates' (-not (Find-Row $p 'VLC media player'))
 Choose (Find $p 'Skipped'); Shot 'skipped'
 Check 'pages: and waits under Skipped' ([bool](Find-Row $p 'VLC media player'))
@@ -503,11 +505,15 @@ $proofs = [ordered]@{
   'GitHub.cli' = { (& "$env:ProgramFiles\GitHub CLI\gh.exe" --version)[0] }
   '7zip.7zip' = { (Get-Item "$env:ProgramFiles\7-Zip\7z.exe").VersionInfo.ProductVersion }
   'Kitware.CMake' = { (& "$env:ProgramFiles\CMake\bin\cmake.exe" --version)[0] }
-  'JRSoftware.InnoSetup' = { (Get-Item "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe").VersionInfo.ProductVersion }
+  'JRSoftware.InnoSetup' = { (Get-FileHash "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe").Hash }
 }
 foreach ($id in $proofs.Keys) {
   $old = & $proofs[$id]; Cli-Says 'update' $id @('--yes'); $new = & $proofs[$id]; Write-Host "$id says: $old, then $new"
   if ($code -ne 0) { Check "back: $id is updated first" $false; continue }
+  Check "back: $id really changed" ($new -ne $old)
+  if ($id -eq 'Kitware.CMake') { # the catalogue skipped 4.5.0, so there is nothing to go back to and Burnish says so
+    Cli-Says 'back' $id @('--yes'); Check "back: $id has no way back and stays" ($code -eq 3 -and $said -match 'no installer' -and (& $proofs[$id]) -eq $new); continue
+  }
   Cli-Says 'back' $id @(); Check "back: without a yes $id stays" ($code -eq 4 -and (& $proofs[$id]) -eq $new)
   Cli-Says 'back' $id @('--yes'); $now = & $proofs[$id]; Write-Host "$id says: $now"
   Check "back: $id is what it was" ($code -eq 0 -and $now -eq $old)
@@ -525,7 +531,7 @@ Cli-Says 'update' 'Mozilla.Firefox' @('--yes'); $new = (Get-Item $fox).VersionIn
 Cli-Says 'update' 'Google.Chrome' @('--yes')
 $p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 4
 Choose (Find $p 'Installed'); Choose (Find-Row $p 'Google Chrome'); Start-Sleep 1; Shot 'back-chrome'
-Choose (Find-Row $p 'Mozilla Firefox'); Start-Sleep 1; Shot 'back-firefox'
+Choose (Find-Row $p 'Mozilla Firefox'); Start-Sleep 1; Shot 'back-firefox'; Choose (Find $p 'History'); Start-Sleep 1; Shot 'back-history'
 $button = Find $p "Go back to $old"; Check "back: Firefox $new offers $old" ([bool]$button)
 if ($button) {
   Press $button

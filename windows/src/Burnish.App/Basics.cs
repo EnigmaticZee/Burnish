@@ -126,4 +126,14 @@ namespace Burnish.App
         public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(Hero), new PropertyMetadata(""));
         public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     }
+
+    /// <summary>The sign before a check.</summary>
+    public sealed class MarkSign : Control
+    {
+        public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(MarkKind), typeof(MarkSign), new PropertyMetadata(MarkKind.Known));
+        public MarkKind Kind { get => (MarkKind)GetValue(KindProperty); set => SetValue(KindProperty, value); }
+    }
+
+    /// <summary>Known already, checked once the file is here, or something to mind.</summary>
+    public enum MarkKind { Known, Later, Mind }
 }

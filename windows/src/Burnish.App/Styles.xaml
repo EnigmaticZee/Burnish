@@ -15,6 +15,7 @@
     <Geometry x:Key="Shield">M12,3 L19,6 L19,11.5 C19,16 16,19.5 12,21 C8,19.5 5,16 5,11.5 L5,6 Z M9,12 L11.2,14.2 L15.2,10</Geometry>
     <Geometry x:Key="Arrow">M5,12 L19,12 M13,6 L19,12 L13,18</Geometry>
     <Geometry x:Key="Search">M4.5,11 A6.5,6.5 0 1 1 17.5,11 A6.5,6.5 0 1 1 4.5,11 M16,16 L20,20</Geometry>
+    <Geometry x:Key="Warning">M12,4 L21,19.5 L3,19.5 Z M12,10 L12,14 M12,16.8 L12,16.9</Geometry>
     <Geometry x:Key="Tick">M6,12.5 L10,16.5 L18,7.5</Geometry>
     <Geometry x:Key="Chevron">M1,1 L5,5 L9,1</Geometry>
 
@@ -119,6 +120,21 @@
         <Setter Property="Background" Value="{DynamicResource BarButton}" />
         <Setter Property="Foreground" Value="{DynamicResource BarInk}" />
     </Style>
+    <!-- Words that open something -->
+    <Style x:Key="LinkButton" TargetType="Button">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextDecorations="Underline" Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- A round button. Content is the drawing in it. -->
     <Style x:Key="RoundButton" TargetType="Button">
         <Setter Property="Width" Value="32" />
@@ -171,6 +187,32 @@
                         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}" /></Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Shade" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource ContrastPicked}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- The tabs inside an app's box -->
+    <Style x:Key="BoxTab" TargetType="RadioButton">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource BoxMuted}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Back" CornerRadius="15" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                        <ContentPresenter Margin="11,0" VerticalAlignment="Center" RecognizesAccessKey="False" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}" /></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource Chip}" />
                             <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource ContrastPicked}" />
                             <Setter Property="Foreground" Value="{DynamicResource Ink}" />
                         </Trigger>
@@ -494,13 +536,41 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:Hero">
-                    <Grid MinHeight="92" Margin="0,0,0,24">
+                    <Grid MinHeight="76" Margin="0,0,0,20">
                         <Image Source="{Binding LargeIcon}" Width="{Binding LargeSize}" Height="{Binding LargeSize}" HorizontalAlignment="Right" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
-                        <StackPanel Margin="0,8,112,0">
-                            <TextBlock Text="{TemplateBinding Title}" FontSize="26" LineHeight="32" MaxHeight="96" LineStackingStrategy="BlockLineHeight" FontWeight="Bold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+                        <StackPanel Margin="0,0,92,0">
+                            <TextBlock Text="{TemplateBinding Title}" FontSize="22" LineHeight="28" MaxHeight="56" LineStackingStrategy="BlockLineHeight" FontWeight="Bold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
                             <ContentPresenter />
                         </StackPanel>
                     </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The sign before a check: amber when it passed, a ring while it's still to come, a warning otherwise -->
+    <Style TargetType="local:MarkSign">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="local:MarkSign">
+                    <Grid Width="16" Height="16">
+                        <Ellipse x:Name="Ring" Fill="{DynamicResource Amber}" Stroke="{DynamicResource Amber}" StrokeThickness="1.5" />
+                        <Viewbox x:Name="Tick" Width="10" Height="10"><Path x:Name="TickLine" Data="{StaticResource Tick}" Style="{StaticResource Sketch}" Stroke="{DynamicResource OnAmber}" StrokeThickness="3.4" /></Viewbox>
+                        <Viewbox x:Name="Warning" Visibility="Collapsed"><Path Data="{StaticResource Warning}" Style="{StaticResource Sketch}" /></Viewbox>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Kind" Value="Later">
+                            <Setter TargetName="Ring" Property="Fill" Value="Transparent" />
+                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Ring}" />
+                            <Setter TargetName="TickLine" Property="Stroke" Value="{DynamicResource Ring}" />
+                        </Trigger>
+                        <Trigger Property="Kind" Value="Mind">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Tick" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Warning" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
