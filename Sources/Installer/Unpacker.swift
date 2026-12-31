@@ -172,16 +172,18 @@ public struct Unpacker: Sendable {
             let devices = (entry["system-entities"] as? [[String: Any]] ?? []).compactMap { $0["dev-entry"] as? String }
             // Whole disks only ("/dev/disk7", not "/dev/disk7s1"): detaching one takes its slices along.
             for device in devices where device.dropFirst("/dev/disk".count).allSatisfy(\.isNumber) {
-                _ = try? await Shell.run("/usr/bin/hdiutil", ["detach", device, "-quiet"])
+                await Self.detach(device)
             }
         }
     }
 
     /// Spotlight or a virus scanner can hold on to an image for a moment, so a refusal gets another go.
-    static func detach(_ mountPoint: URL) async {
+    static func detach(_ mountPoint: URL) async { await detach(mountPoint.path) }
+
+    private static func detach(_ target: String) async {
         for delay in [0.0, 0.5, 1.5] {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
-            if let output = try? await Shell.run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-quiet"]), output.succeeded { return }
+            if let output = try? await Shell.run("/usr/bin/hdiutil", ["detach", target, "-quiet"]), output.succeeded { return }
         }
     }
 
