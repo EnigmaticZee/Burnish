@@ -653,7 +653,6 @@ Quietly 1
 $file = "$env:LOCALAPPDATA\Burnish\choices.json"
 Check 'unasked: what it can not install by itself is remembered' (Wait-Until { (Get-Content -Raw $file -ErrorAction SilentlyContinue) -match '"Failed":\{[^}]*StrawberryPerl' } 480)
 Write-Host (Get-Content -Raw $file)
-& $Cli inspect JRSoftware.InnoSetup 2>&1 | Out-String | Write-Host
 Start-Sleep 5; Shot 'unasked-over'
 $now = Versions; $changed = @($before.Keys | Where-Object { $before[$_] -ne $now[$_] })
 foreach ($id in $changed) { Write-Host "$id went from $($before[$id]) to $($now[$id])" }
