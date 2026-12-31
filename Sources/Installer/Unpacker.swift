@@ -17,6 +17,9 @@ public struct Unpacker: Sendable {
         }
     }
 
+    /// Runs `hdiutil`; tests stand in for a busy Mac here.
+    var hdiutil: @Sendable ([String]) async throws -> Shell.Output = { try await Shell.run("/usr/bin/hdiutil", $0) }
+
     public init() {}
 
     /// Opens `file` as `detected`, and when that tool can't read it gives the other openers a turn,
@@ -137,7 +140,8 @@ public struct Unpacker: Sendable {
     /// makes every further try fail the same way. So each one starts clean, letting go of whatever
     /// the last left behind; after that a short wait and another go is all it needs.
     /// On a very busy Mac a good image can also be answered with "no mountable file systems"; that one
-    /// gets two more goes and no more, since an image with nothing on it says the same.
+    /// gets two more goes and no more, since an image with nothing on it says the same. And "attached"
+    /// only counts while the image is really there: it can be gone again by the time it's read.
     private func attach(_ image: URL, at mountPoint: URL) async throws(Failure) -> Shell.Output {
         var output: Shell.Output?
         for delay in [0.0, 0.5, 1, 2, 3] {
@@ -146,7 +150,7 @@ public struct Unpacker: Sendable {
                 try? await Task.sleep(for: .seconds(delay))
             }
             do {
-                output = try await Shell.run("/usr/bin/hdiutil", [
+                output = try await hdiutil([
                     // macOS's own look over the image is skipped: it takes seconds, and only finds damage.
                     // The app inside still has its whole signature checked, file by file.
                     "attach", "-noverify", "-nobrowse", "-readonly", "-noautoopen", "-plist", "-mountpoint", mountPoint.path, image.path,
@@ -154,11 +158,16 @@ public struct Unpacker: Sendable {
             } catch {
                 throw .tool(error.localizedDescription)
             }
-            if let output, output.succeeded || !Self.isWorthAnotherGo(output.errorText, after: delay) { return output }
+            guard let output else { continue }
+            if output.succeeded ? Self.isMounted(mountPoint) : !Self.isWorthAnotherGo(output.errorText, after: delay) { return output }
         }
         await detachLeftovers(of: image)
         guard let output else { throw .tool("hdiutil attach: no answer") }
         return output
+    }
+
+    private static func isMounted(_ mountPoint: URL) -> Bool {
+        (try? URL(fileURLWithPath: mountPoint.path).resourceValues(forKeys: [.isVolumeKey]))?.isVolume == true
     }
 
     static func isWorthAnotherGo(_ refusal: String, after delay: Double) -> Bool {
@@ -167,29 +176,39 @@ public struct Unpacker: Sendable {
 
     /// Lets go of `image` when a refused attach left it attached without a mount point. Only the
     /// file Burnish itself downloaded is ever named here, so nothing else's image is touched.
+    /// macOS gives a freed disk number to the next image, so whose it is gets looked up before every go.
     func detachLeftovers(of image: URL) async {
-        guard let info = try? await Shell.run("/usr/bin/hdiutil", ["info", "-plist"]), info.succeeded,
-              let plist = try? PropertyListSerialization.propertyList(from: info.stdout, format: nil) as? [String: Any],
-              let images = plist["images"] as? [[String: Any]] else { return }
-        let wanted = image.resolvingSymlinksInPath().path
-        for entry in images {
-            guard let path = entry["image-path"] as? String,
-                  URL(fileURLWithPath: path).resolvingSymlinksInPath().path == wanted else { continue }
-            let devices = (entry["system-entities"] as? [[String: Any]] ?? []).compactMap { $0["dev-entry"] as? String }
-            // Whole disks only ("/dev/disk7", not "/dev/disk7s1"): detaching one takes its slices along.
-            for device in devices where device.dropFirst("/dev/disk".count).allSatisfy(\.isNumber) {
-                await Self.detach(device)
+        for delay in [0.0, 0.5, 1.5] {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            let disks = await disks(of: image)
+            if disks.isEmpty { return }
+            // An APFS image has two, and letting go of one can free the other.
+            for disk in disks {
+                if disk != disks[0], await !self.disks(of: image).contains(disk) { continue }
+                _ = try? await hdiutil(["detach", disk, "-quiet"])
             }
         }
     }
 
-    /// Spotlight or a virus scanner can hold on to an image for a moment, so a refusal gets another go.
-    static func detach(_ mountPoint: URL) async { await detach(mountPoint.path) }
+    /// The whole disks ("/dev/disk7", not "/dev/disk7s1") `image` is attached as right now.
+    /// Detaching one takes its slices along.
+    private func disks(of image: URL) async -> [String] {
+        guard let info = try? await hdiutil(["info", "-plist"]), info.succeeded,
+              let plist = try? PropertyListSerialization.propertyList(from: info.stdout, format: nil) as? [String: Any],
+              let images = plist["images"] as? [[String: Any]] else { return [] }
+        let wanted = image.resolvingSymlinksInPath().path
+        return images.filter { entry in
+            (entry["image-path"] as? String).map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path } == wanted
+        }
+        .flatMap { ($0["system-entities"] as? [[String: Any]] ?? []).compactMap { $0["dev-entry"] as? String } }
+        .filter { $0.dropFirst("/dev/disk".count).allSatisfy(\.isNumber) }
+    }
 
-    private static func detach(_ target: String) async {
+    /// Spotlight or a virus scanner can hold on to an image for a moment, so a refusal gets another go.
+    static func detach(_ mountPoint: URL) async {
         for delay in [0.0, 0.5, 1.5] {
             if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
-            if let output = try? await Shell.run("/usr/bin/hdiutil", ["detach", target, "-quiet"]), output.succeeded { return }
+            if let output = try? await Shell.run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-quiet"]), output.succeeded { return }
         }
     }
 

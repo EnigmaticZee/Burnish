@@ -970,6 +970,46 @@ actor Counter {
         #expect(Self.contains(opened.staging, "Fixture.app"), "\(format) opened")
     }
 
+    /// On a busy Mac an image can be gone again right after macOS said it was attached.
+    @Test func anImageThatIsGoneAgainIsTriedAgain() async throws {
+        let h = try Harness()
+        let image = try Self.diskImage(of: try Self.source(in: h), format: "UDZO", in: h)
+        let attaches = Counter()
+        var unpacker = Unpacker()
+        unpacker.hdiutil = { arguments in
+            let output = try await Shell.run("/usr/bin/hdiutil", arguments)
+            if arguments.first == "attach" { await attaches.increment() }
+            if arguments.first == "attach", await attaches.value == 1, let place = arguments.firstIndex(of: "-mountpoint") {
+                _ = try await Shell.run("/usr/bin/hdiutil", ["detach", arguments[place + 1], "-quiet", "-force"])
+            }
+            return output
+        }
+        let staging = h.build.appendingPathComponent("staging")
+        #expect(try await unpacker.open(image, detected: .dmg, into: staging) == .dmg)
+        #expect(await attaches.value == 2)
+        #expect(Self.contains(staging, "Fixture.app"))
+        #expect(try !Self.isAttached(image), "nothing stays attached")
+    }
+
+    /// macOS hands a freed disk number to the next image. A second go at letting one go must never
+    /// eject whatever has the number by then: it could be something the person has open.
+    @Test func aReusedDiskNumberIsLeftAlone() async throws {
+        let ours = URL(fileURLWithPath: "/tmp/ours.dmg")
+        let detaches = Counter()
+        var unpacker = Unpacker()
+        unpacker.hdiutil = { arguments in
+            if arguments.first == "detach" {
+                await detaches.increment()
+                return Shell.Output(status: 1, stdout: Data(), stderr: Data("hdiutil: detach: timeout".utf8))
+            }
+            let owner = await detaches.value == 0 ? ours.path : "/tmp/someone-elses.dmg"
+            let plist = ["images": [["image-path": owner, "system-entities": [["dev-entry": "/dev/disk7"], ["dev-entry": "/dev/disk7s1"]]]]]
+            return Shell.Output(status: 0, stdout: try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0), stderr: Data())
+        }
+        await unpacker.detachLeftovers(of: ours)
+        #expect(await detaches.value == 1)
+    }
+
     @Test func apfsImageAndAnImageWithTheAppInAFolder() async throws {
         let h = try Harness()
         let apfs = try Self.diskImage(of: try Self.source(in: h), format: "UDZO", fileSystem: "APFS", in: h)
