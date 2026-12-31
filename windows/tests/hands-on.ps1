@@ -724,6 +724,7 @@ Remove-ItemProperty $run Burnish # as switching it off in Settings does
 Sign '1.0.5'
 # It turns up while the window is open, which is when a screen reader could miss the new button.
 Stop-Process -Id (Mine).Id -Force; Start-Sleep 1
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Burnish" | Out-Null
 [IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", '{"KeepBurnishUpdated":false}')
 $p = Start-Process $exe -PassThru; [void](Wait-Until { Window-Of $p }); [void](Names $p)
 Choose (Find $p 'Settings'); Choose (Find $p 'About')
