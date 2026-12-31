@@ -27,6 +27,26 @@ jobs:
       - name: Test the rules
         run: dotnet test tests/Burnish.Core.Tests -c Release
 
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the app and its installer
+        run: |
+          dotnet publish src/Burnish.App -c Release -o out/app
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DVersion=$((Get-Content VERSION).Trim())" "/DApp=$PWD\out\app" "/DOut=$PWD\out\setup" installer\Burnish.iss
+          Get-FileHash out\setup\Burnish-Setup.exe | Format-List
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: windows/out/setup/Burnish-Setup.exe
+          if-no-files-found: error
+
   app:
     name: use it (${{ matrix.part }})
     strategy:
