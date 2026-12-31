@@ -367,6 +367,23 @@ final class Harness {
         #expect(h.apps.relaunched == [app.url])
     }
 
+    @Test func anAutomaticUpdateLeavesAnAppThatWasOpenedMeanwhileAlone() async throws {
+        let h = try Harness()
+        let app = try h.installed()
+        let data = try h.serveZip()
+        h.apps.runningPIDs = [4242]
+        let request = InstallRequest(app: app, release: try h.sparkleRelease(signing: data), leavesOpenAppAlone: true)
+        let outcome = await h.installer().install(request, askToQuit: { _ in Issue.record("nobody is asked"); return .cancel })
+        guard case .cancelled = outcome else { Issue.record("got \(outcome)"); return }
+        #expect(h.apps.quitRequests == 0, "it was opened during the download, so it's in use")
+        #expect(h.apps.runningPIDs == [4242])
+        #expect(shortVersion(of: app.url) == "1.0")
+
+        h.apps.runningPIDs = []
+        guard case .installed = await h.installer().install(request) else { Issue.record("a closed app is updated"); return }
+        #expect(shortVersion(of: app.url) == "1.1")
+    }
+
     @Test func diskImage() async throws {
         let h = try Harness()
         let app = try h.installed(edKey: false)

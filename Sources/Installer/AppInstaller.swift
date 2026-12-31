@@ -267,6 +267,11 @@ public struct AppInstaller: Sendable {
             return refuse(.wrongChip, problem)
         }
 
+        // It was closed when this began, but the download took a while.
+        if request.leavesOpenAppAlone, await !env.apps.running(app.url).isEmpty {
+            log.info("Left \(app.bundleID, privacy: .public) alone: it was opened during its automatic update")
+            return .cancelled
+        }
         let outcome = await swap(app, with: newApp, teamID: teamID, progress: progress, askToQuit: askToQuit, refuse: { refuse($0, $1) })
         if case .installed = outcome {
             log.info("Updated \(app.bundleID, privacy: .public) to \(newInfo.version.display, privacy: .public)")

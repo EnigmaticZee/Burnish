@@ -539,7 +539,7 @@ final class AppModel {
     }
 
     /// Installs what the policy allows, one app at a time, never asking anything: an app that
-    /// won't quit simply waits for next time. Returns the names it updated.
+    /// is open, or was opened meanwhile, simply waits for next time. Returns the names it updated.
     private func runAutomaticUpdates() async -> [String] {
         guard isOnline, !isConstrained, batch == nil else { return [] }
         isUpdatingAutomatically = true

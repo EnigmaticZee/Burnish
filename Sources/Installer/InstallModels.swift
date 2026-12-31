@@ -106,9 +106,12 @@ public struct InstallRequest: Sendable {
     /// The person was warned that their copy isn't signed by its developer and asked for it to be
     /// replaced. Nothing else ever sets this: not Update All, not automatic updates.
     public let replacesUnsignedCopy: Bool
+    /// An automatic update: when the app turns out to be open, it stays as it is and isn't asked to quit.
+    public let leavesOpenAppAlone: Bool
 
-    public init(app: InstalledApp, release: Release, expectedAppNames: [String] = [], replacesUnsignedCopy: Bool = false) {
+    public init(app: InstalledApp, release: Release, expectedAppNames: [String] = [], replacesUnsignedCopy: Bool = false, leavesOpenAppAlone: Bool = false) {
         self.replacesUnsignedCopy = replacesUnsignedCopy
+        self.leavesOpenAppAlone = leavesOpenAppAlone
         self.app = app
         self.release = release
         self.expectedAppNames = expectedAppNames

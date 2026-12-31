@@ -157,7 +157,8 @@ public final class BurnishEngine: Sendable {
         let expected = result.cask?.appNames ?? []
         let installer = AppInstaller(environment: .live(client: client, workDirectory: downloadsDirectory))
         var outcome = await installer.install(
-            InstallRequest(app: result.app, release: release, expectedAppNames: expected, replacesUnsignedCopy: replacement != nil),
+            InstallRequest(app: result.app, release: release, expectedAppNames: expected, replacesUnsignedCopy: replacement != nil,
+                           leavesOpenAppAlone: automatic),
             progress: progress, askToQuit: askToQuit
         )
         let version = candidate.displayVersion
