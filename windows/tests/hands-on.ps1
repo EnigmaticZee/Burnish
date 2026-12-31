@@ -156,6 +156,10 @@ function On-Screen($pattern, $class) {
 $p = Start-Process $App -ArgumentList '--minimized' -PassThru; Start-Sleep 12
 $p.Refresh(); Write-Host "Never opened, after a check: $([math]::Round($p.WorkingSet64 / 1MB)) MB in all, $([math]::Round($p.PrivateMemorySize64 / 1MB)) MB its own"
 Check 'pop-up: starting quietly shows no window' (-not (Window-Of $p))
+# This machine sometimes shows a message of its own about its paging file. It takes the focus, which closes the pop-up.
+$byName = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), 'System Properties'
+$box = [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children, $byName)
+if ($box) { Write-Host "Closed Windows' own message"; $box.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep 1 }
 $bell = On-Screen 'Burnish: ' 'Shell_TrayWnd'
 if (-not $bell) {
   $more = On-Screen 'hidden icons' 'Shell_TrayWnd'
@@ -417,6 +421,10 @@ foreach ($id in '7zip.7zip', 'Kitware.CMake', 'JRSoftware.InnoSetup', 'LLVM.LLVM
   }
   $said = Get-Content -Raw "hands-on\update-$id.txt"
   Write-Host "---- $id after $([math]::Round($time.TotalSeconds)) s, code $code`n$said"
+  if ($id -eq 'LLVM.LLVM') {
+    # It moved from one kind of installer to another, which would leave two copies side by side.
+    Check 'install: LLVM is left alone, and it says why' ($code -eq 4 -and $said -match 'different kind of installer'); continue
+  }
   Check "install: $id is updated" ($code -eq 0)
   if ($code -eq 0) { $done++ }
   if ($wasOpen) { Start-Sleep 3; Check 'install: 7-Zip was closed for it and is open again' ([bool](Get-Process 7zFM -ErrorAction SilentlyContinue)); Get-Process 7zFM -ErrorAction SilentlyContinue | Stop-Process }
