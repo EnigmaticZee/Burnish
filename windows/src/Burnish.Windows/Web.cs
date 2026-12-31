@@ -49,7 +49,7 @@ namespace Burnish.Windows
             var buffer = new byte[65536];
             long done = 0;
             for (int read; (read = from.Read(buffer, 0, buffer.Length)) > 0; to.Write(buffer, 0, read))
-                if ((done += read) > most) throw new InvalidDataException("The catalogue is far larger than expected");
+                if ((done += read) > most) throw new InvalidDataException("the file is far larger than it should be");
         }
     }
 }

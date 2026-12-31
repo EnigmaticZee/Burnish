@@ -1,8 +1,8 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back, sources or self.
-# The last five really update apps on this machine.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back, sources, unasked or self.
+# The last six really update apps on this machine.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -638,6 +638,30 @@ if (-not $ahead) { Write-Host 'NOT TESTED  an app GitHub really has before the c
 foreach ($row in $ahead) { Write-Host ($row | Out-String); From-GitHub $row.package ($row.name -replace '\W.*') @('--yes') }
 }
 
+if ($Part -in 'all', 'unasked') {
+# ---- Updating without asking: only what was chosen, only after the wait, and with nobody at the PC ----
+function Versions { $v = @{}; & $Cli check --all --csv | ConvertFrom-Csv | Where-Object package | ForEach-Object { $v[$_.package] = $_.listed }; $v }
+function Quietly($days) {
+  [IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", "{`"WaitDays`":$days,`"Policies`":{`"Kitware.CMake`":1,`"7zip.7zip`":1,`"JRSoftware.InnoSetup`":1,`"LLVM.LLVM`":1}}")
+  $script:p = Start-Process $App -ArgumentList '--minimized' -PassThru
+}
+$before = Versions
+Quietly 365; Start-Sleep 40
+Stop-Process -Id $p.Id -Force; $p.WaitForExit(); $now = Versions
+Check 'unasked: nothing goes in before its wait is over' (-not ($before.Keys | Where-Object { $before[$_] -ne $now[$_] }))
+Quietly 1
+$file = "$env:LOCALAPPDATA\Burnish\choices.json"
+Check 'unasked: what it can not install by itself is remembered' (Wait-Until { (Get-Content -Raw $file -ErrorAction SilentlyContinue) -match '"Failed":\{"LLVM' } 480)
+Start-Sleep 5; Shot 'unasked-over'
+$now = Versions; $changed = @($before.Keys | Where-Object { $before[$_] -ne $now[$_] })
+foreach ($id in $changed) { Write-Host "$id went from $($before[$id]) to $($now[$id])" }
+Check 'unasked: the chosen apps are updated' ($changed.Count -ge 2)
+Check 'unasked: and no others' (-not ($changed | Where-Object { $_ -notin 'Kitware.CMake', '7zip.7zip', 'JRSoftware.InnoSetup' }))
+Check 'unasked: no window came up' (-not (Window-Of $p))
+$again = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 3; Shot 'unasked-afterwards'
+Stop-Process -Id $p.Id -Force
+}
+
 if ($Part -in 'all', 'self') {
 # ---- Installing Burnish, updating it and removing it, with two copies built with a key made up here and a server on this machine ----
 $openssl = "$env:ProgramFiles\Git\usr\bin\openssl.exe"; $serve = "$PWD\out\server"; $new = "$serve\windows-v1.1.0"
@@ -699,6 +723,7 @@ Sign '1.0.5'
 $p = Mine; Start-Process $exe
 Check 'self: a new version shows beside the name' (Wait-Until { Find $p 'Update Burnish to 1.1.0' } 120)
 Shot 'self-new-version'
+if (-not (Find $p 'Update Burnish to 1.1.0')) { Write-Host "Process $($p.Id), window: $((Window-Of $p) -ne $null), names: $((Names $p | Select-Object -First 60) -join ' | ')" }
 $button = Find $p 'Update Burnish to 1.1.0'; Press $button
 Choose (Find $p 'Settings'); Choose (Find $p 'About')
 Check 'self: a wrongly signed installer is refused, and it says so' (Wait-Until { (Names $p) -match "isn't signed with Burnish's own key" } 120)

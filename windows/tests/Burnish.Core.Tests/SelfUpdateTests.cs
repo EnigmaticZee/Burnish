@@ -32,7 +32,7 @@ namespace Burnish.Core.Tests
             Assert.IsFalse(Ed25519.IsSigned(m, s.Take(63).ToArray(), k));
             Assert.IsFalse(Ed25519.IsSigned(m, s, k.Take(31).ToArray()));
             Assert.IsFalse(Ed25519.IsSigned(m, null, null));
-            Assert.IsFalse(Ed25519.IsSigned(m, new byte[64], new byte[32]));
+            Assert.IsFalse(Ed25519.IsSigned(m, new byte[64], k));
         }
 
         const string Key = "NrQ2YryF+0GCO/2GIkso6KgdbJ675wZKqE43RjSdnwY=", Signature = "Uf/YivQgPac/03WrUmFSdWMG826jllOId/1erP1TRmaH16juaM4RwLD9yhc89tYoiLAaKdhKaEcxXLmMTsJcCQ==\n";

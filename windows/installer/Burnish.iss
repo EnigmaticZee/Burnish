@@ -31,6 +31,8 @@ UninstallDisplayName=Burnish
 Compression=lzma2/ultra
 SolidCompression=yes
 WizardStyle=modern
+WizardImageFile=Side.bmp
+WizardSmallImageFile=Corner.bmp
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
