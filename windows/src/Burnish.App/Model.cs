@@ -343,6 +343,8 @@ namespace Burnish.App
             }
         }
         public string UpToDateText => all.Count(a => a.Place == Place.UpToDate) + " up to date";
+        public string InstalledShort => Updates.Count + Questions.Count == 0 ? CheckedText
+            : string.Join(", ", new[] { Count(Updates.Count, "update"), Questions.Count > 0 ? Count(Questions.Count, "question") : null }.Where(t => t != null));
         public string InstalledSummary
         {
             get

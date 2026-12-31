@@ -170,6 +170,7 @@ if ($Part -in 'all', 'pages') {
 # ---- The pages, with this machine's real apps and the test entries ----
 Remove-Item "$env:LOCALAPPDATA\Burnish\choices.json" -ErrorAction SilentlyContinue
 Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
+Set-ItemProperty $themes EnableTransparency 1 -Type DWord # Windows Server starts with it off
 $p = Start-Process $App -PassThru
 Check 'pages: the check finishes' (Checked $p)
 Check 'pages: the old VLC is under Updates' ([bool](Find-Row $p 'VLC media player'))

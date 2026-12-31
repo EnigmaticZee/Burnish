@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Burnish.App
 {
@@ -59,10 +60,37 @@ namespace Burnish.App
         public static void SetCorner(DependencyObject o, CornerRadius value) => o.SetValue(CornerProperty, value);
     }
 
+    /// <summary>
+    /// A soft shadow made of thin lines that fade out. WPF's own shadow keeps pictures as large as the window
+    /// in memory, which is too much for an app that mostly waits by the clock.
+    /// </summary>
+    public sealed class Shadow : FrameworkElement
+    {
+        public double Corner { get; set; }
+        public double Spread { get; set; }
+
+        protected override void OnRender(DrawingContext draw)
+        {
+            double drop = Spread / 5;
+            for (int i = 0; i < Spread; i++)
+            {
+                double left = 1 - i / Spread;
+                var brush = new SolidColorBrush(Color.FromArgb((byte)(44 * left * left), 0x1E, 0x12, 0x06));
+                var pen = new Pen(brush, 1);
+                brush.Freeze();
+                pen.Freeze();
+                var line = new Rect(0, drop, ActualWidth, ActualHeight);
+                line.Inflate(i + 0.5, i + 0.5);
+                // The first one is filled, to show where the shadow hangs lower than the window.
+                draw.DrawRoundedRectangle(i == 0 ? brush : null, pen, line, Corner + i, Corner + i);
+            }
+        }
+    }
+
     /// <summary>The top of the big box: a large name, whatever goes under it, and the app's icon.</summary>
     public sealed class Hero : ContentControl
     {
-        const double Room = 400; // beside the icon, in the window's normal size
+        public Hero() => SizeChanged += (s, e) => { if (e.WidthChanged) Fit(this, default); };
 
         public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(Hero), new PropertyMetadata("", Fit));
         public static readonly DependencyProperty LargestProperty = DependencyProperty.Register(nameof(Largest), typeof(double), typeof(Hero), new PropertyMetadata(54.0, Fit));
@@ -80,8 +108,9 @@ namespace Burnish.App
             var hero = (Hero)o;
             string title = hero.Title ?? "";
             const double wide = 0.56; // of the size, for an average letter
+            double room = Math.Max(200, hero.ActualWidth - 194); // beside the icon
             double word = Math.Max(1, title.Split(' ').Max(w => w.Length)), all = Math.Max(1, title.Length);
-            hero.TitleSize = Math.Round(Math.Max(26, Math.Min(hero.Largest, Math.Min(Room / (word * wide), Room * 1.8 / (all * wide)))));
+            hero.TitleSize = Math.Round(Math.Max(26, Math.Min(hero.Largest, Math.Min(room / (word * wide), room * 1.8 / (all * wide)))));
             hero.TitleLine = Math.Round(hero.TitleSize * 1.06);
         }
     }

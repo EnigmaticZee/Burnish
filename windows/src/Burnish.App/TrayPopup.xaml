@@ -6,7 +6,7 @@
         ShowInTaskbar="False" Topmost="True" Background="Transparent" Foreground="{DynamicResource Ink}"
         FontFamily="{StaticResource AppFont}" UseLayoutRounding="True">
     <Grid Margin="18">
-        <Border CornerRadius="28" Background="{DynamicResource Win}"><Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.3" Color="#1E1206" /></Border.Effect></Border>
+        <local:Shadow Corner="28" Spread="15" />
         <Border CornerRadius="28" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Win}">
             <StackPanel Margin="23,23,23,19">
                 <DockPanel Margin="0,0,0,12">

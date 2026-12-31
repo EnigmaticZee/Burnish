@@ -19,7 +19,7 @@
                     <Button DockPanel.Dock="Right" Content="Check again" Command="{Binding CheckAgain}" IsEnabled="{Binding CanCheck}" Style="{StaticResource AmberBarButton}" />
                     <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                         <TextBlock Text="{Binding UpToDateText}" Style="{StaticResource BarTitle}" />
-                        <TextBlock Text="{Binding InstalledSummary}" Style="{StaticResource BarLine}" />
+                        <TextBlock Text="{Binding InstalledShort}" Style="{StaticResource BarLine}" />
                     </StackPanel>
                 </DockPanel>
             </Border>

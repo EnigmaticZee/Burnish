@@ -31,11 +31,8 @@ namespace Burnish.App
             this.model = model;
             IsGlass = Theme.WantsGlass;
             DataContext = model;
-            if (!IsGlass)
-            {
-                WindowStyle = WindowStyle.None;
-                AllowsTransparency = true;
-            }
+            WindowStyle = WindowStyle.None; // or Windows draws its own buttons under the glass
+            AllowsTransparency = !IsGlass;
             InitializeComponent();
             if (IsGlass) Shade.Visibility = Visibility.Collapsed;
             WindowChrome.SetWindowChrome(this, new WindowChrome
@@ -99,8 +96,6 @@ namespace Burnish.App
             bool full = WindowState == WindowState.Maximized;
             if (IsGlass)
             {
-                // Windows makes a maximised window reach past the screen by the width of its border.
-                Root.Margin = new Thickness(full ? 7 : 0);
                 Face.CornerRadius = new CornerRadius(0);
                 Face.BorderThickness = new Thickness(0);
                 return;
@@ -136,8 +131,8 @@ namespace Burnish.App
             {
                 Tell(source.Handle, 33, 1); // no corners from Windows: these are drawn
                 Tell(source.Handle, 34, unchecked((int)0xFFFFFFFE)); // and no border
-                source.AddHook(KeepOffTheTaskbar);
             }
+            source.AddHook(KeepOffTheTaskbar);
         }
 
         /// <summary>A window without Windows' own frame would cover the taskbar when maximised.</summary>

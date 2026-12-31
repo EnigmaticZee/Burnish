@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
@@ -92,7 +93,7 @@ namespace Burnish.App
                     if (mine.WindowState == WindowState.Normal) size = mine.InnerSize;
                     if (window == mine) window = null; // otherwise another has taken its place
                     // Hand the window's memory back once it has really gone.
-                    Dispatcher.BeginInvoke(new Action(() => { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }), DispatcherPriority.ApplicationIdle);
+                    Dispatcher.BeginInvoke(new Action(() => { GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }), DispatcherPriority.ApplicationIdle);
                 };
                 prepare?.Invoke(window);
             }

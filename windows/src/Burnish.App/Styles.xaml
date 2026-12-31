@@ -155,9 +155,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid Background="Transparent">
-                        <Border x:Name="Shade" CornerRadius="18" Background="{DynamicResource PillOn}" Visibility="Collapsed">
-                            <Border.Effect><DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.14" Color="#281905" /></Border.Effect>
-                        </Border>
+                        <Grid x:Name="Shade" Visibility="Collapsed">
+                            <local:Shadow Corner="18" Spread="2" />
+                            <Border CornerRadius="18" Background="{DynamicResource PillOn}" />
+                        </Grid>
                         <Border x:Name="Back" CornerRadius="18" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
                             <StackPanel Orientation="Horizontal" Margin="15,0" VerticalAlignment="Center">
                                 <ContentPresenter RecognizesAccessKey="False" />
@@ -493,7 +494,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:Hero">
-                    <Grid MinHeight="206">
+                    <Grid MinHeight="184" Margin="0,0,0,26">
                         <Image Source="{Binding LargeIcon}" Width="{Binding LargeSize}" Height="{Binding LargeSize}" Margin="0,2,4,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
                         <StackPanel Margin="0,22,190,0">
                             <TextBlock Text="{TemplateBinding Title}" FontSize="{TemplateBinding TitleSize}" LineHeight="{TemplateBinding TitleLine}" LineStackingStrategy="BlockLineHeight" FontWeight="Bold" TextWrapping="Wrap" Margin="-2,0,0,14" />

@@ -6,7 +6,7 @@
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="Transparent" Foreground="{DynamicResource Ink}"
         FontFamily="{StaticResource AppFont}" UseLayoutRounding="True">
     <Grid Margin="28">
-        <Border CornerRadius="28" Background="{DynamicResource Win}"><Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.3" Color="#1E1206" /></Border.Effect></Border>
+        <local:Shadow Corner="28" Spread="24" />
         <Border CornerRadius="28" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Win}">
             <StackPanel Margin="43,37,43,33">
                 <Image x:Name="Bell" Width="84" Height="84" HorizontalAlignment="Left" Margin="-2,0,0,14" RenderOptions.BitmapScalingMode="HighQuality" />

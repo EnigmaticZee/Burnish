@@ -84,7 +84,6 @@ namespace Burnish.App
             if (window is MainWindow)
             {
                 // The size the design was drawn at, with its shadow, however small this screen is.
-                content.Margin = new Thickness(28);
                 content.Measure(new Size(1176, 776));
                 content.Arrange(new Rect(0, 0, 1176, 776));
                 content.UpdateLayout();
