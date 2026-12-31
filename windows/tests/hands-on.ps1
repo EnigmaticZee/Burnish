@@ -744,6 +744,20 @@ Shot 'download'
 $remove = Start-Process "$env:LOCALAPPDATA\Programs\Burnish\unins000.exe" -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru; [void]$remove.WaitForExit(60000)
 Check 'download: and it can be removed' (Wait-Until { -not (Test-Path $there) } 120)
 
+# ---- The first installer people could download, updating itself from the real release ----
+$latest = (Get-Content VERSION).Trim()
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/EnigmaticZee/Burnish/3b5abab/windows/download/Burnish-Setup.exe -OutFile out\first.exe
+$setup = Start-Process out\first.exe -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru
+Check 'release: 1.0.0 installs' ($setup.WaitForExit(60000) -and (Test-Path $there) -and (Get-Item $there).VersionInfo.ProductVersion -match '^1\.0\.0' -and (Wait-Until { Running-Copy }))
+Start-Process $there; [void](Wait-Until { $script:p = Running-Copy; $script:p -and (Window-Of $script:p) } 80)
+Check "release: it says by itself that there is a $latest" (Wait-Until { Find $p "Update Burnish to $latest" } 240)
+Shot 'release-offered'
+Press (Find $p "Update Burnish to $latest")
+Check 'release: the update is in' (Wait-Until { (Get-Item $there -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -match "^$([regex]::Escape($latest))" } 240)
+Check 'release: and running' (Wait-Until { Running-Copy } 240)
+$remove = Start-Process "$env:LOCALAPPDATA\Programs\Burnish\unins000.exe" -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru; [void]$remove.WaitForExit(60000)
+Check 'release: and it can be removed' (Wait-Until { -not (Test-Path $there) } 120)
+
 # ---- Installing Burnish, updating it and removing it, with two copies built with a key made up here and a server on this machine ----
 $openssl = "$env:ProgramFiles\Git\usr\bin\openssl.exe"; $serve = "$PWD\out\server"; $new = "$serve\windows-v1.1.0"
 New-Item -ItemType Directory -Force $new | Out-Null
