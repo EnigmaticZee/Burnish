@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-B0641E">
+  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-B0641E">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1d1d1f">
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-2F9A5A">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>

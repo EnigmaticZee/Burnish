@@ -1,6 +1,6 @@
 # Burnish for Windows: architecture
 
-Status: 31 December 2026. Everything here is built, and nothing is released yet.
+Status: 31 December 2026. Everything here is built. The first published release is 1.1.0.
 
 ## Goal
 
