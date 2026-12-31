@@ -252,7 +252,7 @@ struct UpdateBar: View {
                     .progressViewStyle(AmberBarStyle(track: Look.barTrack))
                     .frame(width: 98)
                     .padding(.trailing, 20)
-            } else {
+            } else if model.hasTickableUpdates {
                 let count = model.tickedUpdates.count
                 Button { Task { await model.updateTicked() } } label: {
                     if count == 0 { Text("Update") } else { Text("Update \(count)") }
@@ -271,6 +271,8 @@ struct UpdateBar: View {
 
     private var title: String {
         if model.batch != nil { return String(localized: "Updating your apps") }
+        // Every update left needs its own button, so "Nothing selected" would read as a missed step.
+        guard model.hasTickableUpdates else { return String(localized: "Nothing to update together") }
         let count = model.tickedUpdates.count
         return count == 0 ? String(localized: "Nothing selected") : String(localized: "\(count) selected")
     }

@@ -56,6 +56,17 @@ import Versions
         #expect(!model.isBusy)
     }
 
+    /// Updates that each need their own button have no tick, which isn't the same as unticking them all.
+    @Test func nothingToTickIsNotTheSameAsNothingTicked() {
+        let one = app(1)
+        let model = makeModel([one, app(2, major: true)])
+        #expect(model.hasTickableUpdates)
+        model.unticked = [one.id]
+        #expect(model.tickedUpdates.isEmpty && model.hasTickableUpdates)
+        #expect(!makeModel([app(2, major: true), app(3, latest: nil)]).hasTickableUpdates)
+        #expect(!makeModel([DemoData.unsignedCopy()]).hasTickableUpdates)
+    }
+
     @Test func burnishIsBusyForAWholeRunNotJustEachInstall() async {
         let model = makeModel([app(1), app(2)])
         #expect(!model.isBusy)

@@ -57,6 +57,9 @@ enum PreviewRenderer {
                     model.installStates[unsigned.id] = .handedOver(URL(fileURLWithPath: "/tmp/Sample-4.1.7.dmg"))
                     render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-saved\(suffix).png"))
                     model.installStates[unsigned.id] = nil
+                    let alone = AppModel(engine: model.engine)
+                    alone.loadDemo([unsigned], history: UpdateHistory(), lastCheck: Date())
+                    render(MainWindow().environment(alone), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-nothing-together\(suffix).png"))
                     render(PutBackSheet(result: result, version: "1.0").environment(model), width: 389, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-put-back\(suffix).png"))
                 }
                 render(WhatsNewView(), width: 540, height: 600, dark: dark, to: folder.appendingPathComponent("whats-new\(suffix).png"))

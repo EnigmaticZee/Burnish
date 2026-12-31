@@ -299,6 +299,11 @@ final class AppModel {
         outdated.ticked(homebrew: settings.homebrewHandling, unticked: unticked).filter { installStates[$0.id] == nil }
     }
 
+    /// Whether any update has a tick to give. Without one, the main window's Update button has nothing to offer.
+    var hasTickableUpdates: Bool {
+        outdated.ticked(homebrew: settings.homebrewHandling, unticked: []).contains { installStates[$0.id] == nil }
+    }
+
     func count(_ tab: StatusTab) -> Int { results.reduce(0) { $0 + ($1.status.tab == tab ? 1 : 0) } }
 
     var updateAllCandidates: [AppCheckResult] {
