@@ -320,7 +320,7 @@ namespace Burnish.App
         public event Action<RunItem> Wondering;
         public void Wonder(RunItem item) => Wondering?.Invoke(item);
         public string Summary => $"{Items.Count(i => i.IsDone)} of {Items.Count} " + (over ? "updated" : "done");
-        public string More => !over ? "You can keep working" : Items.All(i => i.IsDone) ? "Restart to finish" : Items.Count(i => !i.IsDone) is int left && left == 1 ? "1 left as it was" : left + " left as they were";
+        public string More => !over ? "You can keep working" : Items.All(i => i.IsDone) ? "Restart to finish" : Items.Count(i => !i.IsDone) == 1 ? "1 left as it was" : Items.Count(i => !i.IsDone) + " left as they were";
         public double Overall => Items.Count == 0 ? 0 : Items.Sum(i => i.Stage >= Stage.Updated ? 1 : i.Part * 0.8) / Items.Count;
     }
 
