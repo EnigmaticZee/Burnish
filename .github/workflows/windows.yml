@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [window, tray, pages, check, rough, install, install-app, back, sources, unasked, self]
+        part: [window, tray, pages, check, rough, install, install-app, back, sources, unasked, command, self]
     runs-on: windows-latest
     timeout-minutes: 40
     defaults:

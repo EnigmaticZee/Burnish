@@ -1,7 +1,7 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back, sources, unasked or self.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back, sources, unasked, command or self.
 # The last six really update apps on this machine.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
@@ -662,6 +662,33 @@ Check 'unasked: a major upgrade stays with the person' ($before['LLVM.LLVM'] -eq
 Check 'unasked: no window came up' (-not (Window-Of $p))
 $again = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 3; Shot 'unasked-afterwards'
 Stop-Process -Id $p.Id -Force
+}
+
+if ($Part -in 'all', 'command') {
+# ---- The command on the website, word for word, clicked through like a person would ----
+$line = 'irm https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe -OutFile $env:TEMP\Burnish-Setup.exe; & $env:TEMP\Burnish-Setup.exe'
+$there = "$env:LOCALAPPDATA\Programs\Burnish\Burnish.exe"; $usual = $env:TEMP; $keys = New-Object -ComObject WScript.Shell
+$spaced = "$env:SystemDrive\Burnish test\Temp folder"; New-Item -ItemType Directory -Force $spaced | Out-Null
+foreach ($try in @('powershell.exe', $usual), @('powershell.exe', $spaced), @('pwsh.exe', $spaced)) {
+  $shell, $env:TEMP = $try; $env:TMP = $env:TEMP
+  $what = "command: $shell, $(if ($env:TEMP -match ' ') { 'TEMP with a space' } else { 'the usual TEMP' })"
+  $file = "$env:TEMP\Burnish-Setup.exe"
+  $said = "$PWD\hands-on\command.txt"
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($line))
+  $c = Start-Process $shell -ArgumentList '-NoProfile', '-EncodedCommand', $encoded -PassThru -RedirectStandardError $said
+  $wizard = { Get-Process 'Burnish-Setup*' -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Select-Object -First 1 }
+  Check "$what`: the installer opens" (Wait-Until $wizard 240)
+  Check "$what`: the file arrived whole" ((Test-Path $file) -and (Get-FileHash $file).Hash -eq (Get-FileHash 'download\Burnish-Setup.exe').Hash)
+  Start-Sleep 1; Shot "command-$($shell -replace '\..*')"
+  for ($i = 0; $i -lt 20 -and ($w = & $wizard); $i++) { if ($keys.AppActivate($w.Id)) { $keys.SendKeys('{ENTER}') }; Start-Sleep 2 }
+  Check "$what`: Burnish is installed" ((Test-Path $there) -and -not (& $wizard))
+  Check "$what`: and opens" (Wait-Until { Get-Process Burnish -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $there } })
+  Shot "command-$($shell -replace '\..*')-after"
+  $errors = Get-Content $said -Raw -ErrorAction SilentlyContinue; if ($errors) { Write-Host "It said: $errors" }
+  $remove = Start-Process "$env:LOCALAPPDATA\Programs\Burnish\unins000.exe" -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru; [void]$remove.WaitForExit(60000)
+  Check "$what`: and can be removed" (Wait-Until { -not (Test-Path $there) } 120)
+}
+$env:TEMP = $usual; $env:TMP = $usual
 }
 
 if ($Part -in 'all', 'self') {
