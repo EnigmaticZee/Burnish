@@ -84,8 +84,7 @@ public struct AppStoreSource: Sendable {
                     ?? item.trackViewUrl.flatMap(URL.init(string:)),
                 releaseNotes: item.releaseNotes.map { ReleaseNotes(text: $0, format: .plainText) },
                 minimumOS: minimumIsMacOS ? item.minimumOsVersion : nil,
-                date: item.currentVersionReleaseDate.flatMap(ISO8601.date),
-                appStoreID: item.trackId
+                date: item.currentVersionReleaseDate.flatMap(ISO8601.date)
             )
         }
         return out

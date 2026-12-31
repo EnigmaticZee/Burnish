@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             if isAboutBurnish {
                 SelfUpdater.shared.checkForUpdates()
             } else if action == Notifier.updateAllAction {
-                Task { await model.updateAll() }
+                Task { await model.ready(); await model.updateAll() }
             } else {
                 model.selectedTab = .updates
                 openWindow(id: "main")
@@ -135,8 +135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "burnish" {
             switch url.host {
-            case "check": Task { await model.check() }
-            case "update-all": Task { await model.updateAll() }
+            case "check": Task { await model.ready(); await model.check() }
+            case "update-all": Task { await model.ready(); await model.updateAll() }
             default:
                 model.selectedTab = .updates
                 openWindow(id: "main")

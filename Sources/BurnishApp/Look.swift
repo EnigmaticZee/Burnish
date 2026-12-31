@@ -29,7 +29,6 @@ enum Look {
     static let onAmber = Color(light: 0x20160A, dark: 0x20160A)
     /// Seals and small symbols.
     static let mark = Color(light: 0x8F5312, dark: 0xF2AE43)
-    static let onMark = Color(light: 0xFFFFFF, dark: 0x20160A)
     /// Empty ticks and switches that are off: 3:1 or better against the window and the picked row.
     static let ring = Color(light: 0x857A6C, dark: 0x9A8F80)
 

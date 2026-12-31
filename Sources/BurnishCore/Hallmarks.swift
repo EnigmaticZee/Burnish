@@ -56,7 +56,7 @@ extension AppCheckResult {
 
         switch action {
         case .replaceUnsignedCopy(let replacement):
-            marks = [sourceMark(replacement)] + replacementMarks
+            marks = [sourceMark(replacement)] + replacementMarks(replacement)
         case .openAppStore:
             marks.append(Hallmark(kind: .installedBy, state: .handedOff, title: String(localized: "Installed by the App Store"),
                                   detail: String(localized: "Apple delivers, checks and installs App Store updates.")))
@@ -79,7 +79,7 @@ extension AppCheckResult {
         }
 
         marks.append(versionMark(candidate))
-        if action == .install {
+        if action == .install, !release.installsPkg {
             marks.append(Hallmark(kind: .wayBack, state: .confirmed, title: String(localized: "A way back"),
                                   detail: String(localized: "Your current version goes to the Trash, and Put Back returns it.")))
         }
@@ -146,20 +146,29 @@ extension AppCheckResult {
         }
         let who = app.signature.authority?.replacingOccurrences(of: "Developer ID Application: ", with: "") ?? app.teamID ?? ""
         marks.append(Hallmark(kind: .sameDeveloper, state: .checkedAtInstall, title: String(localized: "Same developer as your copy"),
-                              detail: String(localized: "Signed by \(who), with the same bundle ID.")))
-        marks += [gatekeeperMark, runsHereMark]
+                              detail: release.installsPkg
+                                ? String(localized: "The installer package must be signed by \(who).")
+                                : String(localized: "Signed by \(who), with the same bundle ID.")))
+        marks += release.installsPkg ? [packageMark] : [gatekeeperMark, runsHereMark]
         return marks
     }
 
     /// Replacing a copy its developer didn't sign: what can't be compared, and what is still checked.
-    private var replacementMarks: [Hallmark] {
+    private func replacementMarks(_ release: Release) -> [Hallmark] {
         [
             Hallmark(kind: .sameDeveloper, state: .caution, title: String(localized: "Your copy isn't signed"),
-                     detail: String(localized: "Its developer didn't sign it, so there's nothing to compare the new copy with. If the new one isn't signed by a developer Apple knows, Burnish downloads it but doesn't install it.")),
+                     detail: release.installsPkg
+                         ? String(localized: "Its developer didn't sign it, so there's nothing to compare the new one with. Burnish only opens an installer package signed by a developer Apple knows.")
+                         : String(localized: "Its developer didn't sign it, so there's nothing to compare the new copy with. If the new one isn't signed by a developer Apple knows, Burnish downloads it but doesn't install it.")),
             Hallmark(kind: .checksum, state: .checkedAtInstall, title: String(localized: "Matches the published checksum"),
                      detail: String(localized: "The download must match it byte for byte.")),
-            gatekeeperMark, runsHereMark,
-        ]
+        ] + (release.installsPkg ? [packageMark] : [gatekeeperMark, runsHereMark])
+    }
+
+    /// Burnish never runs a package itself (rule 5).
+    private var packageMark: Hallmark {
+        Hallmark(kind: .installedBy, state: .handedOff, title: String(localized: "Installed by Apple's Installer"),
+                 detail: String(localized: "It comes as an installer package. Burnish checks it and opens it; the rest happens in Installer."))
     }
 
     private var gatekeeperMark: Hallmark {

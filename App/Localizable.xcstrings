@@ -475,13 +475,7 @@
     "Burnish can find updates without it. It never force-quits an app, always keeps the old version in the Trash, and only installs updates signed by the same developer as the copy you have." : {
 
     },
-    "Burnish can't install these safely, so it opens the developer's page." : {
-
-    },
     "Burnish can't open this kind of download" : {
-
-    },
-    "Burnish checks and installs these itself; Update All does them together." : {
 
     },
     "Burnish checks once a day. You choose whether to install." : {
@@ -672,9 +666,6 @@
     "Continue" : {
 
     },
-    "Couldn't change Open Burnish at login: %@" : {
-
-    },
     "Couldn't save the diagnostics file" : {
 
     },
@@ -722,6 +713,9 @@
 
     },
     "Download" : {
+
+    },
+    "Download and Open" : {
 
     },
     "Download and Replace" : {
@@ -926,6 +920,9 @@
     "Installed by %@ itself" : {
 
     },
+    "Installed by Apple's Installer" : {
+
+    },
     "installed by Homebrew" : {
 
     },
@@ -981,10 +978,16 @@
     "It checks the apps in /Applications and ~/Applications against each app's own update feed, the App Store and Homebrew's public app list." : {
 
     },
+    "It comes as an installer package. Burnish checks it and opens it; the rest happens in Installer." : {
+
+    },
     "It may be paid, so it's never part of Update All." : {
 
     },
     "It may have unsaved work. Save it and quit %@ yourself, then choose Try Again." : {
+
+    },
+    "It opens in Apple's Installer, so it waits for you" : {
 
     },
     "It stays under Updates, and Burnish installs it only if you choose to." : {
@@ -996,10 +999,16 @@
     "It'll tell you when a newer one comes out." : {
 
     },
+    "It's an installer package, so it opens in Apple's Installer and you take it from there. If no developer signed it, Burnish won't open it." : {
+
+    },
     "It's in your Downloads folder as %@. Nobody can tell who made it, so install it only if you trust where it comes from. macOS may warn you or refuse to open it." : {
 
     },
     "Its developer didn't sign it, so there's nothing to compare the new copy with. If the new one isn't signed by a developer Apple knows, Burnish downloads it but doesn't install it." : {
+
+    },
+    "Its developer didn't sign it, so there's nothing to compare the new one with. Burnish only opens an installer package signed by a developer Apple knows." : {
 
     },
     "just now" : {
@@ -1045,6 +1054,9 @@
 
     },
     "macOS checks the new copy the way it checks anything you download." : {
+
+    },
+    "macOS didn't allow the change: %@" : {
 
     },
     "macOS Gatekeeper didn't accept the earlier version" : {
@@ -1183,9 +1195,6 @@
 
     },
     "Once a week" : {
-
-    },
-    "One click each, but they may be paid, so Update All leaves them to you." : {
 
     },
     "Only apps that aren't open, never major upgrades, and with every check. Security updates skip the wait, and each app can choose for itself in its rules." : {
@@ -1470,9 +1479,6 @@
     "The app is open" : {
 
     },
-    "The App Store, Homebrew or the developer's own updater installs these." : {
-
-    },
     "The copy failed, so the old version was put back" : {
 
     },
@@ -1574,6 +1580,9 @@
 
     },
     "The installer package isn't signed by the same developer as the installed app" : {
+
+    },
+    "The installer package must be signed by %@." : {
 
     },
     "The Mac App Store" : {
@@ -1980,9 +1989,6 @@
 
     },
     "Your copy isn't signed" : {
-
-    },
-    "Your copy isn't signed by its developer, so Burnish warns you before replacing it." : {
 
     },
     "Your copy isn't signed by its developer. Burnish asks before replacing it." : {

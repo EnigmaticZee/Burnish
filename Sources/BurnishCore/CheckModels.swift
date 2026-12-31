@@ -104,7 +104,6 @@ public struct CaskSummary: Sendable, Hashable, Codable {
         appNames = cask.appNames
     }
 
-    public var isUnmaintained: Bool { isDeprecated || isDisabled }
 }
 
 public struct AppCheckResult: Sendable, Hashable, Codable, Identifiable {

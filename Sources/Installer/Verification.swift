@@ -57,6 +57,20 @@ public enum ArchiveKind: Equatable, Sendable {
         return .unknown
     }
 
+    /// What a file of this kind is called after the dot.
+    var fileExtension: String? {
+        switch self {
+        case .zip: "zip"
+        case .dmg: "dmg"
+        case .pkg: "pkg"
+        case .tarGzip: "tgz"
+        case .tarBzip2: "tbz"
+        case .tarXz: "txz"
+        case .tar: "tar"
+        case .unknown: nil
+        }
+    }
+
     /// The tool that opens this kind. Kinds that share one needn't be tried twice.
     var opener: String {
         switch self {

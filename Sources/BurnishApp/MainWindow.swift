@@ -29,6 +29,8 @@ struct MainWindow: View {
                         Notices(items: items)
                         if model.search != nil { SearchField(text: $model.search.or("")) { model.search = nil } }
                         ResultList(items: items, pickedID: picked?.id)
+                            // Each list starts at its own picked app, not where the last one was scrolled to.
+                            .id(model.selectedTab)
                         if model.selectedTab == .updates { UpdateBar() } else { CheckBar() }
                     }
                     .frame(width: 305)
@@ -49,6 +51,12 @@ struct MainWindow: View {
         .foregroundStyle(Look.ink)
         .background(Look.window.ignoresSafeArea())
         .sheet(item: $model.askingToReplace) { ReplaceUnsignedSheet(result: $0) }
+        .onChange(of: items.map(\.id)) { old, new in
+            // The picked app left the list, so its neighbour takes over instead of the top one.
+            guard let gone = model.selectedID, !new.contains(gone), let place = old.firstIndex(of: gone) else { return }
+            let left = Set(new)
+            if let next = old[place...].first(where: left.contains) ?? old[..<place].last(where: left.contains) { model.selectedID = next }
+        }
         .onChange(of: model.selectedTab) { _, _ in
             model.forgetFinished()
             model.search = nil
@@ -364,6 +372,7 @@ struct RowActions: View {
     var body: some View {
         if model.action(for: result).isActionable {
             Button(model.action(for: result).buttonTitle) { Task { await model.update(result) } }
+                .disabled(model.isInstalling(result) || model.isWaiting(result) || (model.action(for: result).needsNetwork && !model.isOnline))
             Divider()
         }
         Button("Show Details") {
@@ -394,9 +403,9 @@ struct IgnoreActions: View {
             Button("Stop Ignoring") { Task { await model.stopIgnoring(result) } }
         } else {
             if result.status.candidate != nil {
-                Button("Ignore This Version") { Task { await model.ignoreVersion(result) } }
+                Button("Ignore This Version") { Task { await model.ignoreVersion(result) } }.disabled(model.isInstalling(result))
             }
-            Button("Ignore App") { Task { await model.ignoreApp(result) } }
+            Button("Ignore App") { Task { await model.ignoreApp(result) } }.disabled(model.isInstalling(result))
         }
     }
 }

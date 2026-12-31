@@ -29,12 +29,17 @@ public struct UpdateHistory: Codable, Sendable, Equatable {
         events(for: bundleID).last { if case .found(version, _) = $0.kind { true } else { false } }?.date
     }
 
-    /// The put-back that still stands: the version that came back and the one it replaced. Nil once
-    /// Burnish has updated the app again.
-    public func latestPutBack(for bundleID: String) -> (to: String, from: String)? {
+    /// Whether Burnish already opened this version's package in Installer.
+    public func openedInInstaller(version: String, for bundleID: String) -> Bool {
+        events(for: bundleID).contains { $0.kind == .handedOff(version: version, to: "installer") }
+    }
+
+    /// The put-back that still stands: the version that came back and the newest one it was chosen
+    /// over. Nil once Burnish has updated the app again.
+    public func latestPutBack(for bundleID: String) -> (to: String, over: String)? {
         for event in events(for: bundleID) {
             switch event.kind {
-            case let .restored(to, from, _): return (to, from)
+            case let .restored(to, from, _, offered): return (to, offered ?? from)
             case .updated: return nil
             default: continue
             }
@@ -67,7 +72,8 @@ public struct HistoryEvent: Codable, Sendable, Hashable, Identifiable {
         /// `automatic` when it happened on its own; `checks` names the hallmarks that passed.
         case updated(from: String, to: String, previousCopy: String?, automatic: Bool? = nil, checks: [String]? = nil)
         /// An earlier version went back in place; the newer one went to the Trash at `replacedCopy`.
-        case restored(to: String, from: String, replacedCopy: String?)
+        /// `offered` is the version on offer at the time, when it was newer still.
+        case restored(to: String, from: String, replacedCopy: String?, offered: String? = nil)
         /// Someone else did the install: `homebrew` or `installer` (Apple's Installer).
         case handedOff(version: String, to: String)
         /// An install Burnish refused, and why.

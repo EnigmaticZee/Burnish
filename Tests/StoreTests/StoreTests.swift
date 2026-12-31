@@ -88,6 +88,23 @@ import Testing
         #expect(history.latestUpdate(for: "com.x.app") == nil, "nothing to put back once it's been put back")
     }
 
+    /// Going back from 1.1 while 1.2 was already out is a choice over 1.2 as well.
+    @Test func aPutBackRemembersTheNewestVersionOnOffer() throws {
+        var history = UpdateHistory()
+        history.record(.restored(to: "1.0", from: "1.1", replacedCopy: nil, offered: "1.2"), for: "com.x.app")
+        #expect(history.latestPutBack(for: "com.x.app")?.over == "1.2")
+        // Written by 1.0.0, which didn't note it.
+        let old = Data(#"{"events":{"com.x.app":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"kind":{"restored":{"to":"1.0","from":"1.1"}}}]}}"#.utf8)
+        #expect(try JSONDecoder().decode(UpdateHistory.self, from: old).latestPutBack(for: "com.x.app")?.over == "1.1")
+    }
+
+    @Test func aPackageOpenedInInstallerIsRemembered() {
+        var history = UpdateHistory()
+        history.record(.handedOff(version: "2.0", to: "installer"), for: "com.x.app")
+        #expect(history.openedInInstaller(version: "2.0", for: "com.x.app"))
+        #expect(!history.openedInInstaller(version: "2.1", for: "com.x.app"))
+    }
+
     @Test func survivesARoundTrip() async {
         let store = StateStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("burnish-history-\(UUID().uuidString)"))
         defer { try? FileManager.default.removeItem(at: store.directory) }

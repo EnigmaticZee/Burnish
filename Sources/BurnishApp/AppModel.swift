@@ -38,7 +38,9 @@ final class AppModel {
     private(set) var lastCheck: Date?
     private(set) var caskDataDate: Date?
     private(set) var caskDataOffline = false
-    private(set) var problems: [String] = []
+    /// Why "Open Burnish at login" couldn't be changed, shown under its switch.
+    private(set) var loginProblem: String?
+    @ObservationIgnored private var loading: Task<Void, Never>?
     private(set) var isOnline = true
     /// Low Data Mode: no automatic downloads.
     private(set) var isConstrained = false
@@ -89,8 +91,16 @@ final class AppModel {
 
     // MARK: Lifecycle
 
+    /// Waits until what was saved is back. A link or a notification can be what opens Burnish, and
+    /// acting before then would mean the wrong settings and an empty list.
+    func ready() async {
+        let task = loading ?? Task { await loadSnapshot() }
+        loading = task
+        await task.value
+    }
+
     func start() async {
-        await loadSnapshot()
+        await ready()
         refreshWidget()
 
         pathMonitor.pathUpdateHandler = { [weak self] path in
@@ -111,6 +121,7 @@ final class AppModel {
     #if DEBUG
     /// Sample results for README art (see PreviewRenderer).
     func loadDemo(_ demo: [AppCheckResult], history: UpdateHistory, lastCheck: Date) {
+        loading = Task {}
         results = demo
         self.history = history
         self.lastCheck = lastCheck
@@ -167,10 +178,14 @@ final class AppModel {
     }
 
     private func applyLaunchAtLogin(_ on: Bool) {
+        // Nothing to do when the switch is only being set back below.
+        guard on != (SMAppService.mainApp.status == .enabled) else { return }
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginProblem = nil
         } catch {
-            problems.append(String(localized: "Couldn't change Open Burnish at login: \(error.localizedDescription)"))
+            loginProblem = String(localized: "macOS didn't allow the change: \(error.localizedDescription)")
+            settings.launchAtLogin = SMAppService.mainApp.status == .enabled
         }
     }
 
@@ -189,7 +204,7 @@ final class AppModel {
         // Reading fifty bundles and pruning old copies is disk work; it stays off the main thread.
         let apps = await Task.detached {
             engine.earlierVersions.prune()
-            AppInstaller.prunePackages(in: engine.downloadsDirectory)
+            await AppInstaller.prunePackages(in: engine.downloadsDirectory)
             return engine.scan(settings: settings).apps
         }.value.filter {
             settings.homebrewHandling != .hide || !$0.isManagedByHomebrew
@@ -232,7 +247,6 @@ final class AppModel {
         results = report.results
         caskDataDate = report.caskDataDate
         caskDataOffline = report.isOffline
-        problems = report.problems
     }
 
     private func replace(_ result: AppCheckResult) {
@@ -314,7 +328,7 @@ final class AppModel {
     /// Whether the version on offer is the one the person went back from. A newer one is an ordinary update.
     func wasPutBack(_ result: AppCheckResult) -> Bool {
         guard let offered = result.status.candidate?.displayVersion, let last = history.latestPutBack(for: result.app.bundleID) else { return false }
-        return StatusDecider.sameVersion(last.from, offered)
+        return StatusDecider.sameVersion(last.over, offered)
     }
 
     /// Whether any update has a tick to give. Without one, the main window's Update button has nothing to offer.
@@ -349,8 +363,14 @@ final class AppModel {
     var isBusy: Bool { isChecking || batch != nil || isUpdatingAutomatically || anyInstalling }
 
     /// An app is being swapped for its new copy, the one moment when quitting could leave it half done.
+    /// While it reopens, the way back still has to be written down, so that counts too.
     var isReplacing: Bool {
-        installStates.values.contains { if case .running(.replacing) = $0 { true } else { false } }
+        installStates.values.contains {
+            switch $0 {
+            case .running(.replacing), .running(.relaunching): true
+            default: false
+            }
+        }
     }
 
     func isInstalling(_ result: AppCheckResult) -> Bool {
@@ -433,7 +453,9 @@ final class AppModel {
         batch = UpdateBatch(ids: updates.map(\.id))
         for id in updates.map(\.id) {
             // Asked again when its turn comes: it may have been updated or ignored meanwhile.
-            if let result = results.first(where: { $0.id == id }), result.status.isOutdated, !isInstalling(result) {
+            // A check going on meanwhile can also have found a major upgrade, which is never part of a run.
+            if let result = results.first(where: { $0.id == id }), !isInstalling(result),
+               result.includedInUpdateAll(homebrew: settings.homebrewHandling) {
                 await update(result)
             }
             batch?.finished += 1
@@ -504,6 +526,10 @@ final class AppModel {
 
     func autoUpdateDecision(for result: AppCheckResult, isRunning: Bool? = nil) -> AutoUpdatePolicy.Decision {
         if wasPutBack(result) { return .skip(String(localized: "You put back an earlier version")) }
+        // A package inside a disk image only shows itself once it's opened.
+        if let version = result.status.candidate?.displayVersion, history.openedInInstaller(version: version, for: result.app.bundleID) {
+            return .skip(String(localized: "It opens in Apple's Installer, so it waits for you"))
+        }
         return AutoUpdatePolicy.decide(
             result, settings: settings, rule: appRules.rule(for: result.app.bundleID),
             firstSeen: result.status.candidate.flatMap { history.firstSeen(version: $0.displayVersion, for: result.app.bundleID) },
@@ -534,13 +560,13 @@ final class AppModel {
     /// The version Burnish can put back: the one its latest update of this app replaced, while
     /// that copy is still in the Trash and the app is still on the version Burnish installed.
     func restorableVersion(_ result: AppCheckResult) -> String? {
-        guard case let .updated(from, to, copy?, _, _)? = history.latestUpdate(for: result.app.bundleID)?.kind,
+        guard !isInstalling(result), !isWaiting(result), case let .updated(from, to, copy?, _, _)? = history.latestUpdate(for: result.app.bundleID)?.kind,
               result.app.version.display == to, FileManager.default.fileExists(atPath: copy) else { return nil }
         return from
     }
 
     func restore(_ result: AppCheckResult, skippingNewer: Bool) async {
-        guard !isInstalling(result) else { return }
+        guard !isInstalling(result), !isWaiting(result) else { return }
         let id = result.id
         let tab = selectedTab
         selectedID = id
@@ -565,7 +591,7 @@ final class AppModel {
     /// skipped it themselves.
     func putBackVersion(_ result: AppCheckResult) -> String? {
         guard case .ignored(.version(let skipped), _) = result.status else { return nil }
-        guard let last = history.latestPutBack(for: result.app.bundleID), StatusDecider.sameVersion(last.from, skipped) else { return nil }
+        guard let last = history.latestPutBack(for: result.app.bundleID), StatusDecider.sameVersion(last.over, skipped) else { return nil }
         return last.to
     }
 
@@ -623,6 +649,7 @@ final class AppModel {
         await engine.store.update(.ignoreRules, default: IgnoreRules()) { $0.versions[result.app.bundleID] = candidate.displayVersion }
         var changed = result
         changed.status = .ignored(.version(candidate.displayVersion), candidate)
+        forgetOutcome(result)
         replace(changed)
     }
 
@@ -630,7 +657,13 @@ final class AppModel {
         await engine.store.update(.ignoreRules, default: IgnoreRules()) { $0.apps.insert(result.app.bundleID) }
         var changed = result
         changed.status = .ignored(.app, result.status.candidate)
+        forgetOutcome(result)
         replace(changed)
+    }
+
+    /// An ignored app has no use for the button or the refusal of its last try.
+    private func forgetOutcome(_ result: AppCheckResult) {
+        if !isInstalling(result) { installStates[result.id] = nil }
     }
 
     func stopIgnoring(_ result: AppCheckResult) async {

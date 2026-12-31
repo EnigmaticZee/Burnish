@@ -20,7 +20,11 @@ final class SelfUpdater {
 
     /// Called once for each new version found in the background.
     @ObservationIgnored var announce: (String) -> Void = { _ in }
-    @ObservationIgnored private var announced: String?
+    /// Kept between launches, so "Remind Me Later" isn't followed by a notification at every launch.
+    @ObservationIgnored private var announced: String? {
+        get { UserDefaults.standard.string(forKey: "announcedBurnishVersion") }
+        set { UserDefaults.standard.set(newValue, forKey: "announcedBurnishVersion") }
+    }
 
     var automaticallyChecks: Bool {
         didSet { controller.updater.automaticallyChecksForUpdates = automaticallyChecks }
@@ -33,7 +37,7 @@ final class SelfUpdater {
         let start = Notifier.available && !CommandLine.arguments.contains("--render-previews") && !CommandLine.arguments.contains("--demo-window")
         controller = SPUStandardUpdaterController(startingUpdater: start, updaterDelegate: asker, userDriverDelegate: asker)
         automaticallyChecks = controller.updater.automaticallyChecksForUpdates
-        asker.found = { [weak self] in self?.found($0) }
+        asker.found = { [weak self] in self?.found($0, asked: $1) }
         if start && automaticallyChecks {
             // Sparkle skips the very first launch and then waits a day between checks; also check
             // shortly after every launch so word of a new version arrives promptly.
@@ -44,12 +48,13 @@ final class SelfUpdater {
         }
     }
 
-    func found(_ version: String?) {
+    /// `asked` when the person is looking for it themselves: Sparkle's window tells them.
+    func found(_ version: String?, asked: Bool = false) {
         available = version
         guard let version, version != announced else { return }
         announced = version
         Logger(subsystem: "io.github.enigmaticzee.Burnish", category: "self-update").log("Burnish \(version, privacy: .public) is out; waiting for an answer")
-        announce(version)
+        if !asked { announce(version) }
     }
 
     /// Set by the app so an update never restarts Burnish in the middle of installing someone else's.
@@ -81,7 +86,7 @@ final class SelfUpdater {
 @MainActor
 final class AskFirst: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     var isBusy: () -> Bool = { false }
-    var found: (String?) -> Void = { _ in }
+    var found: (_ version: String?, _ asked: Bool) -> Void = { _, _ in }
     private var waiting: Task<Void, Never>?
 
     nonisolated var supportsGentleScheduledUpdateReminders: Bool { true }
@@ -89,18 +94,18 @@ final class AskFirst: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegat
     nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool { false }
 
     nonisolated func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
-        let version = update.displayVersionString
+        let version = update.displayVersionString, asked = state.userInitiated
         // Sparkle calls its delegates on the main thread.
-        MainActor.assumeIsolated { found(version) }
+        MainActor.assumeIsolated { found(version, asked) }
     }
 
     func updater(_ updater: SPUUpdater, userDidMake choice: SPUUserUpdateChoice, forUpdate updateItem: SUAppcastItem, state: SPUUserUpdateState) {
         // "Remind Me Later" keeps the note in the menu bar; Skip takes it away.
-        if choice == .skip { found(nil) }
+        if choice == .skip { found(nil, true) }
     }
 
     func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
-        found(nil)
+        found(nil, true)
     }
 
     func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem, untilInvokingBlock install: @escaping () -> Void) -> Bool {

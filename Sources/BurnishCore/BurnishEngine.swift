@@ -54,7 +54,7 @@ public final class BurnishEngine: Sendable {
     /// between, so a step added here wants adding there too.
     public func runCheck(onResult: @escaping @Sendable (AppCheckResult) async -> Void = { _ in }) async -> CheckReport {
         earlierVersions.prune()
-        AppInstaller.prunePackages(in: downloadsDirectory)
+        await AppInstaller.prunePackages(in: downloadsDirectory)
         let settings = await settings()
         var apps = scan(settings: settings).apps
         if settings.homebrewHandling == .hide { apps.removeAll(where: \.isManagedByHomebrew) }
@@ -184,9 +184,9 @@ public final class BurnishEngine: Sendable {
         return outcome
     }
 
-    /// Puts back the version Burnish replaced in its latest update of this app, then skips the
-    /// version it rolled back from, so Update All doesn't put it straight back.
-    /// `skippingNewer` is the person's answer to whether the version they leave should be skipped.
+    /// Puts back the version Burnish replaced in its latest update of this app.
+    /// `skippingNewer` is the person's answer to whether the newest version should be skipped: the one
+    /// on offer, or the one they leave when nothing newer is out.
     public func restore(
         _ result: AppCheckResult,
         skippingNewer: Bool,
@@ -201,8 +201,9 @@ public final class BurnishEngine: Sendable {
         let outcome = await installer.restore(RestoreRequest(app: result.app, previousCopy: URL(fileURLWithPath: previousCopy)),
                                               progress: progress, askToQuit: askToQuit)
         if case .installed(let newerCopy, _) = outcome {
-            await record(.restored(to: from, from: to, replacedCopy: newerCopy?.path), for: result)
-            if skippingNewer { await store.update(.ignoreRules, default: IgnoreRules()) { $0.versions[result.app.bundleID] = to } }
+            await record(.restored(to: from, from: to, replacedCopy: newerCopy?.path, offered: result.status.candidate?.displayVersion), for: result)
+            let newest = result.status.candidate?.displayVersion ?? to
+            if skippingNewer { await store.update(.ignoreRules, default: IgnoreRules()) { $0.versions[result.app.bundleID] = newest } }
         }
         return outcome
     }

@@ -25,6 +25,7 @@ public enum AutoUpdatePolicy {
         guard result.action(homebrew: settings.homebrewHandling) == .install else {
             return .skip(String(localized: "Burnish doesn't install this one itself"))
         }
+        if candidate.release.installsPkg { return .skip(String(localized: "It opens in Apple's Installer, so it waits for you")) }
         if candidate.isMajorUpgrade { return .skip(String(localized: "Major upgrades may be paid, so they wait for you")) }
         if isRunning { return .skip(String(localized: "The app is open")) }
         if candidate.release.isCritical { return .install }

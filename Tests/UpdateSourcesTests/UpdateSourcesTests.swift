@@ -99,7 +99,6 @@ func fixture(_ name: String) throws -> Data {
         #expect(releases.count == 2)
         let paste = try #require(releases["app.pastenow.PasteNow"])
         #expect(paste.version.short == "2.35")
-        #expect(paste.appStoreID == 1552536109)
         #expect(paste.downloadPage?.absoluteString == "macappstore://apps.apple.com/app/id1552536109")
         #expect(paste.releaseNotes?.format == .plainText)
         #expect(paste.compare(with: VersionPair(short: "2.34", build: "765")) == .newer(major: false))

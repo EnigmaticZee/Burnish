@@ -969,6 +969,31 @@ actor Counter {
         #expect(!Unpacker.isSlowToRead("UDZO") && !Unpacker.isSlowToRead(nil))
     }
 
+    /// Uncompressing first needs room for a second copy. On a disk with room for only one, the app
+    /// still comes out, the slow way.
+    @Test func aNearlyFullDiskStillFitsTheApp() async throws {
+        let h = try Harness()
+        let source = try Self.source(in: h)
+        // Zeros: next to nothing in the compressed image, all of it once uncompressed.
+        let big = source.appendingPathComponent("Fixture.app/Contents/Resources")
+        try FileManager.default.createDirectory(at: big, withIntermediateDirectories: true)
+        try Data(count: 24_000_000).write(to: big.appendingPathComponent("big"))
+        let image = try Self.diskImage(of: source, format: "ULMO", in: h)
+
+        let disk = h.build.appendingPathComponent("small.dmg"), mount = h.build.appendingPathComponent("small")
+        try tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "40m", "-fs", "HFS+", "-volname", "Small", disk.path])
+        try tool("/usr/bin/hdiutil", ["attach", "-quiet", "-nobrowse", "-mountpoint", mount.path, disk.path])
+        do {
+            let staging = mount.appendingPathComponent("job/staging")
+            _ = try await Unpacker().unpack(image, kind: .dmg, into: staging)
+            let size = try FileManager.default.attributesOfItem(atPath: staging.appendingPathComponent("Fixture.app/Contents/Resources/big").path)[.size] as? Int
+            #expect(size == 24_000_000)
+        } catch {
+            Issue.record("it should have fitted: \(error)")
+        }
+        await Unpacker.detach(mount)
+    }
+
     @Test func anImageLeftAttachedWithNothingMountedIsLetGo() async throws {
         // What a refused attach leaves behind since macOS 27.2: the image attached, nothing mounted,
         // and every further try refused until it's let go.
@@ -976,7 +1001,7 @@ actor Counter {
         let image = try Self.diskImage(of: try Self.source(in: h), format: "UDZO", fileSystem: "APFS", in: h)
         // hdiutil's own answer doesn't matter here, only where it leaves the image: a refusal that
         // leaves it attached is the very state this test is about.
-        for _ in 0..<6 where try !Self.isAttached(image) {
+        for _ in 0..<20 where try !Self.isAttached(image) {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
             p.arguments = ["attach", "-nomount", "-nobrowse", "-readonly", image.path]
@@ -984,7 +1009,8 @@ actor Counter {
             p.standardError = FileHandle.nullDevice
             try p.run()
             p.waitUntilExit()
-            if try !Self.isAttached(image) { try await Task.sleep(for: .seconds(0.5)) }
+            // macOS refuses while the other tests keep it busy with images of their own.
+            if try !Self.isAttached(image) { try await Task.sleep(for: .seconds(1)) }
         }
         try #require(try Self.isAttached(image), "the image is attached with nothing mounted")
 
@@ -1186,7 +1212,7 @@ actor Counter {
 }
 
 @Suite struct PackageHandoffs {
-    @Test func packagesHandedToInstallerArePrunedAfterADay() throws {
+    @Test func packagesHandedToInstallerArePrunedAfterADay() async throws {
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("burnish-packages-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
         let packages = work.appendingPathComponent("Packages")
@@ -1197,13 +1223,27 @@ actor Counter {
         try Data("fresh".utf8).write(to: fresh)
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-2 * 24 * 3600)], ofItemAtPath: old.path)
 
-        AppInstaller.prunePackages(in: work)
+        await AppInstaller.prunePackages(in: work)
         #expect(!FileManager.default.fileExists(atPath: old.path), "a package Installer was given two days ago is gone")
         #expect(FileManager.default.fileExists(atPath: fresh.path), "today's stays until Installer is done with it")
-        AppInstaller.prunePackages(in: work.appendingPathComponent("never-made"))
+        await AppInstaller.prunePackages(in: work.appendingPathComponent("never-made"))
     }
 
-    @Test func downloadsLeftBehindByAQuitArePrunedAfterADay() throws {
+    /// Quitting halfway can leave a disk image attached inside the folder, which then can't be deleted.
+    @Test func anImageLeftAttachedByAQuitIsLetGoAndPruned() async throws {
+        let h = try Harness()
+        let image = try ArchiveFormats.diskImage(of: try ArchiveFormats.source(in: h), format: "UDZO", in: h)
+        let work = h.root.appendingPathComponent("work"), job = work.appendingPathComponent(UUID().uuidString)
+        let mount = job.appendingPathComponent(Unpacker.mountPrefix + "x")
+        try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
+        try tool("/usr/bin/hdiutil", ["attach", "-quiet", "-nobrowse", "-readonly", "-mountpoint", mount.path, image.path])
+        #expect(try ArchiveFormats.isAttached(image))
+        await AppInstaller.prunePackages(in: work, olderThan: -1)
+        #expect(!FileManager.default.fileExists(atPath: job.path))
+        #expect(try !ArchiveFormats.isAttached(image))
+    }
+
+    @Test func downloadsLeftBehindByAQuitArePrunedAfterADay() async throws {
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("burnish-jobs-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
         let old = work.appendingPathComponent(UUID().uuidString), running = work.appendingPathComponent(UUID().uuidString)
@@ -1212,7 +1252,7 @@ actor Counter {
         for folder in [old, other] {
             try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-2 * 24 * 3600)], ofItemAtPath: folder.path)
         }
-        AppInstaller.prunePackages(in: work)
+        await AppInstaller.prunePackages(in: work)
         #expect(!FileManager.default.fileExists(atPath: old.path))
         #expect(FileManager.default.fileExists(atPath: running.path), "a download going on now is left alone")
         #expect(FileManager.default.fileExists(atPath: other.path), "only Burnish's own job folders go")
@@ -1295,6 +1335,20 @@ actor Counter {
         // Asked again, the first file stays as it is.
         guard case let .handedOver(second) = await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data))) else { Issue.record("no second file"); return }
         #expect(second != file && FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// An address like ".../download" says nothing about the type, and Finder needs one to open it.
+    @Test func aHandedOverFileAlwaysHasAFileType() async throws {
+        let h = try Harness()
+        let app = try h.installed(team: "UNSIGNED", edKey: false, signature: .unsigned)
+        let data = try h.serveZip(team: "UNSIGNED"), address = "https://example.com/latest/download"
+        h.client.serveDownload(address, data: data)
+        guard case let .handedOver(file) = await h.replaceUnsigned(app, h.caskRelease(sha256: h.sha(data), url: address)) else {
+            Issue.record("not handed over"); return
+        }
+        #expect(file.lastPathComponent == "download.zip")
+        #expect(AppInstaller.downloadName("Tool-1.1.dmg", kind: .dmg) == "Tool-1.1.dmg")
+        #expect(AppInstaller.downloadName("Tool 1.1", kind: .dmg) == "Tool 1.1.dmg")
     }
 
     /// The same with macOS's own signature checks instead of stand-ins.

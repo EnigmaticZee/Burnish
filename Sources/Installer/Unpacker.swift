@@ -66,9 +66,25 @@ public struct Unpacker: Sendable {
             throw .licenseAgreement
         }
         let uncompressed = info.flatMap { Self.isSlowToRead($0["Format"] as? String) } == true ? await uncompress(download, beside: destination) : nil
-        defer { if let uncompressed { try? FileManager.default.removeItem(at: uncompressed) } }
-        let image = uncompressed ?? download
-        let mountPoint = destination.deletingLastPathComponent().appendingPathComponent("mount-\(UUID().uuidString)")
+        if let uncompressed {
+            defer { try? FileManager.default.removeItem(at: uncompressed) }
+            do { return try await copy(outOf: uncompressed, into: destination) } catch {}
+            // The extra copy may have filled the disk. Without it there can be room enough.
+            try? FileManager.default.removeItem(at: uncompressed)
+            do {
+                try? FileManager.default.removeItem(at: destination)
+                try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+            } catch {
+                throw .tool(error.localizedDescription)
+            }
+        }
+        try await copy(outOf: download, into: destination)
+    }
+
+    static let mountPrefix = "mount-"
+
+    private func copy(outOf image: URL, into destination: URL) async throws(Failure) {
+        let mountPoint = destination.deletingLastPathComponent().appendingPathComponent(Self.mountPrefix + UUID().uuidString)
         let attach = try await attach(image, at: mountPoint)
         guard attach.succeeded else {
             if attach.errorText.lowercased().contains("license") { throw .licenseAgreement }
@@ -87,13 +103,13 @@ public struct Unpacker: Sendable {
                 try await run("/usr/bin/ditto", [item.path, destination.appendingPathComponent(item.lastPathComponent).path])
             }
         } catch let failure as Failure {
-            await detach(mountPoint)
+            await Self.detach(mountPoint)
             throw failure
         } catch {
-            await detach(mountPoint)
+            await Self.detach(mountPoint)
             throw .tool(error.localizedDescription)
         }
-        await detach(mountPoint)
+        await Self.detach(mountPoint)
     }
 
     private func imageInfo(_ image: URL) async -> [String: Any]? {
@@ -161,8 +177,12 @@ public struct Unpacker: Sendable {
         }
     }
 
-    private func detach(_ mountPoint: URL) async {
-        _ = try? await Shell.run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-quiet"])
+    /// Spotlight or a virus scanner can hold on to an image for a moment, so a refusal gets another go.
+    static func detach(_ mountPoint: URL) async {
+        for delay in [0.0, 0.5, 1.5] {
+            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+            if let output = try? await Shell.run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-quiet"]), output.succeeded { return }
+        }
     }
 
     private func run(_ tool: String, _ args: [String]) async throws(Failure) {
@@ -171,6 +191,10 @@ public struct Unpacker: Sendable {
             output = try await Shell.run(tool, args)
         } catch {
             throw .tool(error.localizedDescription)
+        }
+        // ditto answers "done" even when a file in the middle didn't fit.
+        if let full = output.errorText.split(separator: "\n").last(where: { $0.hasSuffix("No space left on device") }) {
+            throw .tool("\((tool as NSString).lastPathComponent): \(full.suffix(23))")
         }
         guard output.succeeded else { throw .tool("\((tool as NSString).lastPathComponent): \(lastLine(output.errorText))") }
     }

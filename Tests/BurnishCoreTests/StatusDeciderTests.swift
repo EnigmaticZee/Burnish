@@ -180,7 +180,7 @@ func findings(cask: Cask, for app: InstalledApp) -> SourceFindings {
         let cask = makeCask("tool", version: "1.0", app: "Tool.app", quit: "com.x.tool", disabled: true)
         let result = StatusDecider.decide(app, findings: findings(cask: cask, for: app), options: DecisionOptions(), system: macOS27)
         #expect(result.notes.contains("No longer maintained in Homebrew"))
-        #expect(result.cask?.isUnmaintained == true)
+        #expect(result.cask?.isDisabled == true)
     }
 
     @Test func githubNewerThanCaskWins() {

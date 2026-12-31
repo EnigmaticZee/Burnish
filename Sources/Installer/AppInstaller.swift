@@ -230,7 +230,7 @@ public struct AppInstaller: Sendable {
                 return refuse(.notNewer, String(localized: "The download isn't newer than the installed version"))
             }
             do {
-                let kept = try handOver(file, named: name, from: url)
+                let kept = try handOver(file, named: Self.downloadName(name, kind: openedAs), from: url)
                 log.notice("Handed over \(app.bundleID, privacy: .public): the download isn't signed by a developer")
                 return .handedOver(kept)
             } catch {
@@ -440,6 +440,12 @@ public struct AppInstaller: Sendable {
         throw CocoaError(.fileWriteFileExists)
     }
 
+    /// Some addresses end in "/download"; without a file type, Finder couldn't open what's saved.
+    static func downloadName(_ name: String, kind: ArchiveKind) -> String {
+        guard ArchiveKind.byName(name) == .unknown, let ext = kind.fileExtension else { return name }
+        return "\(name).\(ext)"
+    }
+
     /// A file name that stays inside the folder it's saved in, whatever the address said.
     static func safeDownloadName(_ name: String) -> String {
         var base = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
@@ -480,7 +486,7 @@ public struct AppInstaller: Sendable {
     /// Removes handed-off packages older than `age`, and downloads left behind when Burnish was quit
     /// halfway. Installer has long finished with the packages by then, and either would otherwise
     /// sit in Burnish's folder for good. A missing folder is fine.
-    public static func prunePackages(in workDirectory: URL, olderThan age: TimeInterval = 24 * 3600) {
+    public static func prunePackages(in workDirectory: URL, olderThan age: TimeInterval = 24 * 3600) async {
         let fm = FileManager.default
         func contents(_ folder: URL) -> [URL] {
             (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
@@ -490,6 +496,8 @@ public struct AppInstaller: Sendable {
         for item in contents(packagesFolder(in: workDirectory)) + jobs {
             guard let kept = (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
                   now.timeIntervalSince(kept) > age else { continue }
+            // A quit can leave a disk image attached inside, and then the folder can't go.
+            for mount in contents(item) where mount.lastPathComponent.hasPrefix(Unpacker.mountPrefix) { await Unpacker.detach(mount) }
             try? fm.removeItem(at: item)
         }
     }

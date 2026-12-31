@@ -393,12 +393,12 @@ struct DetailView: View {
                 UpdateControl(result: result, place: .details)
             }
             if result.status.isOutdated {
-                Button("Ignore This Version") { Task { await model.ignoreVersion(result) } }
+                Button("Ignore This Version") { once { await model.ignoreVersion(result) } }
                     .disabled(model.isInstalling(result))
             } else {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([result.app.url]) }
                 if case .ignored = result.status {} else {
-                    Button("Ignore App") { Task { await model.ignoreApp(result) } }
+                    Button("Ignore App") { once { await model.ignoreApp(result) } }
                 }
             }
             Spacer(minLength: 0)
@@ -406,6 +406,12 @@ struct DetailView: View {
         }
         .buttonStyle(PillButton())
         .frame(height: 36)
+    }
+
+    /// After the first click of a double click another app is shown here, and the second isn't meant for it.
+    private func once(_ action: @escaping @MainActor () async -> Void) {
+        if let event = NSApp.currentEvent, event.type == .leftMouseUp, event.clickCount > 1 { return }
+        Task { await action() }
     }
 
     private func moreMenu(restorable: String?) -> some View {
@@ -624,16 +630,19 @@ struct PutBackSheet: View {
     /// Asked every time, never assumed: skipping moves the app to Ignored.
     @State var skips = false
 
+    /// What the question is about: the newest version out, which can be newer than the one being left.
+    private var newest: String { result.status.candidate?.displayVersion ?? result.app.version.display }
+
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             AppIconView(url: result.app.url, size: 49).padding(.leading, 21).padding(.top, 21)
             SheetFrame(title: String(localized: "Put back \(result.app.name) \(version)?"), width: 328) {
                 Text("\(result.app.version.display) goes to the Trash.").fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
-                    Text("Ignore \(result.app.version.display) from now on?").font(Look.font(13, .semibold))
+                    Text("Ignore \(newest) from now on?").font(Look.font(13, .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    Toggle("Ignore \(result.app.version.display) from now on?", isOn: $skips).toggleStyle(SwitchStyle())
+                    Toggle("Ignore \(newest) from now on?", isOn: $skips).toggleStyle(SwitchStyle())
                 }
                 .padding(.top, 6)
                 Group {
@@ -669,23 +678,31 @@ struct ReplaceUnsignedSheet: View {
     @Environment(\.dismiss) private var dismiss
     let result: AppCheckResult
 
+    private var isPackage: Bool { result.replacement?.installsPkg == true }
+
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             AppIconView(url: result.app.url, size: 49).padding(.leading, 21).padding(.top, 21)
             SheetFrame(title: String(localized: "Your copy of \(result.app.name) isn't signed by its developer"), width: 400) {
                 VStack(alignment: .leading, spacing: 9) {
                     Text("Burnish can download \(result.status.candidate?.displayVersion ?? "") from the address Homebrew lists and put it in place of yours. You may need to enter your licence again.")
-                    Text("Your copy goes to the Trash. Put Back can't return it, so keep it there until you're happy.")
-                    Text("If the new version isn't signed either, Burnish still downloads it for you, but leaves installing it to you.")
-                        .foregroundStyle(Look.quiet)
+                    if isPackage {
+                        Text("It's an installer package, so it opens in Apple's Installer and you take it from there. If no developer signed it, Burnish won't open it.")
+                            .foregroundStyle(Look.quiet)
+                    } else {
+                        Text("Your copy goes to the Trash. Put Back can't return it, so keep it there until you're happy.")
+                        Text("If the new version isn't signed either, Burnish still downloads it for you, but leaves installing it to you.")
+                            .foregroundStyle(Look.quiet)
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } buttons: {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(PillButton())
-                Button("Download and Replace") {
+                Button(isPackage ? "Download and Open" : "Download and Replace") {
                     dismiss()
                     Task { await model.replaceUnsignedCopy(result) }
                 }
+                .disabled(!model.isOnline)
                 .buttonStyle(PillButton(kind: .main))
             }
             .padding(.leading, -10)
@@ -704,6 +721,8 @@ struct ReleaseNotesSection: View {
     @State private var document: ReleaseNotesDocument?
     @State private var digest: ReleaseDigest?
     @State private var loading = false
+    /// Whether the notes have been looked for; until then nothing is said about them.
+    @State private var settled = false
     @State private var showFull = false
     @State private var showMissed = false
 
@@ -719,6 +738,8 @@ struct ReleaseNotesSection: View {
                     }
                 } else if loading {
                     ProgressView().controlSize(.small)
+                } else if !settled {
+                    Text(verbatim: " ").font(Look.font(14))
                 } else if release.source == .homebrew {
                     Text("Homebrew doesn't carry release notes.").font(Look.font(14)).foregroundStyle(Look.quiet)
                 } else {
@@ -750,6 +771,7 @@ struct ReleaseNotesSection: View {
         digest = nil
         showFull = false
         showMissed = false
+        settled = false
         var parsed = release.releaseNotes.flatMap(ReleaseNotesDocument.from)
         if parsed == nil, release.source == .sparkle, release.releaseNotes?.text == nil, let link = release.releaseNotes?.link {
             loading = true
@@ -758,6 +780,7 @@ struct ReleaseNotesSection: View {
             // The person moved on to another app while the notes were on their way.
             if Task.isCancelled { return }
         }
+        settled = true
         guard let parsed, !parsed.isEmpty else { return }
         document = parsed
         digest = ReleaseDigest.make(parsed)
@@ -953,7 +976,7 @@ struct HistoryTab: View {
             String(localized: "Found \(version) (\(SourceKind(rawValue: source)?.label ?? source))")
         case let .updated(from, to, _, automatic, checks):
             updatedText(from: from, to: to, automatic: automatic == true, checks: checks ?? [])
-        case let .restored(to, from, _):
+        case let .restored(to, from, _, _):
             String(localized: "Put back \(to). \(from) went to the Trash.")
         case let .handedOff(version, "homebrew"):
             String(localized: "Updated to \(version) with Homebrew")

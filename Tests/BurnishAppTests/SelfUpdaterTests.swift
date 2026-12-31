@@ -15,6 +15,9 @@ import Testing
     }
 
     @Test func eachNewVersionIsAnnouncedOnceAndStaysUntilAnswered() {
+        let key = "announcedBurnishVersion", before = UserDefaults.standard.string(forKey: key)
+        UserDefaults.standard.removeObject(forKey: key)
+        defer { UserDefaults.standard.set(before, forKey: key) }
         let updater = SelfUpdater.shared
         var said: [String] = []
         updater.announce = { said.append($0) }
@@ -24,6 +27,10 @@ import Testing
         #expect(said == ["9.1"] && updater.available == "9.1")
         updater.found("9.2")
         #expect(said == ["9.1", "9.2"])
+        #expect(UserDefaults.standard.string(forKey: key) == "9.2", "and not again after the next launch")
+        // Looking for it by hand opens Sparkle's window, which says it already.
+        updater.found("9.3", asked: true)
+        #expect(said == ["9.1", "9.2"] && updater.available == "9.3")
         updater.found(nil)
         #expect(updater.available == nil)
     }

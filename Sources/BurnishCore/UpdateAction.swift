@@ -64,7 +64,8 @@ extension AppCheckResult {
         }
         if !app.signature.canBeAutoUpdated {
             if !release.wantsManualUpgrade(from: app.version), app.signature.canBeReplacedWhenAsked, let replacement,
-               replacement.sha256 != nil, replacement.downloadURL != nil, replacement.version.short == release.version.short {
+               replacement.sha256 != nil, replacement.downloadURL != nil, replacement.version.short == release.version.short,
+               case .newer = replacement.compare(with: app.version) {
                 return .replaceUnsignedCopy(replacement)
             }
             return .openDownloadPage(downloadPage, reason: String(localized: "Burnish only replaces apps signed by their developer"))
@@ -118,16 +119,6 @@ public enum UpdateGroup: Int, Sendable, CaseIterable, Identifiable, Comparable {
         case .asksFirst: String(localized: "Asks you first")
         case .elsewhere: String(localized: "Updated elsewhere")
         case .download: String(localized: "Download yourself")
-        }
-    }
-
-    public var note: String {
-        switch self {
-        case .oneClick: String(localized: "Burnish checks and installs these itself; Update All does them together.")
-        case .majorUpgrade: String(localized: "One click each, but they may be paid, so Update All leaves them to you.")
-        case .asksFirst: String(localized: "Your copy isn't signed by its developer, so Burnish warns you before replacing it.")
-        case .elsewhere: String(localized: "The App Store, Homebrew or the developer's own updater installs these.")
-        case .download: String(localized: "Burnish can't install these safely, so it opens the developer's page.")
         }
     }
 }

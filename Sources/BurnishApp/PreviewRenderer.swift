@@ -28,34 +28,35 @@ enum PreviewRenderer {
                 await model.loadSnapshot()
             }
             renderMenuBarIcons(to: folder)
-            renderWidgets(model: model, to: folder)
+            await renderWidgets(model: model, to: folder)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for dark in [false, true] {
                 let suffix = dark ? "-dark" : ""
-                render(PopoverView().environment(model), width: 328, height: nil, dark: dark, to: folder.appendingPathComponent("popover\(suffix).png"))
+                await render(PopoverView().environment(model), width: 328, height: nil, dark: dark, to: folder.appendingPathComponent("popover\(suffix).png"))
                 model.selectedTab = .updates
-                model.selectedID = model.outdated.first?.id
-                render(MainWindow().environment(model), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main\(suffix).png"))
+                // One with release notes, for the pictures on the website.
+                model.selectedID = (model.outdated.first { $0.app.name == "Adguard" } ?? model.outdated.first)?.id
+                await render(MainWindow().environment(model), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main\(suffix).png"))
                 for tab in SettingsTab.allCases {
-                    render(SettingsPane(tab: tab).environment(model), width: 558, height: nil, dark: dark,
+                    await render(SettingsPane(tab: tab).environment(model), width: 558, height: nil, dark: dark,
                            to: folder.appendingPathComponent("settings-\(tab.rawValue)\(suffix).png"))
                 }
                 for step in 0..<3 {
-                    render(OnboardingView(step: step).environment(model), width: 492, height: 508, dark: dark,
+                    await render(OnboardingView(step: step).environment(model), width: 492, height: 508, dark: dark,
                            to: folder.appendingPathComponent("onboarding-\(step + 1)\(suffix).png"))
                 }
                 if let result = model.outdated.first(where: { $0.app.name == "Adguard" }) ?? model.outdated.first {
                     for tab in DetailTab.allCases {
-                        render(DetailView(result: result, tab: tab).environment(model), width: 582, height: 548, dark: dark,
+                        await render(DetailView(result: result, tab: tab).environment(model), width: 582, height: 548, dark: dark,
                                to: folder.appendingPathComponent("panel-\(tab.rawValue)\(suffix).png"))
                     }
-                    render(AddFeedSheet(result: result).environment(model), width: 426, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-feed\(suffix).png"))
+                    await render(AddFeedSheet(result: result).environment(model), width: 426, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-feed\(suffix).png"))
                     let unsigned = DemoData.unsignedCopy()
-                    render(ReplaceUnsignedSheet(result: unsigned).environment(model), width: 461, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-replace-unsigned\(suffix).png"))
-                    render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-overview\(suffix).png"))
-                    render(DetailView(result: unsigned, tab: .hallmarks).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-hallmarks\(suffix).png"))
+                    await render(ReplaceUnsignedSheet(result: unsigned).environment(model), width: 461, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-replace-unsigned\(suffix).png"))
+                    await render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-overview\(suffix).png"))
+                    await render(DetailView(result: unsigned, tab: .hallmarks).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-hallmarks\(suffix).png"))
                     model.installStates[unsigned.id] = .handedOver(URL(fileURLWithPath: "/tmp/Sample-4.1.7.dmg"))
-                    render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-saved\(suffix).png"))
+                    await render(DetailView(result: unsigned).environment(model), width: 560, height: 560, dark: dark, to: folder.appendingPathComponent("unsigned-saved\(suffix).png"))
                     model.installStates[unsigned.id] = nil
                     var back = unsigned
                     if let candidate = unsigned.status.candidate { back.status = .ignored(.version(candidate.displayVersion), candidate) }
@@ -64,23 +65,23 @@ enum PreviewRenderer {
                     let putBack = AppModel(engine: model.engine)
                     putBack.loadDemo([back], history: backHistory, lastCheck: Date())
                     putBack.selectedTab = .ignored
-                    render(MainWindow().environment(putBack), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-put-back\(suffix).png"))
-                    render(BurnishUpdateBanner(version: "1.1.0").padding(20), width: 328, height: nil, dark: dark, to: folder.appendingPathComponent("banner-burnish\(suffix).png"))
+                    await render(MainWindow().environment(putBack), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-put-back\(suffix).png"))
+                    await render(BurnishUpdateBanner(version: "1.1.0").padding(20), width: 328, height: nil, dark: dark, to: folder.appendingPathComponent("banner-burnish\(suffix).png"))
                     let alone = AppModel(engine: model.engine)
                     alone.loadDemo([unsigned], history: UpdateHistory(), lastCheck: Date())
-                    render(MainWindow().environment(alone), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-nothing-together\(suffix).png"))
-                    render(PutBackSheet(result: result, version: "1.0").environment(model), width: 389, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-put-back\(suffix).png"))
-                    render(PutBackSheet(result: result, version: "1.0", skips: true).environment(model), width: 389, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-put-back-skipping\(suffix).png"))
+                    await render(MainWindow().environment(alone), width: 940, height: 568, dark: dark, to: folder.appendingPathComponent("main-nothing-together\(suffix).png"))
+                    await render(PutBackSheet(result: result, version: "1.0").environment(model), width: 389, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-put-back\(suffix).png"))
+                    await render(PutBackSheet(result: result, version: "1.0", skips: true).environment(model), width: 389, height: nil, dark: dark, to: folder.appendingPathComponent("sheet-put-back-skipping\(suffix).png"))
                 }
-                render(WhatsNewView(), width: 540, height: 600, dark: dark, to: folder.appendingPathComponent("whats-new\(suffix).png"))
+                await render(WhatsNewView(), width: 540, height: 600, dark: dark, to: folder.appendingPathComponent("whats-new\(suffix).png"))
             }
             for tab in StatusTab.allCases {
                 model.selectedTab = tab
                 model.selectedID = model.results(in: tab).first?.id
-                render(MainWindow().environment(model), width: 940, height: 568, dark: false, to: folder.appendingPathComponent("tab-\(tab.rawValue).png"))
+                await render(MainWindow().environment(model), width: 940, height: 568, dark: false, to: folder.appendingPathComponent("tab-\(tab.rawValue).png"))
             }
             for (index, result) in model.results.prefix(40).enumerated() {
-                render(DetailView(result: result).environment(model), width: 582, height: 548, dark: false,
+                await render(DetailView(result: result).environment(model), width: 582, height: 548, dark: false,
                        to: folder.appendingPathComponent(String(format: "detail-%02d-%@.png", index, result.app.name.replacingOccurrences(of: " ", with: "_"))))
             }
             NSApp.terminate(nil)
@@ -129,7 +130,7 @@ enum PreviewRenderer {
     }
 
     /// The desktop widget, small and medium, on a rounded card like the desktop draws.
-    static func renderWidgets(model: AppModel, to folder: URL) {
+    static func renderWidgets(model: AppModel, to folder: URL) async {
         let top = model.outdated.prefix(3).map {
             WidgetSnapshot.Item(name: $0.app.name, installed: $0.app.version.display,
                                 latest: $0.status.candidate?.displayVersion ?? "", appPath: $0.app.url.path)
@@ -143,7 +144,7 @@ enum PreviewRenderer {
                     .frame(width: width, height: 170)
                     .background(RoundedRectangle(cornerRadius: 22).fill(.background.secondary))
                     .padding(20)
-                render(card, width: width + 40, height: 210, dark: dark,
+                await render(card, width: width + 40, height: 210, dark: dark,
                        to: folder.appendingPathComponent("widget-\(size == .small ? "small" : "medium")\(suffix).png"))
             }
         }
@@ -175,15 +176,17 @@ enum PreviewRenderer {
         }
     }
 
-    static func render<V: View>(_ view: V, width: CGFloat, height: CGFloat?, dark: Bool, to url: URL) {
+    static func render<V: View>(_ view: V, width: CGFloat, height: CGFloat?, dark: Bool, to url: URL) async {
         let host = NSHostingView(rootView: view.frame(width: width, height: height).background(Look.window))
         let size = height.map { NSSize(width: width, height: $0) } ?? host.fittingSize
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = host
         host.frame = NSRect(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        // Release notes and the like are read just after a view appears.
+        try? await Task.sleep(nanoseconds: 300_000_000)
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)

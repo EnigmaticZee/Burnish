@@ -48,7 +48,6 @@ public struct Release: Sendable, Hashable, Codable {
     public var installsPkg: Bool
     /// Homebrew says this needs a vendor installer; Burnish only opens the download page.
     public var needsManualInstall: Bool
-    public var appStoreID: Int?
     public var caskToken: String?
     /// Sparkle's `minimumAutoupdateVersion`: below this build the developer wants a manual
     /// (often paid) upgrade, so Burnish treats it as a major upgrade and doesn't install it.
@@ -75,7 +74,7 @@ public struct Release: Sendable, Hashable, Codable {
         releaseNotes: ReleaseNotes? = nil, minimumOS: String? = nil, date: Date? = nil, sha256: String? = nil,
         sha512: String? = nil, edSignature: String? = nil, length: Int64? = nil, isInformational: Bool = false,
         isCritical: Bool = false, installsPkg: Bool = false, needsManualInstall: Bool = false,
-        appStoreID: Int? = nil, caskToken: String? = nil, minimumAutoupdateVersion: String? = nil
+        caskToken: String? = nil, minimumAutoupdateVersion: String? = nil
     ) {
         self.source = source
         self.version = version
@@ -93,7 +92,6 @@ public struct Release: Sendable, Hashable, Codable {
         self.isCritical = isCritical
         self.installsPkg = installsPkg
         self.needsManualInstall = needsManualInstall
-        self.appStoreID = appStoreID
         self.caskToken = caskToken
         self.minimumAutoupdateVersion = minimumAutoupdateVersion
     }

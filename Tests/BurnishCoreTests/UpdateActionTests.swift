@@ -179,6 +179,17 @@ let downloadable = Release(source: .homebrew, version: VersionPair(short: "2.0")
         guard case .openDownloadPage = r.action(homebrew: .showOnly) else { Issue.record("not the version shown"); return }
     }
 
+    /// Only the feed's build number is newer: Homebrew's copy would be refused as the same version.
+    @Test func notOfferedWhenHomebrewsCopyIsNoNewer() {
+        var release = homebrew("1.0")
+        release.source = .sparkle
+        release.basis = .bundleVersion
+        release.version = VersionPair(short: "1.0", build: "101")
+        var r = outdated(copy(), release: release)
+        r.replacement = homebrew("1.0")
+        guard case .openDownloadPage = r.action(homebrew: .showOnly) else { Issue.record("it would warn, then refuse"); return }
+    }
+
     @Test func alwaysAsksSoItIsNeverPartOfARun() {
         var r = outdated(copy(), release: homebrew())
         r.replacement = homebrew()
@@ -206,6 +217,19 @@ let downloadable = Release(source: .homebrew, version: VersionPair(short: "2.0")
         #expect(marks.first { $0.kind == .sameDeveloper }?.state == .caution)
         #expect(marks.first { $0.kind == .checksum }?.state == .checkedAtInstall)
         #expect(marks.first { $0.kind == .wayBack } == nil, "Put Back can't return a copy nobody vouches for")
+    }
+
+    /// A package goes to Apple's Installer, so nothing is claimed about what Burnish checks inside it.
+    @Test func aPackagePromisesOnlyWhatHappens() {
+        var package = homebrew()
+        package.installsPkg = true
+        var r = outdated(copy(), release: package)
+        r.replacement = package
+        for marks in [r.hallmarks(homebrew: .showOnly), outdated(makeApp("Tool", "com.x.tool", "1.0"), release: package).hallmarks(homebrew: .showOnly)] {
+            #expect(marks.first { $0.kind == .installedBy }?.state == .handedOff)
+            #expect(marks.first { $0.kind == .checksum }?.state == .checkedAtInstall)
+            #expect(!marks.contains { [.runsHere, .gatekeeper, .wayBack].contains($0.kind) })
+        }
     }
 
     @Test func theDeciderKeepsHomebrewsDownloadOnlyForUnsignedCopies() {

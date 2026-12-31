@@ -137,6 +137,53 @@ import Versions
         #expect(model.updateAllCandidates.count == 1)
     }
 
+    /// Back from 1.5 to 1.0 while 2.0 was already waiting: 2.0 mustn't arrive by itself either.
+    @Test func goingBackCoversAStillNewerVersionThatWasWaiting() {
+        let one = app(1)
+        let model = makeModel([one])
+        var history = UpdateHistory()
+        history.record(.restored(to: "1.0", from: "1.5", replacedCopy: nil, offered: "2.0"), for: one.app.bundleID)
+        model.loadDemo([one], history: history, lastCheck: Date())
+        #expect(model.wasPutBack(one) && model.updateAllCandidates.isEmpty && model.tickedUpdates.isEmpty)
+        let ignored = skipping(one)
+        model.loadDemo([ignored], history: history, lastCheck: Date())
+        #expect(model.putBackVersion(ignored) == "1.0")
+    }
+
+    @Test func aWaitingAppCantBePutBackAndUpdatedInOneRun() async {
+        let last = app(4)
+        let model = makeModel([app(1), app(2), app(3), last])
+        model.showDemoRun()
+        #expect(model.isWaiting(last))
+        await model.restore(last, skippingNewer: false)
+        #expect(model.installStates[last.id] == nil && model.selectedID == nil, "nothing happens until the run is over")
+    }
+
+    @Test func anIgnoredAppForgetsItsLastTry() async {
+        let one = app(1), two = app(2)
+        let model = makeModel([one, two])
+        for result in [one, two] { model.installStates[result.id] = .failed("no") }
+        await model.ignoreVersion(one)
+        await model.ignoreApp(two)
+        #expect(model.installStates.isEmpty)
+    }
+
+    /// A link can be what opens Burnish: the person's settings have to be back before it acts.
+    @Test func aLinkWaitsForWhatWasSaved() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("burnish-model-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let engine = BurnishEngine(directory: folder, client: MockHTTPClient())
+        var saved = Settings()
+        saved.appStoreLookups = false
+        await engine.store.save(saved, .settings)
+        let model = AppModel(engine: engine)
+        #expect(model.settings.appStoreLookups, "the default, until it's read")
+        async let first: Void = model.ready()
+        async let second: Void = model.ready()
+        _ = await (first, second)
+        #expect(!model.settings.appStoreLookups)
+    }
+
     @Test func burnishIsBusyForAWholeRunNotJustEachInstall() async {
         let model = makeModel([app(1), app(2)])
         #expect(!model.isBusy)
@@ -163,6 +210,8 @@ import Versions
         #expect(!model.isReplacing)
         model.installStates[one.id] = .running(.replacing)
         #expect(model.isReplacing)
+        model.installStates[one.id] = .running(.relaunching)
+        #expect(model.isReplacing, "the way back isn't written down yet")
     }
 
     @Test func showingAnAppClearsASearchThatCouldHideIt() {

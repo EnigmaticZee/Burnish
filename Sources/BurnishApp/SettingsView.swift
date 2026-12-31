@@ -141,6 +141,7 @@ struct SettingsPane: View {
         }
         SettingsGroup {
             SettingsSwitch(title: "Open Burnish at login", isOn: $model.settings.launchAtLogin)
+            if let problem = model.loginProblem { Fine(verbatim: problem).padding(.bottom, 12) }
             Hairline()
             SettingsSwitch(title: "Show Burnish in the Dock", detail: "While a window is open. Burnish stays in the menu bar either way.", isOn: $model.settings.showInDock)
             Hairline()

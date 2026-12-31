@@ -57,6 +57,17 @@ import Versions
         if case .skip = decide(result(released: past, appStore: true), settings(), AppRule(), false) {} else { Issue.record("App Store") }
     }
 
+    /// A package opens Apple's Installer, which nobody should find on their screen unasked.
+    @Test func packagesWaitForThePerson() {
+        var r = result(released: now.addingTimeInterval(-30 * day))
+        guard var release = r.status.candidate?.release else { return }
+        release.installsPkg = true
+        r.status = .outdated(UpdateCandidate(release: release, isMajorUpgrade: false))
+        if case .skip = AutoUpdatePolicy.decide(r, settings: settings(), rule: AppRule(), firstSeen: nil, isRunning: false, now: now) {} else {
+            Issue.record("it would open Installer unasked")
+        }
+    }
+
     @Test func perAppRulesWin() {
         let past = now.addingTimeInterval(-30 * day)
         #expect(AutoUpdatePolicy.decide(result(released: past), settings: settings(on: false), rule: AppRule(updates: .automatic),

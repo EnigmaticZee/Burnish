@@ -19,8 +19,7 @@ func image(_ name: String) -> NSImage {
 }
 
 /// Draws a screen as a macOS window: rounded corners, a hairline edge, traffic lights and a soft shadow.
-/// `cropTop` trims that fraction off the top of the screen (the popover render keeps an empty toolbar band).
-func drawWindow(_ screen: NSImage, in rect: NSRect, radius: CGFloat, dark: Bool, trafficLights: Bool, cropTop: CGFloat = 0) {
+func drawWindow(_ screen: NSImage, in rect: NSRect, radius: CGFloat, dark: Bool, trafficLights: Bool) {
     let shape = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
     NSGraphicsContext.saveGraphicsState()
     let shadow = NSShadow()
@@ -34,8 +33,7 @@ func drawWindow(_ screen: NSImage, in rect: NSRect, radius: CGFloat, dark: Bool,
 
     NSGraphicsContext.saveGraphicsState()
     shape.addClip()
-    let source = NSRect(x: 0, y: 0, width: screen.size.width, height: screen.size.height * (1 - cropTop))
-    screen.draw(in: rect, from: source, operation: .sourceOver, fraction: 1)
+    screen.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
     NSGraphicsContext.restoreGraphicsState()
 
     if trafficLights {
@@ -106,11 +104,10 @@ func drawWindows(on canvas: NSSize, dark: Bool, bare: Bool) {
                           width: mainWidth, height: mainWidth * main.size.height / main.size.width)
     drawWindow(main, in: mainRect, radius: 34, dark: dark, trafficLights: true)
     let popover = image("popover\(suffix).png")
-    let popWidth: CGFloat = 640
-    let popCrop: CGFloat = 56 / 774
-    let popRect = NSRect(x: bare ? 150 : 520, y: bare ? 90 : 110, width: popWidth,
-                         height: popWidth * popover.size.height * (1 - popCrop) / popover.size.width)
-    drawWindow(popover, in: popRect, radius: 30, dark: dark, trafficLights: false, cropTop: popCrop)
+    // Narrower in the banner, to stay clear of the line under the name.
+    let popWidth: CGFloat = bare ? 600 : 500
+    let popRect = NSRect(x: bare ? 150 : 690, y: 90, width: popWidth, height: popWidth * popover.size.height / popover.size.width)
+    drawWindow(popover, in: popRect, radius: 30, dark: dark, trafficLights: false)
 }
 
 /// The picture shown when someone shares a link to the repository or the website.
