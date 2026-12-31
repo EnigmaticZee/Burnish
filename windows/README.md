@@ -1,7 +1,7 @@
 # Burnish for Windows
 
 **[Download Burnish-Setup.exe](https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe)** for Windows 10
-(version 1809 or later) and Windows 11. Windows may say it protected your PC, because Burnish has no paid certificate:
+(version 1903 or later) and Windows 11. Windows may say it protected your PC, because Burnish has no paid certificate:
 choose **More info**, then **Run anyway**.
 
 How it works inside is in [ARCHITECTURE.md](ARCHITECTURE.md), and what changed in each version
@@ -27,7 +27,7 @@ No account, no telemetry, no server of our own. This is every request it makes:
 | --- | --- |
 | WinGet's catalogue, `cdn.winget.microsoft.com` | At most once a day, on a check. Again only if that failed, or if the saved copy is damaged |
 | Details of the apps it knows, same address | On a check, once for each new version of each app; then a saved copy is used. **This shows Microsoft's server which of its packages you have** |
-| Apps' own update feeds, at the address inside the app | On each check, for apps made with Electron or Tauri. It is the request the app makes itself; some include the version you have |
+| Apps' own update feeds, at the address inside the app | On every check, for apps made with Electron or Tauri that have a feed Burnish can read. It is the request the app makes itself; some include the version you have |
 | Newest releases, `github.com` | On each check, for apps whose download is there. **This shows GitHub which of those you have** |
 | One release's list of files, `api.github.com` | When that finds something newer than the catalogue has |
 | Community fixes, `raw.githubusercontent.com` | At most once a day, unless switched off in Settings |
@@ -42,9 +42,11 @@ its certificate whether that was withdrawn, and your virus scanner may use its o
 
 The details and the download must match their checksums, all the way from the catalogue Microsoft signed, or
 the one in the app's own feed or on GitHub when the version is too new for the catalogue. A
-signed app is only replaced by one signed by the same company. An unsigned one must come from the same place as
-the version before it, and Burnish asks first when the catalogue doesn't list it yet. Windows' virus scan looks at every download. If a check fails, the file is thrown away
-and Burnish says why; if it isn't sure, it asks. An app that changed since the last check is left alone, so an older installer never goes over a newer version. It never forces an app to close and never restarts the PC.
+signed app is only replaced by one signed by the same company. When Burnish can't tell who signed the copy you have, it
+names the new signer and asks. An unsigned app's update must come from the same place as
+the version before it, or Burnish asks; it also asks when the catalogue doesn't list that version yet. Every download is handed to
+Windows for its virus scan, though Burnish can't tell whether a scanner is switched on. If a check fails, the file is thrown away
+and Burnish says why. For updates without asking, its notification only says which app needs you; updating that app yourself shows the reason. An app that changed since the last check is left alone, so an older installer never goes over a newer version. It never forces an app to close and never restarts the PC itself. MSI, Inno Setup and WiX Burn installers that it runs itself are told not to restart either; other kinds, and installers you click through, may still do so or ask.
 
 ## Files it keeps
 

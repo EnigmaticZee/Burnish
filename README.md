@@ -32,7 +32,7 @@ Most PCs collect apps from everywhere, and keeping them current means a dozen up
 
 ## Install
 
-1. **[Download Burnish-Setup.exe](https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe)** and open it. You need Windows 10 (version 1809 or later) or Windows 11.
+1. **[Download Burnish-Setup.exe](https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe)** and open it. You need Windows 10 (version 1903 or later) or Windows 11.
 2. **If Windows says it protected your PC,** choose **More info**, then **Run anyway**. Burnish is free and has no paid certificate, so Windows doesn't know its maker.
 3. **Look for the bell by the clock.** Burnish installs for you only and needs no admin rights.
 
@@ -43,7 +43,7 @@ It checks once a day. When there's a new Burnish it tells you, and you choose wh
 | Source | What it covers |
 | --- | --- |
 | Microsoft's WinGet catalogue | Most apps |
-| The app's own update feed | Apps made with Electron. Apps made with Tauri are shown, and install their own updates |
+| The app's own update feed | Apps made with Electron that have a feed Burnish can read. It is asked on every check, and some feeds are told the version you have. Apps made with Tauri are shown, and install their own updates |
 | GitHub releases | Apps whose download is on GitHub, when the catalogue is behind |
 | Community fixes | Corrections [anyone can send in](windows/overrides/README.md) |
 
@@ -53,22 +53,22 @@ Apps from the Microsoft Store are left to the Store.
 
 1. **Only secure addresses,** from the catalogue, the app's own feed or its GitHub releases.
 2. **The published checksum** has to match the file exactly. No checksum, no installation.
-3. **The same company.** A signed app is only replaced by one signed by the same company. An unsigned app has to come from the same place as before, or Burnish asks you first.
-4. **Your PC's virus scan** looks at the download.
-5. **The same kind of copy:** the same chip, the same type of installer, for the same people.
+3. **The same company.** A signed app is only replaced by one signed by the same company. If Burnish can't tell who signed your copy, it asks you first and says who signed the new one. If your copy isn't signed, the update has to come from the same place as before, or Burnish asks you first.
+4. **A virus scan.** Burnish hands every download to Windows for scanning. It can't tell whether your scanner is switched on.
+5. **The same kind of copy:** the same type of installer, for your PC's chip and the same people, as far as the maker's listing says.
 6. **Never over something newer.** An app that changed since the last check is left alone.
-7. **No forcing.** Burnish never forces an app to close and never restarts your PC.
+7. **No forcing.** Burnish never forces an app to close and never restarts your PC itself. An installer it runs for you is told not to either, if it's a kind with an option for that; some aren't.
 8. **Your password stays yours.** When admin rights are needed, Windows asks you itself.
 
-If a check fails, the file is thrown away and Burnish tells you why. Major upgrades may cost money, so they're left out until you choose them.
+If a check fails, the file is thrown away and Burnish tells you why. When it updates without asking, it only says which app needs you; update that one yourself to see the reason. Major upgrades may cost money, so they're left out until you choose them.
 
 ## Updates without asking
 
-Off until you turn it on, for every app or just one. Burnish then waits until an update has been out for three days, or as long as you choose. Open apps, major upgrades and anything that needs an answer wait for you.
+Off until you turn it on, for every app or just one. Burnish then waits until an update has been out for three days, or as long as you choose. Open apps, major upgrades and anything that needs an answer wait for you. Windows may still ask for admin rights.
 
 ## Where your data goes
 
-No account, no analytics, no crash reports, no server of ours. Checking does mean asking: Microsoft's catalogue can see which of its apps you have, and GitHub can see which of your apps are downloaded from there. [Every request Burnish makes](windows/README.md#what-it-connects-to) is listed.
+No account, no analytics, no crash reports, no server of ours. Checking does mean asking: apps' own feeds are asked on every check, Microsoft's catalogue can see which of its apps you have, and GitHub can see which of your apps are downloaded from there. [Every request Burnish makes](windows/README.md#what-it-connects-to) is listed.
 
 ## FAQ
 

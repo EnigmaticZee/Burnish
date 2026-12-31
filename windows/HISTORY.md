@@ -11,8 +11,9 @@ The bell now rings on Windows.
 - **One place for your updates.** Burnish looks in Microsoft's app catalogue, in each app's own
   update feed and on GitHub. Updates that may cost money are marked, and left out until you choose them.
 - **Every download is checked before anything is touched.** The file has to match its published
-  checksum, a signed app has to come from the same company as the copy you have, and your PC's virus
-  scan has its say. If a check fails, the file is thrown away and Burnish tells you why.
+  checksum, a signed app has to come from the same company as the copy you have, and Windows
+  is asked to scan it. If Burnish can't tell who signed your copy, it asks you first. If a check fails, the file is
+  thrown away. Burnish tells you why, or, when it updates without asking, which app needs you.
 - **Going back.** Burnish remembers what an app was updated from and can put it back. Some apps lose
   settings or refuse, and Burnish says so before it starts.
 - **Updates without asking, if you like.** Off unless you switch it on. Burnish waits three days after a
