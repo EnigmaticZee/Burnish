@@ -102,8 +102,11 @@ One Swift package, one target per module:
 ## The website
 
 `site/` is the homepage at <https://www.getburnish.app/>: one hand-written page, a
-stylesheet and a small script, with no frameworks and nothing loaded from anywhere else (it keeps
-the app's privacy promise). `scripts/build-site.py` fills its "What's new" from the newest
+stylesheet and three small scripts, with no frameworks and nothing loaded from anywhere else (it
+keeps the app's privacy promise). `demo.js` is a working copy of Burnish, for Mac and for Windows,
+filled with sample apps; `pilot.js` plays it until somebody touches it; `app.js` runs the page. When
+the app's lists, words or buttons change, change `demo.js` to match. The Windows copy uses Hanken
+Grotesk, whose licence sits beside it in `site/assets/fonts/`. `scripts/build-site.py` fills its "What's new" from the newest
 published release's entry in `docs/HISTORY.md`, so the page never announces a version whose
 download isn't up yet.
 
