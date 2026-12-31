@@ -1,5 +1,20 @@
 # Version history
 
+## 1.0.3 — 2026-12-31
+Burnish tries again when a disk image doesn't open properly the first time.
+
++ An update no longer fails because its disk image was gone the moment it opened.
++ Burnish checks which disk image it's ejecting before every try.
++ Nothing else has changed since 1.0.2.
+
+- **Fixed: Burnish could, in rare cases, have ejected the wrong disk image.** When macOS wouldn't let
+  go of an update's disk image, Burnish tried the same disk number again. macOS gives a freed number
+  to the next image, so that could have been one you had open. Burnish now looks up whose number it
+  is before every try. We know of no case where this happened.
+- **Fixed: an update could fail when its disk image didn't stay open.** On a busy Mac, macOS can say
+  a disk image is open when it's already gone. Burnish refused the update and left your app as it
+  was. Now it looks, and tries up to five times.
+
 ## 1.0.2 — 2026-12-31
 Burnish leaves more alone: apps you've just opened, and apps Homebrew looks after.
 
