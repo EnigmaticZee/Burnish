@@ -45,7 +45,6 @@ struct SettingsView: View {
             }
             .toolbarBackground(.hidden, for: .windowToolbar)
             .background(UnifiedToolbar())
-            .modifier(RegularWhileOpen())
     }
 }
 
@@ -142,6 +141,8 @@ struct SettingsPane: View {
         }
         SettingsGroup {
             SettingsSwitch(title: "Open Burnish at login", isOn: $model.settings.launchAtLogin)
+            Hairline()
+            SettingsSwitch(title: "Show Burnish in the Dock", detail: "While a window is open. Burnish stays in the menu bar either way.", isOn: $model.settings.showInDock)
             Hairline()
             SettingsSwitch(title: "Keep Burnish up to date automatically", isOn: Bindable(SelfUpdater.shared).automaticallyChecks)
         }

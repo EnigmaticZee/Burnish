@@ -14,6 +14,7 @@ import Testing
         var settings = Settings()
         settings.checkFrequency = .weekly
         settings.appStoreLookups = false
+        settings.showInDock = false
         await store.save(settings, .settings)
         #expect(await store.load(.settings) == settings)
     }
@@ -27,6 +28,7 @@ import Testing
         #expect(settings.checkFrequency == .manual)
         #expect(settings.notificationsEnabled)
         #expect(settings.homebrewHandling == .showOnly)
+        #expect(settings.showInDock)
     }
 
     @Test func ignoreRulesPersist() async {

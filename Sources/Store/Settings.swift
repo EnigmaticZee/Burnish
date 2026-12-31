@@ -74,6 +74,8 @@ public struct Settings: Sendable, Codable, Equatable {
     public var checkFrequency: CheckFrequency = .daily
     public var notificationsEnabled = true
     public var launchAtLogin = false
+    /// Show Burnish in the Dock while one of its windows is open. Off: only ever in the menu bar.
+    public var showInDock = true
     public var scanUserApplications = true
     public var homebrewHandling: HomebrewHandling = .showOnly
     /// Sends installed App Store bundle IDs to Apple's lookup. Off for people who'd rather not.
@@ -95,6 +97,7 @@ public struct Settings: Sendable, Codable, Equatable {
         checkFrequency = (try? c.decodeIfPresent(CheckFrequency.self, forKey: .checkFrequency)) ?? d.checkFrequency
         notificationsEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .notificationsEnabled)) ?? d.notificationsEnabled
         launchAtLogin = (try? c.decodeIfPresent(Bool.self, forKey: .launchAtLogin)) ?? d.launchAtLogin
+        showInDock = (try? c.decodeIfPresent(Bool.self, forKey: .showInDock)) ?? d.showInDock
         scanUserApplications = (try? c.decodeIfPresent(Bool.self, forKey: .scanUserApplications)) ?? d.scanUserApplications
         homebrewHandling = (try? c.decodeIfPresent(HomebrewHandling.self, forKey: .homebrewHandling)) ?? d.homebrewHandling
         appStoreLookups = (try? c.decodeIfPresent(Bool.self, forKey: .appStoreLookups)) ?? d.appStoreLookups

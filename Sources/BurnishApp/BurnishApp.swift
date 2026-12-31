@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        DockIcon.start()
         #if DEBUG
         if PreviewRenderer.runIfRequested(model: model) || PreviewRenderer.openDemoIfRequested(model: model, open: openWindow) { return }
         #endif
@@ -100,6 +101,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 openWindow(id: "main")
             }
         }
+    }
+
+    /// A click on the Dock icon, or opening Burnish again from Finder, brings its main window up.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        let isWelcoming = sender.windows.contains { $0.isVisible && $0.identifier?.rawValue == "onboarding" }
+        openWindow(id: isWelcoming ? "onboarding" : "main")
+        return false
     }
 
     /// Quitting waits for an app that's being swapped at this moment, so none is ever left half
@@ -136,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private func openWindow(id: String) {
         NSApp.activate(ignoringOtherApps: true)
         if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == id }) {
+            if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
             return
         }

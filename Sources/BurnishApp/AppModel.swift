@@ -133,6 +133,7 @@ final class AppModel {
         settings = managed.settings
         lockedSettings = managed.locked
         isLoading = false
+        DockIcon.allowed = settings.showInDock
         state = await engine.store.load(.appState, default: AppState())
         if let report = await engine.lastReport() { apply(report) }
         history = await engine.history()
@@ -151,6 +152,7 @@ final class AppModel {
         let new = settings
         Task { await engine.store.save(new, .settings) }
         if new.checkFrequency != old.checkFrequency { reschedule() }
+        DockIcon.allowed = new.showInDock
         if new.launchAtLogin != old.launchAtLogin { applyLaunchAtLogin(new.launchAtLogin) }
         if new.homebrewHandling != old.homebrewHandling || new.scanUserApplications != old.scanUserApplications
             || new.appStoreLookups != old.appStoreLookups || new.communityOverrides != old.communityOverrides {

@@ -62,7 +62,6 @@ struct MainWindow: View {
             ToolbarItem(placement: .primaryAction) { buttons }.withoutGlass()
         }
         .toolbarBackground(.hidden, for: .windowToolbar)
-        .modifier(RegularWhileOpen())
     }
 
     private var buttons: some View {

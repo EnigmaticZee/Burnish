@@ -60,7 +60,6 @@ struct WhatsNewView: View {
         .frame(width: 540, height: 600)
         .foregroundStyle(Look.ink)
         .background(Look.window.ignoresSafeArea())
-        .modifier(RegularWhileOpen())
     }
 
     private var entry: ReleaseHistory.Entry? { Self.history?.entry(for: Self.version) }
@@ -130,21 +129,37 @@ private struct EntryNotes: View {
     }
 }
 
-/// While any of Burnish's windows is open, Burnish shows in the Dock and the app switcher like
-/// any other app; with all of them closed it goes back to living in the menu bar.
-struct RegularWhileOpen: ViewModifier {
-    @MainActor private static var open = 0
+/// While any of Burnish's windows is open, Burnish shows in the Dock and the app switcher like any
+/// other app, unless Settings says never; with all of them closed it lives in the menu bar alone.
+/// It looks at the windows themselves: SwiftUI doesn't reliably say when one closes.
+@MainActor
+enum DockIcon {
+    static var allowed = true { didSet { if allowed != oldValue { update() } } }
 
-    func body(content: Content) -> some View {
-        content
-            .onAppear {
-                Self.open += 1
-                NSApp.setActivationPolicy(.regular)
+    static func start() {
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification, NSWindow.willCloseNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                // A closing window still counts as open until this has run its course.
+                Task { @MainActor in update() }
             }
-            .onDisappear {
-                Self.open = max(0, Self.open - 1)
-                if Self.open == 0 { NSApp.setActivationPolicy(.accessory) }
+        }
+        update()
+    }
+
+    static func update() {
+        let isOpen = NSApp.windows.contains { $0.styleMask.contains(.titled) && !($0 is NSPanel) && ($0.isVisible || $0.isMiniaturized) }
+        let policy: NSApplication.ActivationPolicy = allowed && isOpen ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        let front = NSApp.keyWindow
+        NSApp.setActivationPolicy(policy)
+        // Leaving the Dock sends an app's windows to the back; the one in use stays in front.
+        if policy == .accessory, let front, front.isVisible {
+            Task {
+                // macOS takes the focus away up to 0.4 seconds later; asking sooner loses it again.
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                WindowFront.bring { $0 === front }
             }
+        }
     }
 }
 

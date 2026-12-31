@@ -1347,6 +1347,9 @@
     "Sharing opens a ready-made issue on GitHub, so everyone with this app gets the feed. Burnish is made by one person, so additions land in batches." : {
 
     },
+    "Show Burnish in the Dock" : {
+
+    },
     "Show Details" : {
 
     },
@@ -1840,6 +1843,9 @@
 
     },
     "Which Homebrew app is %@?" : {
+
+    },
+    "While a window is open. Burnish stays in the menu bar either way." : {
 
     },
     "Worth knowing" : {
