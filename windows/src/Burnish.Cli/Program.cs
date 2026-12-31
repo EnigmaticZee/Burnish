@@ -173,7 +173,7 @@ burnish back <app>         put back the version it had before its last update
             return Told(result, new Updater(new Pc()) { KeepInstallers = choices.KeepOldVersions }.Run(result, Quietly(show, choices), new Follow { Yes = yes }));
         }
 
-        /// <summary>Unless the person said in Settings that they want to click through each installer.</summary>
+        /// <summary>Unless the person said in the app that they want to click through each installer.</summary>
         static bool Quietly(bool show, Choices choices) => !show && choices.RunInstallers != false;
 
         static bool Told(CheckResult result, Outcome outcome)

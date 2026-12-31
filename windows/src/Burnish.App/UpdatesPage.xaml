@@ -15,6 +15,16 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+            <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="12,8,12,-6" Padding="10,0">
+                <CheckBox Content="Silent updates" DataContext="{Binding Settings}" IsChecked="{Binding Silent}">
+                    <CheckBox.Style>
+                        <Style TargetType="CheckBox" BasedOn="{StaticResource Switch}">
+                            <Setter Property="Tag" Value="Each installer opens for you" />
+                            <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="Tag" Value="No installers to click through" /></Trigger></Style.Triggers>
+                        </Style>
+                    </CheckBox.Style>
+                </CheckBox>
+            </Border>
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="14,8,14,0" Visibility="{Binding Problem, Converter={StaticResource Show}}" />
             <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Updates}" SelectedItem="{Binding Update, Mode=TwoWay}" AutomationProperties.Name="Updates">
                 <ListBox.ItemTemplate>

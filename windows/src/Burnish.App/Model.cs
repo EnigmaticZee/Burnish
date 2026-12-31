@@ -965,7 +965,7 @@ namespace Burnish.App
         public bool Glass { get => Choices.Glass && CanGlass; set => Keep(() => { Choices.Glass = value; Theme.UseGlass(value); }); }
         public bool CanGlass => Theme.CanGlass;
         public bool KeepBurnishUpdated { get => Choices.KeepBurnishUpdated; set => Keep(() => Choices.KeepBurnishUpdated = value); }
-        /// <summary>Off until the person switches it on here, or says so before the first update.</summary>
+        /// <summary>On the Updates page. Off until the person switches it on there, or says so before the first update.</summary>
         public bool Silent
         {
             get => Choices.RunInstallers == true;

@@ -64,7 +64,7 @@ If a check fails, the file is thrown away and Burnish tells you why. When it upd
 
 ## Silent updates
 
-Switch on **Settings → Installing → Silent updates** and one click on Update does the rest: Burnish downloads, checks and installs, without an installer to click through. Windows may still ask for admin rights, and Burnish still asks when it isn't sure. The few installers without a silent way open as usual.
+Switch on **Silent updates**, above the Update button, and one click on Update does the rest: Burnish downloads, checks and installs, without an installer to click through. Windows may still ask for admin rights, and Burnish still asks when it isn't sure. The few installers without a silent way open as usual.
 
 ## Updates without asking
 

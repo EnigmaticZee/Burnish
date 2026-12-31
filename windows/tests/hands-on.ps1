@@ -252,10 +252,11 @@ Choose (Find $p 'Updates'); Shot 'maximised-updates'; Choose (Find $p 'Settings'
 $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
 Check "pages: maximised is $($r.Width) x $($r.Height), the free part of the screen" ($r.Width -eq $b.Width -and $r.Height -eq $b.Height)
 $size.SetWindowVisualState('Normal'); Start-Sleep 1
-Choose (Find $p 'Installing'); function Silent { (Find $p 'Silent updates').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
+Choose (Find $p 'Installing'); Start-Sleep 1; Shot 'settings-installing'; Choose (Find $p 'Updates')
+function Silent { (Find $p 'Silent updates').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
 function Saved { Get-Content -Raw "$env:LOCALAPPDATA\Burnish\choices.json" }
 Check 'pages: silent updates are off until somebody switches them on' ((Silent).Current.ToggleState -eq 'Off')
-(Silent).Toggle(); Start-Sleep 1; Shot 'settings-installing'
+Shot 'silent-off'; (Silent).Toggle(); Start-Sleep 1; Shot 'silent-on'
 Check 'pages: switched on, it is saved' ((Silent).Current.ToggleState -eq 'On' -and (Saved) -match '"RunInstallers":true')
 (Silent).Toggle(); Start-Sleep 1
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()

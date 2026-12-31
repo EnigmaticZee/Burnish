@@ -123,8 +123,7 @@ namespace Burnish.App
             ShowWindow();
             var ask = new AskWindow { Owner = window };
             if (ask.ShowDialog() != true) return false;
-            model.Choices.RunInstallers = ask.RunInstallers;
-            model.Save();
+            model.Settings.Silent = ask.RunInstallers;
             return true;
         }
 
