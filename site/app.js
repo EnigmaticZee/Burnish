@@ -45,3 +45,10 @@
   }, { threshold: 0.35 });
   document.querySelectorAll(".path").forEach((el) => arrive.observe(el));
 })();
+
+// The moving row of update sources stops when asked.
+document.querySelector(".hold")?.addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  const held = button.closest(".from").classList.toggle("held");
+  button.setAttribute("aria-pressed", held);
+});
