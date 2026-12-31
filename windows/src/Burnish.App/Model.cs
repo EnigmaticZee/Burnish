@@ -899,7 +899,7 @@ namespace Burnish.App
                 }
                 Save();
             }
-            catch (Exception e) { if (asked) selfNote = "Burnish couldn't look for a new version: " + e.Message; }
+            catch (Exception e) { if (asked) selfNote = "Burnish couldn't look for a new version: " + e.Message.TrimEnd('.') + "."; }
             looking = false;
             Changed();
         }
@@ -918,7 +918,7 @@ namespace Burnish.App
             catch (Exception e)
             {
                 renewing = false;
-                selfNote = "Burnish couldn't update itself: " + e.Message;
+                selfNote = "Burnish couldn't update itself: " + e.Message.TrimEnd('.') + ".";
                 Changed();
                 Told?.Invoke("Burnish wasn't updated", e.Message);
             }

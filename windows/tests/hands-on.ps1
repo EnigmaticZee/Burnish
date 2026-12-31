@@ -642,7 +642,7 @@ if ($Part -in 'all', 'unasked') {
 # ---- Updating without asking: only what was chosen, only after the wait, and with nobody at the PC ----
 function Versions { $v = @{}; & $Cli check --all --csv | ConvertFrom-Csv | Where-Object package | ForEach-Object { $v[$_.package] = $_.listed }; $v }
 function Quietly($days) {
-  [IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", "{`"WaitDays`":$days,`"Policies`":{`"Kitware.CMake`":1,`"7zip.7zip`":1,`"JRSoftware.InnoSetup`":1,`"LLVM.LLVM`":1}}")
+  [IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", "{`"WaitDays`":$days,`"Policies`":{`"Kitware.CMake`":1,`"7zip.7zip`":1,`"JRSoftware.InnoSetup`":1,`"LLVM.LLVM`":1,`"StrawberryPerl.StrawberryPerl`":1}}")
   $script:p = Start-Process $App -ArgumentList '--minimized' -PassThru
 }
 $before = Versions
@@ -651,12 +651,15 @@ Stop-Process -Id $p.Id -Force; $p.WaitForExit(); $now = Versions
 Check 'unasked: nothing goes in before its wait is over' (-not ($before.Keys | Where-Object { $before[$_] -ne $now[$_] }))
 Quietly 1
 $file = "$env:LOCALAPPDATA\Burnish\choices.json"
-Check 'unasked: what it can not install by itself is remembered' (Wait-Until { (Get-Content -Raw $file -ErrorAction SilentlyContinue) -match '"Failed":\{"LLVM' } 480)
+Check 'unasked: what it can not install by itself is remembered' (Wait-Until { (Get-Content -Raw $file -ErrorAction SilentlyContinue) -match '"Failed":\{[^}]*StrawberryPerl' } 480)
+Write-Host (Get-Content -Raw $file)
+& $Cli inspect JRSoftware.InnoSetup 2>&1 | Out-String | Write-Host
 Start-Sleep 5; Shot 'unasked-over'
 $now = Versions; $changed = @($before.Keys | Where-Object { $before[$_] -ne $now[$_] })
 foreach ($id in $changed) { Write-Host "$id went from $($before[$id]) to $($now[$id])" }
 Check 'unasked: the chosen apps are updated' ($changed.Count -ge 2)
 Check 'unasked: and no others' (-not ($changed | Where-Object { $_ -notin 'Kitware.CMake', '7zip.7zip', 'JRSoftware.InnoSetup' }))
+Check 'unasked: a major upgrade stays with the person' ($before['LLVM.LLVM'] -eq $now['LLVM.LLVM'])
 Check 'unasked: no window came up' (-not (Window-Of $p))
 $again = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 3; Shot 'unasked-afterwards'
 Stop-Process -Id $p.Id -Force
@@ -720,12 +723,17 @@ Remove-ItemProperty $run Burnish # as switching it off in Settings does
 
 # An installer that isn't signed for this version is refused. Its signature is good, but for another one.
 Sign '1.0.5'
-$p = Mine; Start-Process $exe
+# It turns up while the window is open, which is when a screen reader could miss the new button.
+Stop-Process -Id (Mine).Id -Force; Start-Sleep 1
+[IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", '{"KeepBurnishUpdated":false}')
+$p = Start-Process $exe -PassThru; [void](Wait-Until { Window-Of $p }); [void](Names $p)
+Choose (Find $p 'Settings'); Choose (Find $p 'About')
+Check 'self: it does not look when that is switched off' (-not (Find $p 'Update Burnish to 1.1.0'))
+Press (Find $p 'Look for a new version')
 Check 'self: a new version shows beside the name' (Wait-Until { Find $p 'Update Burnish to 1.1.0' } 120)
 Shot 'self-new-version'
 if (-not (Find $p 'Update Burnish to 1.1.0')) { Write-Host "Process $($p.Id), window: $((Window-Of $p) -ne $null), names: $((Names $p | Select-Object -First 60) -join ' | ')" }
-$button = Find $p 'Update Burnish to 1.1.0'; Press $button
-Choose (Find $p 'Settings'); Choose (Find $p 'About')
+Press (Find $p 'Update Burnish to 1.1.0')
 Check 'self: a wrongly signed installer is refused, and it says so' (Wait-Until { (Names $p) -match "isn't signed with Burnish's own key" } 120)
 Shot 'self-refused'
 Start-Sleep 3
