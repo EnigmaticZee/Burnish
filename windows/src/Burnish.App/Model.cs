@@ -59,6 +59,7 @@ namespace Burnish.App
             foreach (var p in result.Match.Candidates)
                 Answers.Add(new Answer { Package = p, Text = p.Name, More = $"{p.Id}, newest version {p.LatestVersion}" });
             Answers.Add(new Answer { Text = Answers.Count == 1 ? "No" : "None of these", More = $"Leave {Name} alone and stop asking" });
+            foreach (var a in Answers) a.PropertyChanged += (s, e) => Changed(nameof(HasAnswer));
             // Nothing is chosen for the person: a guess here would become an alert.
         }
 
@@ -138,6 +139,7 @@ namespace Burnish.App
 
         // Questions
         public List<Answer> Answers { get; } = new List<Answer>();
+        public bool HasAnswer => Answers.Any(a => a.Chosen);
         public string Question => Answers.Count == 2 ? $"Is this {Answers[0].Text}?" : $"Which {Name} is this?";
         public string QuestionShort => Answers.Count == 2 ? "Is this the right app?" : "Which one is it?";
         public string QuestionLine => $"You have {Version}. " + (Answers.Count == 2 ? "Burnish found one app that could be it." : $"{Answers.Count - 1} apps fit it.");

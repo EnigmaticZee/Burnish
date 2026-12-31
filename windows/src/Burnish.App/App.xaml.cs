@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Burnish.Core;
 using Burnish.Windows;
@@ -62,7 +64,7 @@ namespace Burnish.App
                 path = null;
             }
             Theme.Follow(this, choices.Look, choices.Glass);
-            if (!Theme.WantsGlass) System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+            ChooseDrawing();
             model = new Model(choices, path) { AskHowToInstall = AskHowToInstall };
             Theme.Changed += model.Repaint;
             // Once the click on the switch is over: the window it is in goes away.
@@ -129,10 +131,17 @@ namespace Burnish.App
             window.Activate();
         }
 
+        /// <summary>
+        /// The normal window is mostly still, and drawing it without the graphics card keeps the card's driver
+        /// out of memory. Glass is Windows' own effect and needs the ordinary way.
+        /// </summary>
+        static void ChooseDrawing() => RenderOptions.ProcessRenderMode = Theme.WantsGlass ? RenderMode.Default : RenderMode.SoftwareOnly;
+
         /// <summary>Glass needs another kind of window, so a new one takes the old one's place.</summary>
         void ChangeWindow()
         {
             if (window == null || window.IsGlass == Theme.WantsGlass) return;
+            ChooseDrawing();
             var old = window;
             if (old.WindowState == WindowState.Normal) size = old.InnerSize;
             window = null;

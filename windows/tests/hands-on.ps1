@@ -206,7 +206,9 @@ Check 'pages: and waits under Skipped' ([bool](Find-Row $p 'VLC media player'))
 Choose (Find $p 'Installed'); Shot 'installed'
 Choose (Find $p 'Questions'); Shot 'questions'
 Check 'pages: the unsure Obsidian is a question' ([bool](Find-Row $p 'Obsidian'))
-Choose (Find-Row $p 'Obsidian'); Choose (Find $p 'No'); Press (Find $p 'Save answer'); [void](Checked $p); Start-Sleep 1
+Choose (Find-Row $p 'Obsidian')
+Check 'pages: Save answer waits for an answer' (-not (Find $p 'Save answer').Current.IsEnabled)
+Choose (Find $p 'No'); Press (Find $p 'Save answer'); [void](Checked $p); Start-Sleep 1
 Check 'pages: an answered question goes away' (-not (Find-Row $p 'Obsidian'))
 Choose (Find $p 'Settings'); Shot 'settings'
 # Start with Windows, and what Task Manager notes when it is switched off there.
