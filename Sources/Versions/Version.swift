@@ -1,7 +1,8 @@
 /// A version string broken into comparable parts.
 ///
 /// Rules:
-/// - Dotted numbers compare part by part as integers; missing parts count as zero, so `1.2 == 1.2.0`.
+/// - Dotted numbers compare part by part as integers; missing parts count as zero, so `1.2 == 1.2.0`
+///   and `1.2-beta == 1.2.0-beta`.
 /// - Letters and pre-release tags sort below the release they precede: `1.2b4 < 1.2 < 1.2.1`.
 /// - Known pre-release tags rank `dev < alpha < beta < rc`; other words compare alphabetically.
 /// - Strings Burnish can't read (`latest`, empty, no leading number, odd characters) don't parse at all.
@@ -81,9 +82,10 @@ public struct Version: Sendable, Comparable, Hashable, CustomStringConvertible {
 
     public func hash(into hasher: inout Hasher) {
         // Trailing zeros don't count, so `1.2` and `1.2.0` hash alike.
-        var end = components.endIndex
-        while end > components.startIndex, case .number("0") = components[end - 1] { end -= 1 }
-        for part in components[..<end] {
+        let parts = significant
+        var end = parts.endIndex
+        while end > parts.startIndex, case .number("0") = parts[end - 1] { end -= 1 }
+        for part in parts[..<end] {
             switch part {
             case let .number(n): hasher.combine(0); hasher.combine(n)
             case let .word(w, rank): hasher.combine(1); if let rank { hasher.combine(rank) } else { hasher.combine(w) }
@@ -91,12 +93,26 @@ public struct Version: Sendable, Comparable, Hashable, CustomStringConvertible {
         }
     }
 
+    /// The parts that count when comparing: zeros just before a word say nothing, so `1.2.0-beta`
+    /// is `1.2-beta`. Without this the zero would beat the word and look like a newer version.
+    private var significant: [Component] {
+        guard isPrerelease else { return components }
+        var parts: [Component] = []
+        for part in components {
+            if case .word = part {
+                while parts.count > 1, case .number("0")? = parts.last { parts.removeLast() }
+            }
+            parts.append(part)
+        }
+        return parts
+    }
+
     /// Returns -1, 0 or 1.
     static func compare(_ lhs: Version, _ rhs: Version) -> Int {
-        let count = max(lhs.components.count, rhs.components.count)
-        for index in 0..<count {
-            let l = index < lhs.components.count ? lhs.components[index] : nil
-            let r = index < rhs.components.count ? rhs.components[index] : nil
+        let left = lhs.significant, right = rhs.significant
+        for index in 0..<max(left.count, right.count) {
+            let l = index < left.count ? left[index] : nil
+            let r = index < right.count ? right[index] : nil
             let result = compareComponent(l, r)
             if result != 0 { return result }
         }
