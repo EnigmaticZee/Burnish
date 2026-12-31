@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -28,7 +29,7 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             {
                 if (args.Length > 0 && args[0] == "check") return Check(args.Contains("--all"), args.Contains("--csv"), !args.Contains("--without-catalogue"));
                 if (args.Length == 2 && args[0] == "newest") return Newest(args[1]);
-                if (args.Length > 1 && args[0] == "update") return Update(args[1], !args.Contains("--show"), args.Contains("--yes"), !args.Contains("--without-catalogue"));
+                if (args.Length > 1 && args[0] == "update") return Update(args[1], !args.Contains("--show"), args.Contains("--yes"), !args.Contains("--without-catalogue"), args.Contains("--from-github"));
                 if (args.Length == 2 && args[0] == "inspect")
                 {
                     var pc = new Pc();
@@ -85,19 +86,38 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             return 0;
         }
 
-        static int Update(string id, bool quietly, bool yes, bool catalogue)
+        static int Update(string id, bool quietly, bool yes, bool catalogue, bool github)
         {
-            var found = Checker.Run(true, catalogue).Results.Where(r => r.Status == Status.UpdateAvailable
+            var found = Checker.Run(true, catalogue).Results.Select(r => github && r.Match.CanRaiseAlert && r.Match.Package.Id.Equals(id, StringComparison.OrdinalIgnoreCase) ? FromGitHub(r) : r).Where(r => r.Status == Status.UpdateAvailable
                 && (r.Match.Package?.Id ?? r.App.Name).Equals(id, StringComparison.OrdinalIgnoreCase)).ToList();
             if (found.Count == 0)
             {
                 Console.WriteLine("No update for " + id);
                 return 3;
             }
-            Console.WriteLine($"{found[0].App.Name} {found[0].App.Version} -> {found[0].NewVersion}");
+            Console.WriteLine($"{found[0].App.Name} {found[0].App.Version} -> {found[0].NewVersion}, from {(found[0].UsesOffer ? found[0].Offer.Kind.ToString() : "Catalogue")}");
             var outcome = new Updater(new Pc()).Run(found[0], quietly, new Follow { Yes = yes });
             Console.WriteLine($"{outcome.Ending}. {outcome.Why}");
             return outcome.Ending == Ending.Updated || outcome.Ending == Ending.NeedsRestart ? 0 : 4;
+        }
+
+        /// <summary>The app's verdict if the catalogue still had the version before its newest, so the update has to come from GitHub.</summary>
+        static CheckResult FromGitHub(CheckResult result)
+        {
+            if (result.UsesOffer && result.Offer.Kind == OfferKind.GitHub) return result; // the catalogue really is behind
+            var (_, _, known) = Before(result.Match.Package);
+            var match = new Match { Package = Older(result.Match.Package, known), Confidence = result.Match.Confidence, Reason = result.Match.Reason };
+            return Decider.Decide(result.App, match, new OfferFinder(new Pretend { Known = known }, Community.None, new Pc().Facts.Chip).Find(Decider.Decide(result.App, match), out _));
+        }
+
+        static Package Older(Package package, PackageDetails known) => new Package { Id = package.Id, Name = package.Name, LatestVersion = known.Version };
+
+        static (Updater Updater, List<ListedVersion> Versions, PackageDetails Known) Before(Package package)
+        {
+            var updater = new Updater(new Pc());
+            var versions = updater.VersionsOf(package);
+            var before = versions.Select(v => v.Version).Where(v => AppVersion.Parse(v) != null && v != package.LatestVersion).OrderByDescending(AppVersion.Parse).FirstOrDefault() ?? throw new InvalidDataException("Only one version is listed");
+            return (updater, versions, updater.DetailsOf(package, versions, before));
         }
 
         /// <summary>
@@ -106,15 +126,13 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
         /// </summary>
         static int Newest(string id)
         {
-            var updater = new Updater(new Pc());
             Package package;
             using (var catalogue = WinGetCatalogue.Open(Checker.DataFolder, new Report())) package = catalogue.ById(id) ?? throw new InvalidDataException("No such package");
-            var versions = updater.VersionsOf(package);
-            var before = versions.Select(v => v.Version).Where(v => AppVersion.Parse(v) != null && v != package.LatestVersion).OrderByDescending(AppVersion.Parse).FirstOrDefault() ?? throw new InvalidDataException("Only one version is listed");
-            var known = updater.DetailsOf(package, versions, before);
+            var (updater, versions, known) = Before(package);
+            string before = known.Version;
             var ask = new Pretend { Known = known };
             var app = new InstalledApp { Name = package.Name, ListedVersion = before };
-            var older = new Package { Id = package.Id, Name = package.Name, LatestVersion = before };
+            var older = Older(package, known);
             var result = new OfferFinder(ask, Community.None, "x64").Find(Decider.Decide(app, new Match { Package = older, Confidence = Confidence.High }), out _);
             if (result == null) { Console.WriteLine($"{before}: GitHub has nothing newer for it"); return 3; }
             Console.WriteLine($"{before} -> {result.Details.Version} on GitHub, {result.Details.Installers.Count} of {known.Installers.Count} files. The catalogue has {package.LatestVersion}");

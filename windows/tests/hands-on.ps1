@@ -554,7 +554,29 @@ Check "sources: Heroic $($heroic.listed) has $($heroic.new), from any source" ($
 Write-Host "Kept: $((Get-ChildItem "$env:LOCALAPPDATA\Burnish\details").Count) details; community file $(Test-Path "$env:LOCALAPPDATA\Burnish\community.json")"
 $p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 4
 $yaak = Find-Row $p 'Yaak'; if ($yaak) { Choose $yaak }; Shot 'sources-updates'
+$magick = Find-Row $p 'ImageMagick'; if ($magick) { Choose $magick; Shot 'sources-from-github' }
 Stop-Process -Id $p.Id -Force
+
+# ---- Really installing what GitHub has. Where the catalogue has it too, it is treated as one version behind ----
+function From-GitHub($id, $name, $answer) {
+  $file = "hands-on\github-$name-$(if ($answer) { 'yes' } else { 'no' }).txt"
+  $u = Start-Process $Cli -ArgumentList (@('update', $id, '--from-github') + $answer) -PassThru -NoNewWindow -RedirectStandardOutput $file
+  [void]$u.Handle
+  if (-not $u.WaitForExit(240000)) { Shot "github-stuck-$name"; & taskkill /pid $u.Id /t /f | Out-Null }
+  $script:code = $u.ExitCode; $script:said = Get-Content -Raw $file; Write-Host "---- $id, code $script:code`n$script:said"
+}
+$gh = "$env:ProgramFiles\GitHub CLI\gh.exe"; Write-Host "GitHub CLI before: $((& $gh --version)[0])"
+From-GitHub 'GitHub.cli' 'gh' @('--yes'); $now = (& $gh --version)[0]; Write-Host "GitHub CLI after: $now"
+Check 'sources: GitHub CLI is installed from GitHub, and says so itself' ($code -eq 0 -and $said -match '-> ([\d.]+), from GitHub' -and $now -match [regex]::Escape($Matches[1]))
+$zip = "$env:ProgramFiles\7-Zip\7z.exe"; $old = (Get-Item $zip).VersionInfo.ProductVersion
+From-GitHub '7zip.7zip' '7zip' @()
+Check "sources: 7-Zip isn't signed, so from GitHub it needs a yes" ($code -eq 4 -and $said -match 'Question: ' -and (Get-Item $zip).VersionInfo.ProductVersion -eq $old)
+From-GitHub '7zip.7zip' '7zip' @('--yes'); $now = (Get-Item $zip).VersionInfo.ProductVersion; Write-Host "7-Zip: $old, then $now"
+Check 'sources: with a yes 7-Zip is installed from GitHub' ($code -eq 0 -and $said -match '-> ([\d.]+), from GitHub' -and $now -eq $Matches[1])
+# These the catalogue really doesn't have yet, on some days.
+$ahead = Import-Csv hands-on\together.csv | Where-Object { $_.source -eq 'GitHub' }
+if (-not $ahead) { Write-Host 'NOT TESTED  an app GitHub really has before the catalogue: there is none today' }
+foreach ($row in $ahead) { Write-Host ($row | Out-String); From-GitHub $row.package ($row.name -replace '\W.*') @('--yes') }
 }
 
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue
