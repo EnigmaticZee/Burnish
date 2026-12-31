@@ -153,7 +153,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           REPO="https://github.com/${GITHUB_REPOSITORY}"
-          PREV=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          PREV=$(git describe --tags --match 'v*' --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
           {
             echo "## What's new"
             echo
@@ -164,9 +164,9 @@ jobs:
             echo "Download **[Burnish.dmg]($REPO/releases/download/${GITHUB_REF_NAME}/Burnish.dmg)** (macOS 14 or later, Apple silicon and Intel), open it and drag Burnish into Applications."
             echo
             if [ -f dist/notarised ]; then
-              echo "Signed with a Developer ID and notarised by Apple, so it opens like any other app. After that it updates itself."
+              echo "Signed with a Developer ID and notarised by Apple, so it opens like any other app. After that it tells you when there's a new version."
             else
-              echo "Burnish isn't notarised by Apple yet, so the first time you open it macOS asks you to confirm: open it once, click **Done**, then **System Settings → Privacy & Security → Open Anyway**. After that it updates itself."
+              echo "Burnish isn't notarised by Apple yet, so the first time you open it macOS asks you to confirm: open it once, click **Done**, then **System Settings → Privacy & Security → Open Anyway**. After that it tells you when there's a new version."
             fi
             echo
             echo "## Checksum (SHA-256)"
