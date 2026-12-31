@@ -40,7 +40,7 @@
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding Update}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="43,0,43,29">
-                    <Button DockPanel.Dock="Right" Content="Skip this one" Command="{Binding DataContext.Skip, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Soft}" VerticalAlignment="Center" Margin="24,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="Skip this one" Command="{Binding DataContext.Skip, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" VerticalAlignment="Center" Margin="24,0,0,0" />
                     <Viewbox Width="24" Height="24" Margin="0,1,14,0" VerticalAlignment="Top"><Path Data="{StaticResource Shield}" Style="{StaticResource Sketch}" StrokeThickness="1.8" /></Viewbox>
                     <TextBlock FontSize="15" LineHeight="22" TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left"><Run FontWeight="Bold" Text="{Binding SafetyTitle, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SafetyText, Mode=OneWay}" /></TextBlock>
                 </DockPanel>
@@ -61,7 +61,7 @@
                             <TextBlock Text="What's new" Style="{StaticResource Heading}" />
                             <ItemsControl ItemsSource="{Binding Notes}" Focusable="False" ItemTemplate="{StaticResource Note}" />
                         </StackPanel>
-                        <Button Content="Full release notes" Click="OpenNotes" Style="{StaticResource Soft}" HorizontalAlignment="Left" Visibility="{Binding NotesAddress, Converter={StaticResource Show}}" />
+                        <Button Content="Full release notes" Click="OpenNotes" Style="{StaticResource SoftButton}" HorizontalAlignment="Left" Visibility="{Binding NotesAddress, Converter={StaticResource Show}}" />
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

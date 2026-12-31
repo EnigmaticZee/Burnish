@@ -29,10 +29,10 @@ namespace Burnish.App
         // The last two are used by the big window when glass is on, where some of the desktop shows through.
         static readonly Shade[] Shades =
         {
-            S("Win", "#FFFFFF", "#1B1815", Back, "#A8FFFFFF", "#B3181513"),
+            S("Win", "#FFFFFF", "#1B1815", Back, "#C7FFFFFF", "#D1181513"),
             S("Ink", "#20160A", "#F8F3EA", Words),
-            S("Muted", "#6B6053", "#B3A898", Words, "#4A4036", "#CFC5B7"),
-            S("BoxMuted", "#5A4F43", "#CFC5B7", Words, "#4A4036", "#CFC5B7"),
+            S("Muted", "#6B6053", "#B3A898", Words, "#4A4036", "#DAD1C4"),
+            S("BoxMuted", "#5A4F43", "#CFC5B7", Words, "#4A4036", "#DAD1C4"),
             S("Pill", "#F3F0EA", "#29241F", Back, "#80FFFFFF", "#1AFFFFFF"),
             S("PillOn", "#FFFFFF", "#443B32", Back, "#FFFFFF", "#2EFFFFFF"),
             S("Bar", "#20160A", "#F8F3EA", Back),
@@ -45,12 +45,13 @@ namespace Burnish.App
             S("Menu", "#FFFFFF", "#333130", Back),
             S("Outline", "#2920160A", "#00FFFFFF", Words),
             S("Line", "#1A20160A", "#1FFFFFFF", Words),
-            S("Ring", "#83776A", "#A2968A", Words),
-            S("SwitchOff", "#8C8174", "#7D7266", () => SystemColors.GrayTextColor),
+            S("Ring", "#83776A", "#A2968A", Words, "#6B6053", "#CFC5B7"),
+            S("SwitchOff", "#83786B", "#857A6E", () => SystemColors.GrayTextColor, "#6B6053", "#A2968A"),
             S("Track", "#2120160A", "#24FFFFFF", () => SystemColors.GrayTextColor),
             S("Progress", "#20160A", "#F2AE43", Strong),
             S("Box", "#F7F7F7", "#242322", Back, "#A8F7F7F7", "#9E242322"),
-            S("BoxRow", "#ECECEC", "#333130", Back, "#B8FFFFFF", "#B3464442"),
+            // The picked row in every list. On glass it darkens or lightens whatever shows through.
+            S("Picked", "#E4E4E4", "#3D3A38", Back, "#1C000000", "#1FFFFFFF"),
             S("Rim", "#00FFFFFF", "#00FFFFFF", Words, "#BFFFFFFF", "#1FFFFFFF"),
             S("Hover", "#0D000000", "#12FFFFFF", Back),
             S("Edge", "#14000000", "#17FFFFFF", Words),
@@ -118,11 +119,8 @@ namespace Burnish.App
             }
         }
 
-        // ---- The light tint of an app's icon. No hue gives a plain grey. ----
+        /// <summary>The big box, in a light tint of the app's icon. No hue gives a plain grey.</summary>
         public static Brush Box(double? hue) => dark ? Tint(0.240, 0.016, hue, 0.62) : Tint(0.985, 0.010, hue, 0.66);
-        public static Brush Row(double? hue) => dark ? Tint(0.295, 0.030, hue, 0.80) : Tint(0.958, 0.026, hue, 0.80);
-        /// <summary>The same as a row, for the pop-up, which is never glass.</summary>
-        public static Brush Chip(double? hue) => dark ? Tint(0.295, 0.030, hue, 1) : Tint(0.958, 0.026, hue, 1);
 
         static Brush Tint(double light, double strength, double? hue, double onGlass)
         {

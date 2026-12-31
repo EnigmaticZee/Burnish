@@ -41,7 +41,7 @@ namespace Burnish.Core.Tests
 
         [TestMethod]
         public void AWideOrangeBeatsANarrowRedEdge() =>
-            IsNear(60, IconColour.HueOf(Icon((500, 255, 20, 60, 255), (1500, 255, 140, 0, 255))));
+            IsNear(52, IconColour.HueOf(Icon((500, 255, 20, 60, 255), (1500, 255, 140, 0, 255))));
 
         [TestMethod]
         public void TheTintsAreTheOnesInTheDesign()

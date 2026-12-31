@@ -97,8 +97,6 @@ namespace Burnish.App
         public void UsePicture(ImageSource picture) { large = picture; real = 256; Icon = picture; }
 
         public Brush Box => Theme.Box(hue);
-        public Brush Row => Theme.Row(hue);
-        public Brush Chip => Theme.Chip(hue);
         public bool Ticked { get => ticked; set { Set(ref ticked, value); model.TicksChanged(); } }
 
         // What only some updates have; the window leaves out what is missing.
@@ -199,7 +197,6 @@ namespace Burnish.App
             : stage == Stage.Installing ? "Installing" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not installed";
         public string Where => stage == Stage.Refused ? problem : From.Length > 0 ? "From " + From : "";
         public string Label => stage == Stage.Downloading ? $"{(int)(part * 100)}%" : "";
-        public Brush Row => App.Row;
         public void Refresh() => Changed();
         public string SizeLine => stage < Stage.Downloading ? "" : Size;
         public List<Step> Steps => new List<Step>

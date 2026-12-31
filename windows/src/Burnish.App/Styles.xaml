@@ -72,7 +72,7 @@
     </Style>
 
     <!-- Buttons -->
-    <Style x:Key="Soft" TargetType="Button">
+    <Style x:Key="SoftButton" TargetType="Button">
         <Setter Property="Height" Value="44" />
         <Setter Property="Padding" Value="22,0" />
         <Setter Property="FontSize" Value="15" />
@@ -99,7 +99,7 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style x:Key="AmberButton" TargetType="Button" BasedOn="{StaticResource Soft}">
+    <Style x:Key="AmberButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
         <Setter Property="Height" Value="48" />
         <Setter Property="Padding" Value="26,0" />
         <Setter Property="FontSize" Value="16" />
@@ -113,7 +113,7 @@
         <Setter Property="Height" Value="52" />
         <Setter Property="local:Round.Corner" Value="26" />
     </Style>
-    <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource AmberBarButton}">
+    <Style x:Key="QuietBarButton" TargetType="Button" BasedOn="{StaticResource AmberBarButton}">
         <Setter Property="Padding" Value="24,0" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Background" Value="{DynamicResource BarButton}" />
@@ -205,7 +205,7 @@
         </Setter>
     </Style>
 
-    <!-- Rows in a list. The picked one takes the light tint of its app's icon. -->
+    <!-- Rows in a list. The picked one is grey, whichever app it is. -->
     <Style x:Key="Row" TargetType="ListBoxItem">
         <Setter Property="Height" Value="72" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -222,7 +222,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="{DynamicResource Hover}" /></Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Back" Property="Background" Value="{Binding Row}" />
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource Picked}" />
                             <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource ContrastPicked}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -234,7 +234,7 @@
         <Setter Property="Height" Value="59" />
         <Setter Property="local:Round.Corner" Value="16" />
     </Style>
-    <!-- The groups in Settings, which belong to no app and so are grey -->
+    <!-- The groups in Settings -->
     <Style x:Key="Group" TargetType="ListBoxItem">
         <Setter Property="Height" Value="56" />
         <Setter Property="Padding" Value="20,0" />
@@ -251,7 +251,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="{DynamicResource Hover}" /></Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource BoxRow}" />
+                            <Setter TargetName="Back" Property="Background" Value="{DynamicResource Picked}" />
                             <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource ContrastPicked}" />
                         </Trigger>
                     </ControlTemplate.Triggers>

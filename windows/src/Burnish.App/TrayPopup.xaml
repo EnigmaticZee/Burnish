@@ -23,7 +23,7 @@
                             <DockPanel Height="62">
                                 <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="40" Height="40" Margin="2,0,16,0" RenderOptions.BitmapScalingMode="HighQuality" />
                                 <Button DockPanel.Dock="Right" Content="Update" Command="{Binding DataContext.UpdateOne, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
-                                        IsEnabled="{Binding DataContext.CanInstall, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource Soft}" Background="{Binding Chip}" BorderBrush="{DynamicResource ContrastLine}"
+                                        IsEnabled="{Binding DataContext.CanInstall, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource AmberButton}"
                                         Height="36" Padding="16,0" FontSize="14" local:Round.Corner="18" AutomationProperties.Name="{Binding Name, StringFormat='Update {0}'}" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Name}" FontSize="16" />

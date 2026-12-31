@@ -15,7 +15,7 @@
                 <RadioButton x:Name="RunThem" IsChecked="True" GroupName="Install" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
                 <RadioButton GroupName="Install" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                    <Button Content="Not now" IsCancel="True" Style="{StaticResource Soft}" Height="48" local:Round.Corner="24" Margin="0,0,12,0" />
+                    <Button Content="Not now" IsCancel="True" Style="{StaticResource SoftButton}" Height="48" local:Round.Corner="24" Margin="0,0,12,0" />
                     <Button Content="Continue" IsDefault="True" Click="Continue" Style="{StaticResource AmberButton}" />
                 </StackPanel>
             </StackPanel>
