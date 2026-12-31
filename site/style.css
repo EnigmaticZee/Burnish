@@ -333,16 +333,16 @@ h1{font-weight:720;letter-spacing:-.042em;word-spacing:.04em;line-height:1.01}
 .hold svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .hold .pl{fill:currentColor}
 .hold[aria-pressed=false] .pl,.hold[aria-pressed=true] .pa,html:not(.js) .hold{display:none}
-.run{overflow:hidden;margin-top:34px;mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.run{overflow:hidden;margin-top:30px;mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 .run ul{list-style:none;margin:0;padding:0;display:flex;width:max-content;animation:run var(--d) linear infinite}
-.run li{display:flex;align-items:center;gap:.36em;padding-right:1.5em;font-size:clamp(29px,3.9vw,50px);font-weight:700;letter-spacing:-.038em;line-height:1.35;white-space:nowrap}
-.run .logo-i{width:1em;height:1em;color:oklch(.52 .14 var(--h))}
+.run li{display:flex;align-items:center;gap:.45em;padding-right:2.1em;font-size:clamp(19px,1.9vw,24px);font-weight:600;letter-spacing:-.02em;line-height:1.4;white-space:nowrap}
+.run .logo-i{width:1.1em;height:1.1em;color:oklch(.52 .14 var(--h))}
 [data-theme=dark] .run .logo-i{color:oklch(.82 .11 var(--h))}
 .run:hover ul,.held .run ul{animation-play-state:paused}
 @keyframes run{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.hold{display:none}
 .run{mask:none;-webkit-mask:none}
-.run ul{animation:none;width:auto;max-width:1180px;margin:0 auto;padding:0 28px;flex-wrap:wrap}
+.run ul{animation:none;width:auto;max-width:1180px;margin:0 auto;padding:0 clamp(18px,3vw,28px);flex-wrap:wrap}
 .run [aria-hidden=true]:not(svg){display:none}}
 .logo-i{width:33px;height:33px}
 .logo-i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
