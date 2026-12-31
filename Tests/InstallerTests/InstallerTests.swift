@@ -955,6 +955,15 @@ actor Counter {
         }
     }
 
+    /// A busy Mac can refuse a good image for a moment; a damaged one is refused for good.
+    @Test func onlyAPassingRefusalGetsAnotherGo() {
+        let nothing = "hdiutil: attach failed - no mountable file systems"
+        #expect(Unpacker.isWorthAnotherGo(nothing, after: 0) && Unpacker.isWorthAnotherGo(nothing, after: 0.5))
+        #expect(!Unpacker.isWorthAnotherGo(nothing, after: 1), "an image with nothing on it isn't tried forever")
+        #expect(Unpacker.isWorthAnotherGo("hdiutil: attach failed - Resource temporarily unavailable", after: 2))
+        #expect(!Unpacker.isWorthAnotherGo("hdiutil: attach failed - image not recognized", after: 0))
+    }
+
     /// The slow formats are uncompressed into a second image first, which mustn't stay behind.
     @Test func lzmaAndBzip2ImagesOpenAndLeaveNothingBehind() async throws {
         for format in ["ULMO", "UDBZ"] {

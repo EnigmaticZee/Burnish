@@ -136,6 +136,8 @@ public struct Unpacker: Sendable {
     /// images, and since macOS 27.2 a refused APFS image stays attached with nothing mounted, which
     /// makes every further try fail the same way. So each one starts clean, letting go of whatever
     /// the last left behind; after that a short wait and another go is all it needs.
+    /// On a very busy Mac a good image can also be answered with "no mountable file systems"; that one
+    /// gets two more goes and no more, since an image with nothing on it says the same.
     private func attach(_ image: URL, at mountPoint: URL) async throws(Failure) -> Shell.Output {
         var output: Shell.Output?
         for delay in [0.0, 0.5, 1, 2, 3] {
@@ -152,11 +154,15 @@ public struct Unpacker: Sendable {
             } catch {
                 throw .tool(error.localizedDescription)
             }
-            if let output, output.succeeded || !output.errorText.contains("temporarily unavailable") { return output }
+            if let output, output.succeeded || !Self.isWorthAnotherGo(output.errorText, after: delay) { return output }
         }
         await detachLeftovers(of: image)
         guard let output else { throw .tool("hdiutil attach: no answer") }
         return output
+    }
+
+    static func isWorthAnotherGo(_ refusal: String, after delay: Double) -> Bool {
+        refusal.contains("temporarily unavailable") || (refusal.contains("no mountable file systems") && delay < 1)
     }
 
     /// Lets go of `image` when a refused attach left it attached without a mount point. Only the

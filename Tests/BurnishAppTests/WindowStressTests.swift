@@ -17,6 +17,14 @@ import Testing
         return Double(info.phys_footprint) / 1_048_576
     }
 
+    /// The seconds of work this thread did in `body`. Time spent waiting for other tests' turns on a
+    /// busy machine doesn't count.
+    private func work(_ body: () -> Void) -> Double {
+        let started = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        body()
+        return Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - started) / 1e9
+    }
+
     @Test(arguments: [false, true]) func theWindowSurvivesRandomUse(many: Bool) async {
         let model = AppModel(engine: PreviewRenderer.sealedEngine())
         model.loadDemo(many ? DemoData.many() : DemoData.results(), history: DemoData.history(), lastCheck: Date())
@@ -43,10 +51,10 @@ import Testing
                 model.installStates = [:]
                 window.setContentSize(NSSize(width: .random(in: 880...1800), height: .random(in: 540...1100)))
             }
-            let started = Date()
-            host.layoutSubtreeIfNeeded()
+            var took = work { host.layoutSubtreeIfNeeded() }
             await Task.yield()
-            if step > 20 { slowest = max(slowest, Date().timeIntervalSince(started)) }
+            took += work { host.layoutSubtreeIfNeeded() }
+            if step > 20 { slowest = max(slowest, took) }
             if step == steps / 2 { middle = memory() }
         }
         let grown = memory() - middle
