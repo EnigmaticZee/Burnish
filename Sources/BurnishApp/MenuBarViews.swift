@@ -74,7 +74,7 @@ struct PopoverView: View {
         .frame(width: 328)
         .font(Look.font(13))
         .foregroundStyle(Look.ink)
-        .background(Look.window)
+        .background(PopoverShape())
     }
 
     private var header: some View {
@@ -179,6 +179,37 @@ struct PopoverView: View {
         .padding(.top, 11)
         .padding(.bottom, 18)
     }
+}
+
+/// The pop-up's own colour, with round corners. macOS rounds only the background it draws itself, so
+/// a plain fill on top of it would show square corners; this rounds the window's whole content.
+private struct PopoverShape: NSViewRepresentable {
+    final class Backdrop: NSView {
+        static let radius: CGFloat = 18
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window, window is NSPanel, let frame = window.contentView?.superview ?? window.contentView else { return }
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            frame.wantsLayer = true
+            frame.layer?.cornerRadius = Self.radius
+            frame.layer?.cornerCurve = .continuous
+            frame.layer?.masksToBounds = true
+            window.invalidateShadow()
+        }
+
+        override var wantsUpdateLayer: Bool { true }
+        override func updateLayer() { layer?.backgroundColor = NSColor(Look.window).cgColor }
+    }
+
+    func makeNSView(context: Context) -> Backdrop {
+        let view = Backdrop()
+        view.wantsLayer = true
+        return view
+    }
+
+    func updateNSView(_ view: Backdrop, context: Context) {}
 }
 
 struct PopoverRow: View {

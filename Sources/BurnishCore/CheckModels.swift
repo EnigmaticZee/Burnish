@@ -158,4 +158,16 @@ public struct CheckReport: Sendable, Codable {
         self.problems = problems
     }
 
+    /// This report, except for the apps that changed while the check was running (updated, ignored,
+    /// matched again): theirs were read before the change, so what's already on screen is newer.
+    public func keeping(_ current: [AppCheckResult], changed: Set<String>) -> CheckReport {
+        guard !changed.isEmpty else { return self }
+        let newer = Dictionary(current.filter { changed.contains($0.id) }.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        var copy = self
+        copy.results = results.map { newer[$0.id] ?? $0 }
+        // An app being swapped while the folder was read isn't in the report at all.
+        let listed = Set(results.map(\.id))
+        copy.results += current.filter { changed.contains($0.id) && !listed.contains($0.id) }
+        return copy
+    }
 }

@@ -401,15 +401,17 @@ public struct AppInstaller: Sendable {
         workDirectory.appendingPathComponent("Packages", isDirectory: true)
     }
 
-    /// Removes handed-off packages older than `age`. Installer has long finished with them by
-    /// then, and they would otherwise sit in Burnish's folder for good. A missing folder is fine.
+    /// Removes handed-off packages older than `age`, and downloads left behind when Burnish was quit
+    /// halfway. Installer has long finished with the packages by then, and either would otherwise
+    /// sit in Burnish's folder for good. A missing folder is fine.
     public static func prunePackages(in workDirectory: URL, olderThan age: TimeInterval = 24 * 3600) {
         let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(
-            at: packagesFolder(in: workDirectory), includingPropertiesForKeys: [.contentModificationDateKey]
-        ) else { return }
+        func contents(_ folder: URL) -> [URL] {
+            (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        }
+        let jobs = contents(workDirectory).filter { UUID(uuidString: $0.lastPathComponent) != nil }
         let now = Date()
-        for item in items {
+        for item in contents(packagesFolder(in: workDirectory)) + jobs {
             guard let kept = (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
                   now.timeIntervalSince(kept) > age else { continue }
             try? fm.removeItem(at: item)

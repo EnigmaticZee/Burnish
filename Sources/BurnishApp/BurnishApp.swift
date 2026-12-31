@@ -64,7 +64,11 @@ struct BurnishApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    #if DEBUG
+    let model = PreviewRenderer.wantsDemoWindow ? AppModel(engine: PreviewRenderer.sealedEngine()) : AppModel()
+    #else
     let model = AppModel()
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
@@ -76,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
         // Starts Burnish's own update checks; an update waits while Burnish is busy with another app.
         let model = model
-        SelfUpdater.shared.isBusy = { model.isChecking || model.anyInstalling }
+        SelfUpdater.shared.isBusy = { model.isBusy }
         model.justUpdatedTo = SelfUpdater.versionJustUpdatedTo()
         Task {
             await model.start()
@@ -96,6 +100,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 openWindow(id: "main")
             }
         }
+    }
+
+    /// Quitting waits for an app that's being swapped at this moment, so none is ever left half
+    /// replaced. A download is simply dropped; the installed copy hasn't been touched.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard model.isReplacing else { return .terminateNow }
+        let model = model
+        Task { @MainActor in
+            let deadline = Date().addingTimeInterval(30)
+            while model.isReplacing, Date() < deadline { try? await Task.sleep(nanoseconds: 200_000_000) }
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {

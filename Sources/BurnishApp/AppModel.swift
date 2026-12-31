@@ -44,11 +44,17 @@ final class AppModel {
     var needsAppManagement = false
     var installStates: [String: InstallState] = [:]
     var selectedTab: StatusTab = .updates
+    /// What's typed in the main window's search field; nil while the field is closed.
+    var search: String?
     /// Set after Burnish updated itself, for a one-time note in the popover.
     var justUpdatedTo: String?
     var selectedID: String?
     /// Updates the person has unticked in the main window, by app.
     var unticked: Set<String> = []
+    /// Apps whose result changed while a check was running: that check read them too early.
+    @ObservationIgnored private var changedDuringCheck: Set<String> = []
+    /// A setting changed during a check, so its answers are already out of date.
+    @ObservationIgnored private var checkAgain = false
     /// The run of updates going on now, from Update All or the main window's Update button.
     private(set) var batch: UpdateBatch?
     var settings = Settings() {
@@ -67,6 +73,7 @@ final class AppModel {
     var feedPromptID: String?
     /// Settings the person's organisation enforces; Settings shows them locked.
     private(set) var lockedSettings: Set<ManagedSettings.Key> = []
+    private var isUpdatingAutomatically = false
     private var animationTimer: Timer?
     var animationFrame = 0
 
@@ -147,7 +154,7 @@ final class AppModel {
         if new.launchAtLogin != old.launchAtLogin { applyLaunchAtLogin(new.launchAtLogin) }
         if new.homebrewHandling != old.homebrewHandling || new.scanUserApplications != old.scanUserApplications
             || new.appStoreLookups != old.appStoreLookups || new.communityOverrides != old.communityOverrides {
-            Task { await check() }
+            if isChecking { checkAgain = true } else { Task { await check() } }
         }
     }
 
@@ -164,6 +171,7 @@ final class AppModel {
     func check(background: Bool = false) async {
         guard !isChecking else { return }
         isChecking = true
+        changedDuringCheck = []
         startAnimation()
         checkedCount = 0
         // A finished install's "Done" shouldn't hide a newer update found by this check.
@@ -173,6 +181,7 @@ final class AppModel {
         // Reading fifty bundles and pruning old copies is disk work; it stays off the main thread.
         let apps = await Task.detached {
             engine.earlierVersions.prune()
+            AppInstaller.prunePackages(in: engine.downloadsDirectory)
             return engine.scan(settings: settings).apps
         }.value.filter {
             settings.homebrewHandling != .hide || !$0.isManagedByHomebrew
@@ -181,7 +190,7 @@ final class AppModel {
 
         let report = await engine.check(apps, settings: settings) { [weak self] result in
             await self?.receive(result)
-        }
+        }.keeping(results, changed: changedDuringCheck)
         apply(report)
         await engine.store.save(report, BurnishEngine.lastReportKey)
         state = await engine.store.update(.appState, default: AppState()) { $0.lastCheck = report.finishedAt }
@@ -191,6 +200,10 @@ final class AppModel {
         isChecking = false
         stopAnimation()
         await engine.releaseCaches()
+        if checkAgain {
+            checkAgain = false
+            return await check(background: background)
+        }
         if background {
             let updated = await runAutomaticUpdates()
             await Notifier.notifyIfNeeded(model: self, autoUpdated: updated)
@@ -199,6 +212,7 @@ final class AppModel {
 
     private func receive(_ result: AppCheckResult) {
         checkedCount += 1
+        guard !changedDuringCheck.contains(result.id) else { return }
         if let index = results.firstIndex(where: { $0.id == result.id }) {
             results[index] = result
         } else {
@@ -214,7 +228,8 @@ final class AppModel {
     }
 
     private func replace(_ result: AppCheckResult) {
-        if let index = results.firstIndex(where: { $0.id == result.id }) { results[index] = result }
+        if isChecking { changedDuringCheck.insert(result.id) }
+        if let index = results.firstIndex(where: { $0.id == result.id }) { results[index] = result } else { results.append(result) }
         Task { await persistResults() }
         refreshWidget()
     }
@@ -227,8 +242,11 @@ final class AppModel {
                                 latest: $0.status.candidate?.displayVersion ?? "", appPath: $0.app.url.path)
         }
         let snapshot = WidgetSnapshot(updateCount: outdated.count, top: Array(top), lastCheck: lastCheck)
+        // Tests and sample windows keep to a folder of their own, and leave the real widget alone.
+        let folder = engine.store.directory
         Task.detached {
-            try? snapshot.save()
+            try? snapshot.save(to: folder)
+            guard folder == StateStore.defaultDirectory else { return }
             await MainActor.run { WidgetCenter.shared.reloadAllTimelines() }
         }
     }
@@ -298,6 +316,14 @@ final class AppModel {
     /// Update All has something to do: an install Burnish can run, or App Store updates to hand over.
     var canUpdateAll: Bool { isOnline && batch == nil && (!updateAllCandidates.isEmpty || !appStoreUpdates.isEmpty || !vendorUpdates.isEmpty) }
 
+    /// Something is being installed, or is about to be: Burnish mustn't restart itself now.
+    var isBusy: Bool { isChecking || batch != nil || isUpdatingAutomatically || anyInstalling }
+
+    /// An app is being swapped for its new copy, the one moment when quitting could leave it half done.
+    var isReplacing: Bool {
+        installStates.values.contains { if case .running(.replacing) = $0 { true } else { false } }
+    }
+
     func isInstalling(_ result: AppCheckResult) -> Bool {
         if case .running = installStates[result.id] { return true }
         return false
@@ -315,6 +341,8 @@ final class AppModel {
     // MARK: Updating
 
     func update(_ result: AppCheckResult) async {
+        // A second click can arrive before the button has gone.
+        guard !isInstalling(result) else { return }
         switch action(for: result) {
         case .install:
             await install(result)
@@ -337,6 +365,16 @@ final class AppModel {
         case .managedByHomebrew, .none:
             break
         }
+    }
+
+    /// After an update stopped for a reason that may have passed: looks at the app afresh, then
+    /// installs only if there's still something newer.
+    func tryAgain(_ result: AppCheckResult) async {
+        guard !isInstalling(result), batch == nil else { return }
+        installStates[result.id] = nil
+        await recheck(result)
+        guard let fresh = results.first(where: { $0.id == result.id }), fresh.status.isOutdated else { return }
+        await update(fresh)
     }
 
     /// Installs everything Burnish can, then hands the rest to the App Store and to each
@@ -364,8 +402,15 @@ final class AppModel {
                 await update(result)
             }
             batch?.finished += 1
+            // Without the permission every other app would be quit, refused and reopened for nothing.
+            if wasRefusedPermission(id) { break }
         }
         batch = nil
+    }
+
+    private func wasRefusedPermission(_ id: String) -> Bool {
+        if case .refused(let refusal)? = installStates[id] { return refusal.rule == .appManagement }
+        return false
     }
 
     /// In the run going on now, and its turn hasn't come.
@@ -422,13 +467,19 @@ final class AppModel {
     /// Installs what the policy allows, one app at a time, never asking anything: an app that
     /// won't quit simply waits for next time. Returns the names it updated.
     private func runAutomaticUpdates() async -> [String] {
-        guard isOnline, !isConstrained else { return [] }
+        guard isOnline, !isConstrained, batch == nil else { return [] }
+        isUpdatingAutomatically = true
+        defer { isUpdatingAutomatically = false }
         var updated: [String] = []
-        for result in outdated where !isInstalling(result) && autoUpdateDecision(for: result) == .install {
+        for id in outdated.map(\.id) {
+            // Asked again when its turn comes: the person may have updated or ignored it meanwhile.
+            guard let result = results.first(where: { $0.id == id }), result.status.isOutdated,
+                  !isInstalling(result), !isWaiting(result), autoUpdateDecision(for: result) == .install else { continue }
             installStates[result.id] = .running(.downloading(received: 0, total: nil))
             let outcome = await engine.install(result, automatic: true, progress: progressHandler(result.id), askToQuit: { _ in .cancel })
             await finish(result, outcome)
             if case .installed = outcome { updated.append(result.app.name) }
+            if wasRefusedPermission(id) { break }
         }
         return updated
     }
@@ -442,6 +493,7 @@ final class AppModel {
     }
 
     func restore(_ result: AppCheckResult) async {
+        guard !isInstalling(result) else { return }
         let id = result.id
         installStates[id] = .running(.replacing)
         let outcome = await engine.restore(result, progress: progressHandler(id), askToQuit: Self.askToQuitHandler)
@@ -466,6 +518,8 @@ final class AppModel {
         switch outcome {
         case .installed(_, let relaunched):
             installStates[id] = .done(relaunched: relaunched)
+            // It replaced an app, so the permission is there.
+            needsAppManagement = false
             AppIcons.forget(result.app.url)
             IconTint.forget(result.app.url)
             await recheck(result)
@@ -604,6 +658,8 @@ final class AppModel {
     /// Points the main window at this app's details; the caller brings the window up. With
     /// `promptForFeed`, the details open straight onto Add Update Feed.
     func reveal(_ result: AppCheckResult, promptForFeed: Bool = false) {
+        // A search could be hiding it.
+        search = nil
         selectedTab = result.status.tab
         selectedID = result.id
         if promptForFeed { feedPromptID = result.id }

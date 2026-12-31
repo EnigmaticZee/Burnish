@@ -1,0 +1,133 @@
+import BurnishCore
+import Foundation
+import Installer
+import Inventory
+import NetTesting
+import Store
+import Testing
+import UpdateSources
+import Versions
+@testable import BurnishApp
+
+@MainActor
+@Suite struct AppModelTests {
+    /// A model on a folder of its own and a network that answers nothing.
+    private func makeModel(_ results: [AppCheckResult]) -> AppModel {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("burnish-model-\(UUID().uuidString)", isDirectory: true)
+        let model = AppModel(engine: BurnishEngine(directory: folder, client: MockHTTPClient()))
+        model.loadDemo(results, history: UpdateHistory(), lastCheck: Date())
+        return model
+    }
+
+    /// Apps in a folder that doesn't exist, so an install is always refused before it starts.
+    private func app(_ number: Int, latest: String? = "2.0", major: Bool = false) -> AppCheckResult {
+        let app = InstalledApp(bundleID: "com.example.app\(number)", name: "App \(number)", bundleNames: ["App \(number)"],
+                               url: URL(fileURLWithPath: "/nowhere/App \(number).app"), version: VersionPair(short: "1.0", build: nil),
+                               signature: CodeSignature(kind: .developerID, teamID: "TEAM000001", authority: nil),
+                               isAppStore: false, caskroomToken: nil, architectures: ["arm64"], modificationDate: Date())
+        guard let latest else { return AppCheckResult(app: app, status: .upToDate(note: nil)) }
+        let release = Release(source: .homebrew, version: VersionPair(short: latest), basis: .shortVersion,
+                              downloadURL: URL(string: "https://example.com/\(number).zip"))
+        return AppCheckResult(app: app, status: .outdated(UpdateCandidate(release: release, isMajorUpgrade: major)), decidedBy: .homebrew)
+    }
+
+    @Test func aSecondClickNeverStartsASecondInstall() async {
+        let one = app(1)
+        let model = makeModel([one])
+        model.installStates[one.id] = .running(.verifying)
+        await model.update(one)
+        await model.restore(one)
+        guard case .running(.verifying)? = model.installStates[one.id] else {
+            Issue.record("the install already going on was disturbed")
+            return
+        }
+    }
+
+    @Test func theUpdateButtonRunsOnlyTickedAppsOnce() async {
+        let all = [app(1), app(2), app(3, major: true), app(4, latest: nil)]
+        let model = makeModel(all)
+        model.unticked = [all[1].id]
+        #expect(model.tickedUpdates.map(\.id) == [all[0].id])
+        async let first: Void = model.updateTicked()
+        async let second: Void = model.updateTicked()
+        _ = await (first, second)
+        #expect(Set(model.installStates.keys) == [all[0].id])
+        #expect(model.batch == nil)
+        #expect(!model.isBusy)
+    }
+
+    @Test func burnishIsBusyForAWholeRunNotJustEachInstall() async {
+        let model = makeModel([app(1), app(2)])
+        #expect(!model.isBusy)
+        model.showDemoRun()
+        model.installStates = [:]
+        #expect(model.isBusy, "between two installs of a run Burnish still mustn't restart itself")
+    }
+
+    @Test func tryingAgainRunsTheInstallAfresh() async {
+        let one = app(1)
+        let model = makeModel([one])
+        await model.update(one)
+        guard case .refused(let refusal)? = model.installStates[one.id] else { Issue.record("expected a refusal"); return }
+        #expect(refusal.mayPass)
+        #expect(model.tickedUpdates.isEmpty)
+        await model.tryAgain(one)
+        guard case .refused? = model.installStates[one.id] else { Issue.record("it should have tried and been refused again"); return }
+    }
+
+    @Test func onlySwappingAnAppHoldsUpQuitting() {
+        let one = app(1)
+        let model = makeModel([one])
+        model.installStates[one.id] = .running(.downloading(received: 1, total: 2))
+        #expect(!model.isReplacing)
+        model.installStates[one.id] = .running(.replacing)
+        #expect(model.isReplacing)
+    }
+
+    @Test func showingAnAppClearsASearchThatCouldHideIt() {
+        let model = makeModel([app(1), app(2, latest: nil)])
+        model.search = "something else"
+        model.reveal(model.results[1])
+        #expect(model.search == nil)
+        #expect(model.selectedTab == .upToDate)
+        #expect(model.selectedID == model.results[1].id)
+    }
+
+    @Test func aThousandAppsStayQuick() {
+        let model = makeModel((0..<1000).map { app($0, latest: $0 % 3 == 0 ? nil : "2.0", major: $0 % 10 == 1) })
+        let started = Date()
+        for round in 0..<50 {
+            if round % 2 == 0 { model.unticked = Set(model.outdated.prefix(round).map(\.id)) }
+            _ = model.sections(model.updatesShown)
+            _ = model.tickedUpdates
+            _ = StatusTab.allCases.map(model.count)
+        }
+        // Well under a frame each in a release build; this debug build gets plenty of room.
+        #expect(Date().timeIntervalSince(started) / 50 < 0.15)
+    }
+
+    /// Thousands of random changes in every order: the lists must always agree with each other.
+    @Test func randomUseKeepsTheListsConsistent() async {
+        var random = SystemRandomNumberGenerator()
+        let model = makeModel((0..<60).map { app($0, latest: $0 % 4 == 0 ? nil : "2.0", major: $0 % 7 == 0) })
+        for _ in 0..<3000 {
+            let result = model.results.randomElement(using: &random)!
+            switch Int.random(in: 0..<9, using: &random) {
+            case 0: model.unticked.formSymmetricDifference([result.id])
+            case 1: model.selectedTab = StatusTab.allCases.randomElement(using: &random)!
+            case 2: model.installStates[result.id] = .running(.downloading(received: 1, total: 3))
+            case 3: model.installStates[result.id] = .done(relaunched: false)
+            case 4: model.installStates[result.id] = .failed("No")
+            case 5: model.installStates[result.id] = nil
+            case 6: model.forgetFinished()
+            case 7: model.reveal(result)
+            default: model.search = Bool.random(using: &random) ? "App 1" : nil
+            }
+            let ticked = model.tickedUpdates
+            #expect(ticked.allSatisfy { $0.status.isOutdated && model.installStates[$0.id] == nil && !model.unticked.contains($0.id) })
+            #expect(!ticked.contains { $0.status.candidate?.isMajorUpgrade == true })
+            #expect(model.sections(model.updatesShown).reduce(0) { $0 + $1.results.count } == model.updatesShown.count)
+            #expect(StatusTab.allCases.reduce(0) { $0 + model.count($1) } == model.results.count)
+        }
+    }
+}

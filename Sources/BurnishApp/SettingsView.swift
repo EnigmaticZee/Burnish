@@ -6,6 +6,8 @@ import SwiftUI
 enum SettingsTab: String, CaseIterable, Identifiable {
     case general, updates, sources, privacy
 
+    static let storageKey = "settingsTab"
+
     var id: String { rawValue }
 
     var title: String {
@@ -31,7 +33,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 /// Settings, with a tab for each kind of choice: when Burnish checks, how it updates, where it
 /// looks, and what leaves the Mac.
 struct SettingsView: View {
-    @AppStorage("settingsTab") private var tab: SettingsTab = .general
+    @AppStorage(SettingsTab.storageKey) private var tab: SettingsTab = .general
 
     var body: some View {
         SettingsPane(tab: tab)

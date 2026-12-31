@@ -1180,4 +1180,19 @@ actor Counter {
         #expect(FileManager.default.fileExists(atPath: fresh.path), "today's stays until Installer is done with it")
         AppInstaller.prunePackages(in: work.appendingPathComponent("never-made"))
     }
+
+    @Test func downloadsLeftBehindByAQuitArePrunedAfterADay() throws {
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("burnish-jobs-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let old = work.appendingPathComponent(UUID().uuidString), running = work.appendingPathComponent(UUID().uuidString)
+        let other = work.appendingPathComponent("Not a download")
+        for folder in [old, running, other] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        for folder in [old, other] {
+            try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-2 * 24 * 3600)], ofItemAtPath: folder.path)
+        }
+        AppInstaller.prunePackages(in: work)
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+        #expect(FileManager.default.fileExists(atPath: running.path), "a download going on now is left alone")
+        #expect(FileManager.default.fileExists(atPath: other.path), "only Burnish's own job folders go")
+    }
 }

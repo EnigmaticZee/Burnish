@@ -28,9 +28,11 @@ struct DetailView: View {
     @Environment(\.openSettings) private var openSettings
     let result: AppCheckResult
     @State var tab = DetailTab.overview
-    @State private var showingPicker = false
-    @State private var showingFeedSheet = false
-    @State private var confirmingPutBack = false
+    /// Each sheet holds the app it was opened for: the list can change underneath it, and the
+    /// answer must never land on the app that took its place.
+    @State private var picking: AppCheckResult?
+    @State private var addingFeed: AppCheckResult?
+    @State private var puttingBack: Earlier?
     /// Whether the app is open, asked once per app rather than on every render.
     @State private var isRunning = false
 
@@ -49,7 +51,7 @@ struct DetailView: View {
                     case .overview: overview(restorable: restorable)
                     case .hallmarks: HallmarksTab(marks: marks)
                     case .details: details
-                    case .history: HistoryTab(result: result, restorable: restorable) { confirmingPutBack = true }
+                    case .history: HistoryTab(result: result, restorable: restorable) { puttingBack = restorable.map { Earlier(result: result, version: $0) } }
                     }
                 }
                 .padding(.bottom, 13)
@@ -71,16 +73,14 @@ struct DetailView: View {
             if shown == .overview { AppIconView(url: result.app.url, size: 124).padding(.top, 15).padding(.trailing, 20) }
         }
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(IconTint.box(for: result.app.url)))
-        .sheet(isPresented: $confirmingPutBack) {
-            PutBackSheet(result: result, version: restorable ?? "")
-        }
-        .sheet(isPresented: $showingPicker) {
-            CaskPicker(result: result) { token in
-                showingPicker = false
-                if let token { Task { await model.confirmMatch(result, token: token) } }
+        .sheet(item: $puttingBack) { PutBackSheet(result: $0.result, version: $0.version) }
+        .sheet(item: $picking) { app in
+            CaskPicker(result: app) { token in
+                picking = nil
+                if let token { Task { await model.confirmMatch(app, token: token) } }
             }
         }
-        .sheet(isPresented: $showingFeedSheet) { AddFeedSheet(result: result) }
+        .sheet(item: $addingFeed) { AddFeedSheet(result: $0) }
         .onAppear { openFeedPromptIfAsked() }
         .onChange(of: model.feedPromptID) { _, _ in openFeedPromptIfAsked() }
         .onChange(of: result.id) { _, _ in openFeedPromptIfAsked() }
@@ -90,7 +90,14 @@ struct DetailView: View {
     private func openFeedPromptIfAsked() {
         guard model.feedPromptID == result.id else { return }
         model.feedPromptID = nil
-        showingFeedSheet = true
+        addingFeed = result
+    }
+
+    /// An app and the version that can come back.
+    private struct Earlier: Identifiable {
+        let result: AppCheckResult
+        let version: String
+        var id: String { result.id }
     }
 
     /// A tab shows only when it has something to say.
@@ -221,7 +228,7 @@ struct DetailView: View {
                     Text(verbatim: HistoryTab.text(event.kind)).fixedSize(horizontal: false, vertical: true)
                     Fine(verbatim: HistoryTab.day(event.date))
                     if let restorable {
-                        Button("Put Back \(restorable)…") { confirmingPutBack = true }
+                        Button("Put Back \(restorable)…") { puttingBack = Earlier(result: result, version: restorable) }
                             .buttonStyle(PillButton(height: 30)).padding(.top, 8)
                     }
                 }
@@ -250,7 +257,7 @@ struct DetailView: View {
                                 Button(token) { Task { await model.confirmMatch(result, token: token) } }
                             }
                             Divider()
-                            Button("Search Homebrew…") { showingPicker = true }
+                            Button("Search Homebrew…") { picking = result }
                         }
                         .menuStyle(.button).menuIndicator(.hidden).buttonStyle(PillButton()).fixedSize()
                     }
@@ -286,7 +293,7 @@ struct DetailView: View {
                 Text("Know where \(result.app.name) announces its updates?").font(Look.font(14, .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Add its feed and Burnish will watch it for you.").padding(.top, 4)
-                Button("Add Update Feed…") { showingFeedSheet = true }
+                Button("Add Update Feed…") { addingFeed = result }
                     .buttonStyle(PillButton(kind: .soft)).padding(.vertical, 13)
                 Fine("A Sparkle appcast address or a GitHub repository. Burnish reads it to spot updates and leaves the install to you.")
             }
@@ -301,7 +308,7 @@ struct DetailView: View {
                 Text("Burnish leaves updates to `brew upgrade --cask \(token)` unless you turn that on in Settings.")
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 Button("Open Settings") {
-                    UserDefaults.standard.set(SettingsTab.updates.rawValue, forKey: "settingsTab")
+                    UserDefaults.standard.set(SettingsTab.updates.rawValue, forKey: SettingsTab.storageKey)
                     openSettings()
                     WindowFront.bringSettings()
                 }
@@ -397,7 +404,7 @@ struct DetailView: View {
         Menu {
             IgnoreActions(result: result)
             if let version = restorable {
-                Button("Put Back \(version)…") { confirmingPutBack = true }
+                Button("Put Back \(version)…") { puttingBack = Earlier(result: result, version: version) }
             }
             Divider()
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([result.app.url]) }
@@ -409,12 +416,12 @@ struct DetailView: View {
             }
             if result.canAddFeed || model.userFeed(for: result) != nil {
                 Divider()
-                Button(model.userFeed(for: result) == nil ? "Add Update Feed…" : "Change Update Feed…") { showingFeedSheet = true }
+                Button(model.userFeed(for: result) == nil ? "Add Update Feed…" : "Change Update Feed…") { addingFeed = result }
             }
             if !result.app.isAppStore {
                 Divider()
                 Menu("Wrong Match?") {
-                    Button("Choose a Different Homebrew App…") { showingPicker = true }
+                    Button("Choose a Different Homebrew App…") { picking = result }
                     if result.match != nil {
                         Button("Not This App") { Task { await model.rejectMatch(result) } }
                     }
@@ -553,6 +560,9 @@ struct StoppedCard: View {
                 if refusal.rule == .appManagement {
                     Button("Open Settings", action: Permissions.openAppManagement).buttonStyle(TextLink()).padding(.top, 10)
                 }
+                if refusal.mayPass {
+                    Button("Try Again") { Task { await model.tryAgain(result) } }.buttonStyle(TextLink()).padding(.top, 10)
+                }
                 if refusal.evidence != nil {
                     Button("Report This on GitHub…") { model.reportInstall(result, refusal: refusal) }
                         .buttonStyle(TextLink()).padding(.top, 10)
@@ -572,6 +582,15 @@ struct StoppedCard: View {
 }
 
 extension InstallRefusal {
+    /// Nothing wrong with the update itself: the connection dropped, the permission was off, or the
+    /// app changed after the check.
+    var mayPass: Bool {
+        switch rule {
+        case .download, .changedSinceCheck, .appManagement: true
+        default: false
+        }
+    }
+
     /// Refused by a check, all of which run before the installed app is touched. Replacing it is
     /// the only step that comes after.
     var cameFirst: Bool {
@@ -587,8 +606,7 @@ struct PutBackSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let result: AppCheckResult
-    /// Kept from when the sheet opened, so the title can't change under the person.
-    @State var version: String
+    let version: String
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {

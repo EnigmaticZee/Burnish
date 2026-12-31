@@ -21,8 +21,8 @@ final class SelfUpdater {
     }
 
     private init() {
-        // Off-screen renders must not start a real updater.
-        let start = !CommandLine.arguments.contains("--render-previews")
+        // Tests, off-screen renders and sample windows must not start a real updater.
+        let start = Notifier.available && !CommandLine.arguments.contains("--render-previews") && !CommandLine.arguments.contains("--demo-window")
         controller = SPUStandardUpdaterController(startingUpdater: start, updaterDelegate: installer, userDriverDelegate: nil)
         automaticallyChecks = controller.updater.automaticallyChecksForUpdates
         if start && automaticallyChecks {

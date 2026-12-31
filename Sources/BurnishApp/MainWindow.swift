@@ -11,8 +11,6 @@ enum SortOrder: String, CaseIterable, Identifiable {
 /// Five lists across the top, the picked list on the left, and the picked app beside it.
 struct MainWindow: View {
     @Environment(AppModel.self) private var model
-    @State private var search = ""
-    @State private var searching = false
     @AppStorage("sortOrder") private var sort: SortOrder = .name
 
     var body: some View {
@@ -20,7 +18,7 @@ struct MainWindow: View {
         let items = items
         let picked = items.first { $0.id == model.selectedID } ?? items.first
         Group {
-            if items.isEmpty, !searching {
+            if items.isEmpty, model.search == nil {
                 VStack(spacing: 10) {
                     Notices(items: [])
                     EmptyBox(tab: model.selectedTab)
@@ -29,7 +27,7 @@ struct MainWindow: View {
                 HStack(spacing: 15) {
                     VStack(spacing: 10) {
                         Notices(items: items)
-                        if searching { SearchField(text: $search) { stopSearching() } }
+                        if model.search != nil { SearchField(text: $model.search.or("")) { model.search = nil } }
                         ResultList(items: items, pickedID: picked?.id)
                         if model.selectedTab == .updates { UpdateBar() } else { CheckBar() }
                     }
@@ -37,7 +35,7 @@ struct MainWindow: View {
                     if let picked {
                         DetailView(result: picked)
                     } else {
-                        ContentUnavailableView.search(text: search)
+                        ContentUnavailableView.search(text: model.search ?? "")
                             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Look.neutral))
                     }
                 }
@@ -52,7 +50,7 @@ struct MainWindow: View {
         .background(Look.window.ignoresSafeArea())
         .onChange(of: model.selectedTab) { _, _ in
             model.forgetFinished()
-            stopSearching()
+            model.search = nil
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -69,7 +67,7 @@ struct MainWindow: View {
 
     private var buttons: some View {
         HStack(spacing: 7) {
-            Button { if searching { stopSearching() } else { searching = true } } label: {
+            Button { model.search = model.search == nil ? "" : nil } label: {
                 Label("Search apps", systemImage: "magnifyingglass")
             }
             .keyboardShortcut("f")
@@ -97,15 +95,10 @@ struct MainWindow: View {
         .fixedSize()
     }
 
-    private func stopSearching() {
-        searching = false
-        search = ""
-    }
-
     /// The list as shown, group by group, so its first app is also the first one picked.
     private var items: [AppCheckResult] {
         var items = model.selectedTab == .updates ? model.updatesShown : model.results(in: model.selectedTab)
-        if !search.isEmpty {
+        if let search = model.search, !search.isEmpty {
             items = items.filter {
                 $0.app.name.localizedCaseInsensitiveContains(search) || $0.app.bundleID.localizedCaseInsensitiveContains(search)
             }
@@ -118,6 +111,13 @@ struct MainWindow: View {
             items.sort { date($0) > date($1) }
         }
         return model.selectedTab == .updates ? model.sections(items).flatMap(\.results) : items
+    }
+}
+
+extension Binding where Value: Sendable {
+    /// A binding to what's inside an optional, reading `empty` while there's nothing.
+    func or<Wrapped: Sendable>(_ empty: Wrapped) -> Binding<Wrapped> where Value == Wrapped? {
+        Binding<Wrapped>(get: { wrappedValue ?? empty }, set: { wrappedValue = $0 })
     }
 }
 

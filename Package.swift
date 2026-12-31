@@ -56,6 +56,7 @@ let package = Package(
         .testTarget(name: "StoreTests", dependencies: ["Store"]),
         .testTarget(name: "InstallerTests", dependencies: ["Installer", "NetTesting"]),
         .testTarget(name: "SchedulerTests", dependencies: ["Scheduler"]),
+        .testTarget(name: "BurnishAppTests", dependencies: ["BurnishApp", "NetTesting"]),
         .testTarget(name: "BurnishCoreTests", dependencies: ["BurnishCore", "NetTesting"]),
     ]
 )

@@ -3,6 +3,7 @@ import AppKit
 import BurnishCore
 import CaskIndex
 import Inventory
+import Net
 import Store
 import SwiftUI
 import UpdateSources
@@ -68,17 +69,42 @@ enum PreviewRenderer {
     }
 
     /// `Burnish --demo-window` opens the real windows on the sample apps, with nothing checked,
-    /// scheduled or sent. Add a list's name, or `settings` or `welcome`, to
-    /// start there, and `light` or `dark` to pick a theme.
+    /// scheduled or sent. `many` fills the lists with a thousand apps. Add a list's name, or `settings` or `welcome`, to
+    /// start there, `menu` for the menu bar alone, and `light` or `dark` to pick a theme.
     static func openDemoIfRequested(model: AppModel, open: @escaping (String) -> Void) -> Bool {
         let args = CommandLine.arguments
-        guard args.contains("--demo-window") else { return false }
-        model.loadDemo(DemoData.results(), history: DemoData.history(), lastCheck: Date().addingTimeInterval(-7 * 60))
+        guard wantsDemoWindow else { return false }
+        model.loadDemo(args.contains("many") ? DemoData.many() : DemoData.results(), history: DemoData.history(), lastCheck: Date().addingTimeInterval(-7 * 60))
         model.selectedTab = StatusTab.allCases.first { args.contains($0.rawValue) } ?? .updates
         if args.contains("stopped") { model.showDemoRun() }
         if args.contains("light") || args.contains("dark") { NSApp.appearance = NSAppearance(named: args.contains("dark") ? .darkAqua : .aqua) }
+        if args.contains("menu") { return true }
         open(args.contains("welcome") ? "onboarding" : args.contains("settings") ? "settings" : "main")
+        // On every desktop, so a test driving it doesn't lose it when the person switches.
+        Task {
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            for window in NSApp.windows where window.isVisible { window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary] }
+        }
         return true
+    }
+
+    static var wantsDemoWindow: Bool { CommandLine.arguments.contains("--demo-window") }
+
+    /// For the sample windows: a folder thrown away afterwards and no way onto the network, so
+    /// every button can be pressed and nothing real is saved, fetched or installed.
+    static func sealedEngine() -> BurnishEngine {
+        struct NoNetwork: HTTPClient {
+            func get(_ url: URL, headers: [String: String], timeout: TimeInterval) async throws -> HTTPResponse { throw URLError(.notConnectedToInternet) }
+            func download(_ url: URL, to destination: URL, progress: @escaping @Sendable (Int64, Int64?) -> Void) async throws {
+                for step in 1...10 {
+                    progress(Int64(step * 10), 100)
+                    try await Task.sleep(nanoseconds: 100_000_000)
+                }
+                throw URLError(.notConnectedToInternet)
+            }
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("burnish-demo-\(UUID().uuidString)", isDirectory: true)
+        return BurnishEngine(directory: folder, client: NoNetwork())
     }
 
     /// The desktop widget, small and medium, on a rounded card like the desktop draws.
@@ -184,6 +210,17 @@ enum DemoData {
                        at: Date().addingTimeInterval(-6 * day + 3600))
         history.record(.found(version: "0.0.419", source: "homebrew"), for: "com.hnc.Discord", at: Date().addingTimeInterval(-2 * day))
         return history
+    }
+
+    /// A thousand apps, a third of them with updates and some with very long names.
+    static func many() -> [AppCheckResult] {
+        (0..<1000).map { n in
+            let name = n % 9 == 0 ? "An App With A Remarkably Long Name That Goes On And On \(n)" : "Sample \(n)"
+            let app = app(name, "com.example.sample\(n)", "1.\(n)", appStore: n % 12 == 0)
+            return n % 3 == 0
+                ? outdated(app, "2.\(n).20261230.123456", n % 12 == 0 ? .appStore : .homebrew, token: "sample-\(n)", major: n % 15 == 0)
+                : AppCheckResult(app: app, status: .upToDate(note: nil), decidedBy: .homebrew)
+        }
     }
 
     static func results() -> [AppCheckResult] {
