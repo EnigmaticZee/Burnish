@@ -1,6 +1,6 @@
 # Version history
 
-## 1.1.0 — 2026-12-30
+## 1.0.1 — 2026-12-31
 A new look, and Burnish stops updating itself without asking.
 
 + Every window is redrawn: the lists sit across the top, the app you pick opens in full beside
