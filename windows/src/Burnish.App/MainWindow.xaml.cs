@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Interop;
 
 namespace Burnish.App
 {
@@ -37,6 +39,17 @@ namespace Burnish.App
         }
 
         void ModelChanged(object sender, PropertyChangedEventArgs e) { if (string.IsNullOrEmpty(e.PropertyName)) ShowPage(); }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            // Rounded corners on Windows 11. Windows 10 has none and just says no.
+            int round = 2;
+            _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref round, sizeof(int));
+        }
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
         /// <summary>Opens a page as if it had been clicked.</summary>
         internal void Open(Page page) => ButtonFor(page).IsChecked = true;
