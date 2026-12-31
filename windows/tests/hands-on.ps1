@@ -672,8 +672,9 @@ $setup = Start-Process 'download\Burnish-Setup.exe' -ArgumentList '/SILENT', '/S
 Check 'download: the installer on the branch installs' ($setup.WaitForExit(60000) -and $setup.ExitCode -eq 0 -and (Test-Path $there))
 Check 'download: it is the version in VERSION' ((Test-Path $there) -and (Get-Item $there).VersionInfo.ProductVersion -match "^$([regex]::Escape((Get-Content VERSION).Trim()))")
 Check 'download: Burnish runs' (Wait-Until { Running-Copy })
-$p = Running-Copy; Start-Process $there
-Check 'download: its window opens' (Wait-Until { Window-Of $p })
+# Two copies that start in the same moment settle between them which one stays, so ask again each time.
+Start-Process $there
+Check 'download: its window opens' (Wait-Until { $script:p = Running-Copy; $script:p -and (Window-Of $script:p) } 80)
 Choose (Find $p 'Settings'); Choose (Find $p 'About'); Press (Find $p 'Look for a new version')
 Check 'download: it has the update key, and finds nothing newer' (Wait-Until { (Names $p) -match 'This is the newest version' } 120)
 Shot 'download'
