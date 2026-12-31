@@ -104,7 +104,7 @@ namespace Burnish.App
             Root.Margin = new Thickness(flat ? 0 : Room);
             Shade.Visibility = flat ? Visibility.Collapsed : Visibility.Visible;
             Face.CornerRadius = new CornerRadius(flat ? 0 : 28);
-            Face.BorderThickness = new Thickness(flat ? 0 : 1);
+            Face.BorderThickness = new Thickness(full ? 0 : 1); // beside another window it still needs an edge
         }
 
         bool IsSnapped()

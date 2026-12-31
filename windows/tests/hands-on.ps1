@@ -92,8 +92,10 @@ if ($Part -in 'all', 'window') {
 foreach ($light in 1, 0) {
   $theme = if ($light) { 'light' } else { 'dark' }
   Set-ItemProperty $themes AppsUseLightTheme $light -Type DWord
+  $clock = [Diagnostics.Stopwatch]::StartNew()
   $p = Start-Process $App -PassThru
   Check "${theme}: the window opens" (Wait-Until { Window-Of $p })
+  Write-Host "The window came after $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s"
   Check "${theme}: the first check finishes" (Checked $p)
   $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
   Check "${theme}: the window fits a $($b.Width) x $($b.Height) screen" ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
@@ -172,7 +174,7 @@ if ($popup) {
   Check 'pop-up: it sits inside the screen' ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
   [Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 2; Shot 'after-alt-f4'
   Check 'pop-up: Alt+F4 closes it and Burnish carries on' ((-not $p.HasExited) -and -not (On-Screen '^Burnish updates$' '.'))
-  $bell = On-Screen 'Burnish: ' 'Shell_TrayWnd'
+  $bell = On-Screen 'Burnish: ' 'Shell_TrayWnd|Overflow' # the hidden icons may still be showing
   if (-not $bell) {
     $more = On-Screen 'hidden icons' 'Shell_TrayWnd'
     if ($more) { Click $more; $bell = On-Screen 'Burnish: ' 'Overflow' }
@@ -231,6 +233,7 @@ Check 'pages: and with glass off again' ((Find $p 'Glass effect').GetCurrentPatt
 # Maximised, it stops at the taskbar.
 $size = (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)
 $size.SetWindowVisualState('Maximized'); Start-Sleep 2; Shot 'maximised'
+Choose (Find $p 'Updates'); Shot 'maximised-updates'; Choose (Find $p 'Settings')
 $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
 Check "pages: maximised is $($r.Width) x $($r.Height), the free part of the screen" ($r.Width -eq $b.Width -and $r.Height -eq $b.Height)
 $size.SetWindowVisualState('Normal'); Start-Sleep 1
@@ -321,6 +324,7 @@ $data = "$env:LOCALAPPDATA\Burnish"; New-Item -ItemType Directory -Force $data |
 Set-ItemProperty $themes AppsUseLightTheme 1 -Type DWord
 $clock = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process $App -PassThru; [void](Wait-Until { Window-Of $p }); $opened = $clock.Elapsed.TotalSeconds
+$p.Refresh(); Write-Host "Work done until the window came: $([math]::Round($p.TotalProcessorTime.TotalSeconds, 1)) s of CPU"
 Check 'rough: the check finishes' (Checked $p)
 Write-Host "The window came after $([math]::Round($opened, 1)) s, the first check with 300 more apps after $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s"
 Check 'rough: a damaged choices file is put aside' (Test-Path "$data\choices.json.damaged")
