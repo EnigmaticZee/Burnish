@@ -779,6 +779,7 @@ Check 'self: removing it takes everything away' (Wait-Until { -not (Test-Path $h
 Stop-Process -Id $server.Id -Force
 }
 
+if ($Part -eq 'none') { return } # pictures.ps1 only wants the helpers above
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue
 if ($script:failures.Count) { Write-Host "Failed: $($script:failures -join '; ')"; exit 1 }
 Write-Host 'All hands-on checks passed'

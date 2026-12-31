@@ -1,0 +1,31 @@
+name: Windows pictures
+
+# Takes the front page's pictures on a clean Windows machine with well-known apps. Runs when this or its script changes.
+on:
+  push:
+    branches: [burnish-windows]
+    paths: ["windows/tests/pictures.ps1", ".github/workflows/windows-pictures.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the app
+        run: dotnet publish src/Burnish.App -c Release -o out/app
+      - name: Install the apps and take the pictures
+        shell: powershell
+        run: tests/pictures.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: windows/hands-on
