@@ -1,204 +1,116 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-dark.png">
-    <img src="docs/images/showcase.png" alt="Burnish: every app on your Mac, kept current. The menu bar popover listing updates next to the main window." width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="windows/docs/showcase-dark.png">
+    <img src="windows/docs/showcase.png" alt="Burnish for Windows: the main window listing updates, next to the pop-up by the clock." width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/EnigmaticZee/Burnish/releases/latest/download/Burnish.dmg"><b>Download Burnish for Mac</b></a>
+  <a href="https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe"><b>Download Burnish for Windows</b></a>
   &nbsp;·&nbsp; <a href="https://www.getburnish.app/">Website</a>
-  &nbsp;·&nbsp; free &nbsp;·&nbsp; macOS 14+ &nbsp;·&nbsp; Apple silicon &amp; Intel
+  &nbsp;·&nbsp; free &nbsp;·&nbsp; Windows 10 and 11
 </p>
 
 <p align="center">
-  <a href="https://github.com/EnigmaticZee/Burnish/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/EnigmaticZee/Burnish?color=B0641E&label=release"></a>
-  <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-1d1d1f">
-  <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138">
+  <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-B0641E">
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1d1d1f">
   <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-2F9A5A">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-lightgrey"></a>
 </p>
 
 > [!NOTE]
-> **Found a wrong match?** Detection has been tested on a handful of Macs, not hundreds. It's careful by design (it would rather say "can't check" than guess), but if it ever matches an app to the wrong thing, **Wrong Match? → Report a Wrong Match on GitHub** in the app opens a ready-made issue.
+> This is the Windows version. Looking for the Mac one? It's [over here](https://github.com/EnigmaticZee/Burnish/tree/main).
 
 ## Why Burnish
 
-Most Macs collect apps from everywhere: direct downloads, the App Store, Homebrew. Keeping all of them current means visiting a dozen update windows, or trusting an updater that guesses. Burnish does it properly, from your menu bar.
+Most PCs collect apps from everywhere, and keeping them current means a dozen update windows, or an updater that guesses. Burnish does it properly, from the bell by the clock.
 
-- **It finds updates for apps from anywhere.** Each app is checked against the best source it has: its developer's own update feed first, the App Store for App Store apps, and Homebrew's public app list for everything else, however the app was installed.
-- **It never guesses.** When Burnish isn't sure which app is which, it asks under *Needs confirmation* instead of raising a false alarm. Anything it can't check says why.
-- **It updates like a careful person would.** Every download is checked before anything changes, apps are asked politely to quit, and the old version goes to the Trash, so nothing is ever lost.
-- **It shows its working.** Every update lists where it comes from and the checks it has to pass, and the release notes come with a quick read up top.
-
-## What it checks
-
-| Source | How Burnish recognises it | Where the latest version comes from |
-| --- | --- | --- |
-| Mac App Store | The App Store receipt inside the app | Apple's public lookup, batched by bundle ID |
-| Sparkle | `SUFeedURL` in the app's Info.plist | The developer's appcast |
-| Electron | `app-update.yml` inside the app | The developer's `latest-mac.yml` |
-| Tauri | The updater address compiled into the app | The developer's update server; the app installs it, checking its own signature |
-| Homebrew | Matched to Homebrew's cask list by bundle ID, file name and name | `formulae.brew.sh` |
-| GitHub Releases | A Homebrew download hosted on GitHub | The newest stable release |
-
-Homebrew's data has no bundle IDs to join on, so Burnish scores every candidate. A match only raises an alert when a bundle ID and the app's name agree, or the file name and display name both match. When several versions of one app share a bundle ID (stable, beta, ESR), the one whose version line fits the installed copy wins, and a tie means Burnish asks you.
-
-Some apps are meant to be updated by their developer's own tool: Microsoft AutoUpdate for Office and Teams, Adobe Creative Cloud, Setapp for apps installed through it, JetBrains Toolbox for its IDEs. When that tool is on your Mac, Burnish's **Update** opens it instead of downloading anything, and **Update All** opens each one once.
-
-Apps you installed with `brew install --cask` show as **Managed by Homebrew**; Burnish leaves them to `brew upgrade` unless you turn on Homebrew updates in Settings, so the two never fight.
-
-## Before you click Update
-
-Pick an app and its details slide in beside the list:
-
-- **Hallmarks.** Where the download comes from and each check it must pass: the developer's signature, the published checksum, the same developer as your copy, Gatekeeper, and a build for your Mac's chip. The three that matter most show first; a check the source can't offer says so instead of quietly passing.
-- **A quick read.** The developer's notes sorted into security fixes, new things, fixes and improvements, marked as a summary and built only from what the developer wrote. The full notes sit folded underneath, and if you skipped versions, so do theirs.
-- **Its own rules.** Install this app's updates automatically or only announce them, stay on the major version you have, or include betas where the developer publishes them.
-- **Intel only?** Apps built only for Intel chips are flagged, since Rosetta is going away for most apps after macOS 27.
-
-## Automatic updates
-
-Off until you turn them on. Then Burnish installs minor updates by itself for apps that aren't open, once each update has been out as long as you choose (three days unless you say otherwise), so a bad release has time to be pulled. Security updates skip the wait. Major upgrades, anything Burnish can't install with all eight promises, and everything on Low Data Mode wait for you.
-
-## Eight promises
-
-Burnish replaces other apps on your Mac, so every install keeps all eight of these, or it doesn't happen and you get the developer's download page instead:
-
-1. **Only trusted sources.** The download comes from the app's own update feed or Homebrew's data, over HTTPS.
-2. **The developer's signature.** If the app pins a Sparkle signing key, the update must be signed with it.
-3. **The published checksum.** If the source gives one, the file must match it exactly.
-4. **The same developer, built for your Mac.** The new copy must pass Gatekeeper and be signed by an Apple-issued certificate for the same team as the copy you have, with the same bundle ID. It must run on your Mac's chip and macOS version, and natively on Apple silicon if your copy does, so an update never swaps a native app for one that needs Rosetta. Apps without a developer signature are never replaced.
-5. **No installer packages run on their own.** A verified `.pkg` opens in Apple's Installer, so you see every step.
-6. **No force-quitting.** Burnish asks an app to quit and waits. If it has unsaved work, you decide.
-7. **Nothing deleted.** The old version goes to the Trash; the new one takes its place and reopens if it was running. Changed your mind? **Put Back** returns the earlier version, after checking it the same way. Turn on **Keep replaced versions for 30 days** (Settings → Updates) and it waits in Burnish's own folder instead, safe from an emptied Trash.
-8. **Your password stays yours.** When a folder needs admin rights, macOS asks you itself.
-
-Major upgrades (5.x → 6.x) are marked *May be paid* and never included in **Update All**.
-
-## Where your data goes
-
-No account, no analytics, no crash reports. Logs stay on your Mac. These are the only requests Burnish makes:
-
-| Request | When | What it sends |
-| --- | --- | --- |
-| Homebrew's app list (`formulae.brew.sh`) | At most once a day | Nothing about your apps |
-| Apple's App Store lookup (`itunes.apple.com`) | Each check, if you have App Store apps | Their bundle IDs (you can turn this off) |
-| Each app's own update feed (named in its Info.plist or compiled into it), one the community file lists for it, or one you add yourself, and release-notes links in it | Each check | Nothing beyond the request |
-| GitHub's releases API, for apps whose download lives on GitHub or that the community file points there | Each check, cached | Nothing beyond the request |
-| Community match fixes and update feeds (this repository) | At most once a day (you can turn this off) | Nothing |
-| The update download itself | When you update | Nothing beyond the request |
-| Burnish's own update feed (this repository's releases) | About once a day | Nothing beyond the request |
-
-macOS may also contact Apple when Burnish asks Gatekeeper to check a downloaded app, the same check that runs when you open anything you've downloaded.
+- **It finds updates for the apps you already have,** however you installed them.
+- **It never guesses.** When Burnish isn't sure which app is which, it asks under *Questions*. Anything it can't check says why.
+- **It checks every download before anything changes,** and asks apps to close instead of forcing them.
+- **You can go back.** Burnish remembers what an app was updated from, and can often put it back.
 
 ## Install
 
-1. **[Download Burnish.dmg](https://github.com/EnigmaticZee/Burnish/releases/latest/download/Burnish.dmg)**, open it and drag Burnish into Applications. Or with Homebrew: `brew install --cask enigmaticzee/tap/burnish`.
-2. **Open it.** Burnish is signed with a Developer ID and notarised by Apple, so it opens like any other app.
-3. **Let it update apps.** Burnish asks for **App Management** (System Settings → Privacy & Security), which macOS requires before one app can replace another. Finding updates works without it.
+1. **[Download Burnish-Setup.exe](https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe)** and open it. You need Windows 10 (version 1809 or later) or Windows 11.
+2. **If Windows says it protected your PC,** choose **More info**, then **Run anyway**. Burnish is free and has no paid certificate, so Windows doesn't know its maker.
+3. **Look for the bell by the clock.** Burnish installs for you only and needs no admin rights.
 
-From then on Burnish lives in your menu bar, checks once a day, and updates itself.
+It checks once a day. When there's a new Burnish it tells you, and you choose when to install it.
+
+## Where it looks
+
+| Source | What it covers |
+| --- | --- |
+| Microsoft's WinGet catalogue | Most apps |
+| The app's own update feed | Apps made with Electron. Apps made with Tauri are shown, and install their own updates |
+| GitHub releases | Apps whose download is on GitHub, when the catalogue is behind |
+| Community fixes | Corrections [anyone can send in](windows/overrides/README.md) |
+
+Apps from the Microsoft Store are left to the Store.
+
+## Before anything is installed
+
+1. **Only secure addresses,** from the catalogue, the app's own feed or its GitHub releases.
+2. **The published checksum** has to match the file exactly. No checksum, no installation.
+3. **The same company.** A signed app is only replaced by one signed by the same company. An unsigned app has to come from the same place as before, or Burnish asks you first.
+4. **Your PC's virus scan** looks at the download.
+5. **The same kind of copy:** the same chip, the same type of installer, for the same people.
+6. **Never over something newer.** An app that changed since the last check is left alone.
+7. **No forcing.** Burnish never forces an app to close and never restarts your PC.
+8. **Your password stays yours.** When admin rights are needed, Windows asks you itself.
+
+If a check fails, the file is thrown away and Burnish tells you why. Major upgrades may cost money, so they're left out until you choose them.
+
+## Updates without asking
+
+Off until you turn it on, for every app or just one. Burnish then waits until an update has been out for three days, or as long as you choose. Open apps, major upgrades and anything that needs an answer wait for you.
+
+## Where your data goes
+
+No account, no analytics, no crash reports, no server of ours. Checking does mean asking: Microsoft's catalogue can see which of its apps you have, and GitHub can see which of your apps are downloaded from there. [Every request Burnish makes](windows/README.md#what-it-connects-to) is listed.
 
 ## FAQ
 
 <details>
-<summary><b>Is it safe to let an app replace other apps?</b></summary>
-<br>
-That's what the <a href="#eight-promises">eight promises</a> are for. Every check runs before the installed app is touched, against the app as it is on disk at that moment, and each one has an automated test that feeds it a bad file and proves the install is refused. The old version always goes to the Trash.
-</details>
-
-<details>
-<summary><b>Will it fight with Homebrew?</b></summary>
-<br>
-No. Apps installed with Homebrew are shown but left to <code>brew upgrade</code>, unless you turn on <b>Update with brew upgrade</b> in Settings.
-</details>
-
-<details>
-<summary><b>What about App Store apps?</b></summary>
-<br>
-Burnish finds their updates and hands them to the App Store, which installs them: one update opens its page, and several open the App Store's Updates page so Apple's <b>Update All</b> does them in one go. Burnish's own <b>Update All</b> does that hand-off for you after its own installs. It doesn't use private Apple APIs.
-</details>
-
-<details>
 <summary><b>Why does it say "Can't check" for some apps?</b></summary>
 <br>
-Some apps have no public update source Burnish can read, or set their update feed only while running. Burnish says so rather than guessing. If an app is in Homebrew under a different name, <b>Wrong Match? → Choose a Different Homebrew App</b> fixes it for you, and <a href="overrides/README.md">community match fixes</a> fix it for everyone. Know where an app announces its updates? <b>Add Update Feed…</b> on the app in Burnish watches it for you, and <b>Share This Feed…</b> offers it to everyone through the <a href="overrides/README.md#update-feeds">community feeds</a>.
+Some apps have no public update source Burnish can read. It says so rather than guessing.
 </details>
 
 <details>
-<summary><b>Does it update macOS?</b></summary>
+<summary><b>Can every app go back to an older version?</b></summary>
 <br>
-No. Apple's Software Update handles macOS and Apple's own apps.
+No. Some installers refuse older versions, and some old versions can't be downloaded any more. Burnish offers it only when it has a way, and says what you may lose before it starts.
 </details>
 
-## From the command line
+<details>
+<summary><b>Does it update Windows?</b></summary>
+<br>
+No. Windows Update does that.
+</details>
 
-The `burnish` tool ships inside the app and uses the same engine:
-
-```sh
-B=/Applications/Burnish.app/Contents/Helpers/burnish
-$B check                 # every app's status; add --csv or --json
-$B count                 # how many updates are waiting (--cached answers instantly)
-$B update Firefox        # one verified install
-$B restore Firefox       # put back the version that update replaced
-$B history Firefox       # what Burnish has done with an app
-$B inventory             # every app with bundle ID, versions, Team ID and update hints
-```
-
-## For IT admins
-
-Settings can be enforced with a configuration profile, and the bundled `burnish` tool produces
-JSON and CSV reports. [docs/ADMINS.md](docs/ADMINS.md) has every key and an example.
-
-## Shortcuts
-
-- **Open URL** with `burnish://check`, `burnish://update-all` or `burnish://open` runs a check,
-  updates everything Burnish can install, or opens the window.
-- **Run Shell Script** with `/Applications/Burnish.app/Contents/Helpers/burnish count` gives you the
-  number of updates waiting, for widgets, Focus filters or a morning summary.
-- The daily notification has an **Update All** button too.
-
-## Roadmap
-
-**In 1.0**
-
-✅ Updates from the App Store, Sparkle, Electron, Homebrew and GitHub<br>
-✅ Safe one-click and Update All installs, with the old version kept in the Trash<br>
-✅ Ignore a version or an app, and correct a match<br>
-✅ Put back the version an update replaced, and a history for every app<br>
-✅ Hallmarks and a quick read of the release notes for every update<br>
-✅ Automatic updates after a wait you choose, and rules for each app<br>
-✅ Intel-only apps flagged before Rosetta goes<br>
-✅ A desktop widget, Shortcuts links and configuration profiles for IT<br>
-✅ Daily check with at most one notification a day<br>
-✅ Burnish updates itself
-
-**Next**
-
-✅ Signed and notarised builds, so there's no first-launch prompt<br>
-✅ A Homebrew cask for Burnish<br>
-⬜ More apps matched out of the box
-
-## Support
-
-Burnish is made by one person in their spare time, and it's free. It updates itself, so fixes arrive on their own, and issues are read in batches rather than answered quickly. If something goes wrong, **Settings → Privacy → Save Diagnostics…** writes a file with everything a report needs, and nothing leaves your Mac unless you attach it. [SUPPORT.md](SUPPORT.md) has the details.
+<details>
+<summary><b>How do I remove it?</b></summary>
+<br>
+In Windows' Settings, under Apps, like any other app. Its settings and saved files go with it.
+</details>
 
 ## Build from source
 
-```sh
-git clone https://github.com/EnigmaticZee/Burnish.git && cd Burnish
-scripts/test.sh              # run the tests
-scripts/build-app.sh         # build/Burnish.app
-open build/Burnish.app
+You need the .NET 10 SDK, and Windows to run it.
+
+```powershell
+git clone -b burnish-windows https://github.com/EnigmaticZee/Burnish.git
+cd Burnish/windows
+dotnet test tests/Burnish.Core.Tests
+dotnet publish src/Burnish.App -c Release -o out/app
 ```
 
-SwiftUI's macros ship with Xcode, so have Xcode installed; the scripts find it on their own. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how the project is put together and the rules every change follows.
-
-**Contributing:** issues and pull requests are welcome, and are read in batches. The fastest way to help is a wrong-match fix or an update feed in [overrides/community-overrides.json](overrides/README.md); a check runs on every pull request, and green ones are merged together.
+[windows/README.md](windows/README.md) and [windows/ARCHITECTURE.md](windows/ARCHITECTURE.md) explain how it works inside. What changed in each version is in [windows/HISTORY.md](windows/HISTORY.md).
 
 ---
 
 <p align="center">
-  Made by <b>Polite Owl</b>, part of Observant Systems · <a href="LICENSE">MIT License</a> · Updates by <a href="https://sparkle-project.org">Sparkle</a>
+  Made by <b>Polite Owl</b>, part of Observant Systems · <a href="LICENSE">MIT License</a>
 </p>
