@@ -3,26 +3,26 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Burnish.App">
     <Grid Margin="22,0,18,18">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="372" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
         <DockPanel Margin="0,4,0,0">
             <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Questions}" SelectedItem="{Binding Question, Mode=TwoWay}" ItemTemplate="{StaticResource AppRow}" AutomationProperties.Name="Questions" />
         </DockPanel>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" Visibility="{Binding Question, Converter={StaticResource Show}, ConverterParameter=not}">
-            <StackPanel Margin="43,61,43,29">
-                <TextBlock Text="No questions" Style="{StaticResource Title}" FontSize="44" />
-                <TextBlock Text="When Burnish finds an app but isn't sure which one it is, it asks here instead of guessing." Style="{StaticResource Body}" Margin="0,14,0,0" MaxWidth="460" />
+            <StackPanel Margin="32,32,32,24">
+                <TextBlock Text="No questions" Style="{StaticResource Title}" />
+                <TextBlock Text="When Burnish finds an app but isn't sure which one it is, it asks here instead of guessing." Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="420" />
             </StackPanel>
         </Border>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding Question}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Bottom" Margin="43,0,43,29">
+                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24">
                     <Button DockPanel.Dock="Right" Content="Save answer" IsEnabled="{Binding HasAnswer}" Command="{Binding DataContext.SaveAnswer, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource AmberButton}" />
-                    <TextBlock Text="Asked once. You can change it under Installed." Style="{StaticResource Quiet}" FontSize="15" VerticalAlignment="Center" />
+                    <TextBlock Text="Asked once. You can change it under Installed." Style="{StaticResource Quiet}" VerticalAlignment="Center" />
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
-                    <StackPanel Margin="43,23,37,8">
-                        <local:Hero Title="{Binding Question}" Largest="44">
-                            <TextBlock Text="{Binding QuestionLine}" Style="{StaticResource Quiet}" FontSize="17" />
+                    <StackPanel Margin="32,14,26,8">
+                        <local:Hero Title="{Binding Question}">
+                            <TextBlock Text="{Binding QuestionLine}" Style="{StaticResource Quiet}" />
                         </local:Hero>
                         <ItemsControl ItemsSource="{Binding Answers}" Focusable="False">
                             <ItemsControl.ItemTemplate>

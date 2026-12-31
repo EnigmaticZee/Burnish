@@ -3,25 +3,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Burnish.App">
     <Grid Margin="22,0,18,18">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="372" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
         <DockPanel Margin="0,4,0,0">
             <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Skipped}" SelectedItem="{Binding SkippedApp, Mode=TwoWay}" ItemTemplate="{StaticResource AppRow}" AutomationProperties.Name="Skipped updates" />
         </DockPanel>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" Visibility="{Binding SkippedApp, Converter={StaticResource Show}, ConverterParameter=not}">
-            <StackPanel Margin="43,61,43,29">
-                <TextBlock Text="Nothing skipped" Style="{StaticResource Title}" FontSize="44" />
-                <TextBlock Text="Skip an update and it waits here, in case you change your mind." Style="{StaticResource Body}" Margin="0,14,0,0" MaxWidth="460" />
+            <StackPanel Margin="32,32,32,24">
+                <TextBlock Text="Nothing skipped" Style="{StaticResource Title}" />
+                <TextBlock Text="Skip an update and it waits here, in case you change your mind." Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="420" />
             </StackPanel>
         </Border>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding SkippedApp}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Bottom" Margin="43,0,43,29">
+                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24">
                     <Button Content="Bring it back" Command="{Binding DataContext.BringBack, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Right" Style="{StaticResource AmberButton}" />
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
-                    <StackPanel Margin="43,23,37,8">
+                    <StackPanel Margin="32,14,26,8">
                         <local:Hero Title="{Binding Name}">
-                            <TextBlock Text="{Binding SkippedLine}" Style="{StaticResource Quiet}" FontSize="17" />
+                            <TextBlock Text="{Binding SkippedLine}" Style="{StaticResource Quiet}" />
                         </local:Hero>
                         <StackPanel Visibility="{Binding Notes, Converter={StaticResource Show}}" Margin="0,0,0,24">
                             <TextBlock Text="{Binding NotesTitle}" Style="{StaticResource Heading}" />

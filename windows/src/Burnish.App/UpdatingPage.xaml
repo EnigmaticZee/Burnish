@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Burnish.App">
     <Grid Margin="22,0,18,18">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="372" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
         <DockPanel Margin="0,4,0,0">
             <Border Style="{StaticResource DarkBar}">
                 <DockPanel>
@@ -17,11 +17,11 @@
             <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Run.Items}" SelectedItem="{Binding Run.Selected, Mode=TwoWay}" AutomationProperties.Name="Being updated">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <DockPanel Margin="15,0,17,0">
-                            <Image DockPanel.Dock="Left" Source="{Binding App.Icon}" Width="46" Height="46" Margin="0,0,20,0" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <Grid DockPanel.Dock="Right" Width="24" Height="24" Visibility="{Binding IsDone, Converter={StaticResource Show}}">
+                        <DockPanel Margin="12,0,14,0">
+                            <Image DockPanel.Dock="Left" Source="{Binding App.Icon}" Width="36" Height="36" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Grid DockPanel.Dock="Right" Width="20" Height="20" Visibility="{Binding IsDone, Converter={StaticResource Show}}">
                                 <Ellipse Fill="{DynamicResource Amber}" />
-                                <Viewbox Width="16" Height="16"><Path Data="{StaticResource Tick}" Style="{StaticResource Sketch}" Stroke="{DynamicResource OnAmber}" StrokeThickness="3" /></Viewbox>
+                                <Viewbox Width="13" Height="13"><Path Data="{StaticResource Tick}" Style="{StaticResource Sketch}" Stroke="{DynamicResource OnAmber}" StrokeThickness="3" /></Viewbox>
                             </Grid>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Label}" Style="{StaticResource Small}" Margin="10,0,0,0" VerticalAlignment="Center" />
                             <StackPanel VerticalAlignment="Center">
@@ -36,31 +36,31 @@
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding Run.Selected}" Background="{Binding App.Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
-                    <StackPanel Margin="43,23,37,8">
-                        <local:Hero Title="{Binding Name}" Largest="60" DataContext="{Binding App}">
+                    <StackPanel Margin="32,14,26,8">
+                        <local:Hero Title="{Binding Name}" DataContext="{Binding App}">
                             <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding OldVersion}" FontSize="18" FontWeight="SemiBold" Opacity="0.7" />
-                                <Viewbox Width="18" Height="18" Margin="10,0"><Path Data="{StaticResource Arrow}" Style="{StaticResource Sketch}" /></Viewbox>
-                                <TextBlock Text="{Binding NewVersion}" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding OldVersion}" FontSize="15" FontWeight="SemiBold" Opacity="0.7" />
+                                <Viewbox Width="15" Height="15" Margin="8,0"><Path Data="{StaticResource Arrow}" Style="{StaticResource Sketch}" /></Viewbox>
+                                <TextBlock Text="{Binding NewVersion}" FontSize="15" FontWeight="SemiBold" />
                             </StackPanel>
-                            <TextBlock Text="{Binding DataContext.Run.Selected.Where, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Quiet}" FontSize="15" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding DataContext.Run.Selected.Where, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource Quiet}" Margin="0,6,0,0" />
                             </StackPanel>
                         </local:Hero>
                         <ProgressBar Value="{Binding Part, Mode=OneWay}" Style="{StaticResource Meter}" Margin="0,0,0,10" AutomationProperties.Name="Download" />
-                        <TextBlock Text="{Binding SizeLine}" FontSize="15" />
-                        <TextBlock Text="Before it installs" Style="{StaticResource Heading}" Margin="0,30,0,8" />
+                        <TextBlock Text="{Binding SizeLine}" FontSize="13" />
+                        <TextBlock Text="Before it installs" Style="{StaticResource Heading}" Margin="0,24,0,6" />
                         <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel Height="36">
+                                    <DockPanel Height="30">
                                         <Grid DockPanel.Dock="Left" Width="20" Margin="0,0,12,0">
-                                            <Viewbox Width="18" Height="18" Visibility="{Binding IsDone, Converter={StaticResource Show}}"><Path Data="{StaticResource Tick}" Style="{StaticResource Sketch}" StrokeThickness="2.6" /></Viewbox>
-                                            <Ellipse Width="12" Height="12" Fill="{DynamicResource Ink}" Visibility="{Binding IsNow, Converter={StaticResource Show}}" />
-                                            <Ellipse Width="12" Height="12" Stroke="{DynamicResource BoxMuted}" StrokeThickness="2" Visibility="{Binding IsLater, Converter={StaticResource Show}}" />
+                                            <Viewbox Width="16" Height="16" Visibility="{Binding IsDone, Converter={StaticResource Show}}"><Path Data="{StaticResource Tick}" Style="{StaticResource Sketch}" StrokeThickness="2.6" /></Viewbox>
+                                            <Ellipse Width="10" Height="10" Fill="{DynamicResource Ink}" Visibility="{Binding IsNow, Converter={StaticResource Show}}" />
+                                            <Ellipse Width="10" Height="10" Stroke="{DynamicResource BoxMuted}" StrokeThickness="2" Visibility="{Binding IsLater, Converter={StaticResource Show}}" />
                                         </Grid>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding When}" Style="{StaticResource Quiet}" FontSize="15" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding Text}" FontSize="17" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding When}" Style="{StaticResource Quiet}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Text}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

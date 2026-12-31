@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Burnish.App">
     <Grid Margin="22,0,18,18">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="372" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
         <DockPanel Margin="0,4,0,0">
             <Border Style="{StaticResource DarkBar}">
                 <DockPanel>
@@ -19,8 +19,8 @@
             <ListBox Style="{StaticResource Rows}" ItemsSource="{Binding Updates}" SelectedItem="{Binding Update, Mode=TwoWay}" AutomationProperties.Name="Updates">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <DockPanel Margin="15,0,9,0">
-                            <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="46" Height="46" Margin="0,0,20,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <DockPanel Margin="12,0,5,0">
+                            <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="36" Height="36" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" />
                             <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Ticked}" AutomationProperties.Name="{Binding Name, StringFormat='Include {0}'}" Width="40" Height="40" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" Style="{StaticResource Name}" />
@@ -32,28 +32,28 @@
             </ListBox>
         </DockPanel>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" Visibility="{Binding Update, Converter={StaticResource Show}, ConverterParameter=not}">
-            <StackPanel Margin="43,61,43,29">
-                <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource Title}" FontSize="44" />
-                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Body}" Margin="0,14,0,0" MaxWidth="460" />
+            <StackPanel Margin="32,32,32,24">
+                <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="420" />
             </StackPanel>
         </Border>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding Update}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Bottom" Margin="43,0,43,29">
+                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24">
                     <Button DockPanel.Dock="Right" Content="Skip this one" Command="{Binding DataContext.Skip, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource SoftButton}" VerticalAlignment="Center" Margin="24,0,0,0" />
-                    <Viewbox Width="24" Height="24" Margin="0,1,14,0" VerticalAlignment="Top"><Path Data="{StaticResource Shield}" Style="{StaticResource Sketch}" StrokeThickness="1.8" /></Viewbox>
-                    <TextBlock FontSize="15" LineHeight="22" TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left"><Run FontWeight="Bold" Text="{Binding SafetyTitle, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SafetyText, Mode=OneWay}" /></TextBlock>
+                    <Viewbox Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Top"><Path Data="{StaticResource Shield}" Style="{StaticResource Sketch}" StrokeThickness="1.8" /></Viewbox>
+                    <TextBlock FontSize="13" LineHeight="19" TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left"><Run FontWeight="Bold" Text="{Binding SafetyTitle, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SafetyText, Mode=OneWay}" /></TextBlock>
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
-                    <StackPanel Margin="43,23,37,8">
-                        <local:Hero Title="{Binding Name}" Largest="60">
+                    <StackPanel Margin="32,14,26,8">
+                        <local:Hero Title="{Binding Name}">
                             <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding OldVersion}" FontSize="18" FontWeight="SemiBold" Opacity="0.7" />
-                                <Viewbox Width="18" Height="18" Margin="10,0"><Path Data="{StaticResource Arrow}" Style="{StaticResource Sketch}" /></Viewbox>
-                                <TextBlock Text="{Binding NewVersion}" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding OldVersion}" FontSize="15" FontWeight="SemiBold" Opacity="0.7" />
+                                <Viewbox Width="15" Height="15" Margin="8,0"><Path Data="{StaticResource Arrow}" Style="{StaticResource Sketch}" /></Viewbox>
+                                <TextBlock Text="{Binding NewVersion}" FontSize="15" FontWeight="SemiBold" />
                             </StackPanel>
-                            <TextBlock Text="{Binding ReleasedLine}" Style="{StaticResource Quiet}" FontSize="15" Margin="0,6,0,0" Visibility="{Binding ReleasedLine, Converter={StaticResource Show}}" />
+                            <TextBlock Text="{Binding ReleasedLine}" Style="{StaticResource Quiet}" Margin="0,4,0,0" Visibility="{Binding ReleasedLine, Converter={StaticResource Show}}" />
                             </StackPanel>
                         </local:Hero>
                         <TextBlock Text="{Binding Major}" Style="{StaticResource Body}" Margin="0,0,0,24" Visibility="{Binding Major, Converter={StaticResource Show}}" />

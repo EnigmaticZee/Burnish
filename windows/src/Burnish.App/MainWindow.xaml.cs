@@ -37,14 +37,14 @@ namespace Burnish.App
             if (IsGlass) Shade.Visibility = Visibility.Collapsed;
             WindowChrome.SetWindowChrome(this, new WindowChrome
             {
-                CaptionHeight = 74, CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false,
+                CaptionHeight = 63, CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false,
                 ResizeBorderThickness = new Thickness(Around + 5), GlassFrameThickness = new Thickness(IsGlass ? -1 : 0),
             });
             // On a small screen, open as large as fits instead of running off the edge.
             var screen = SystemParameters.WorkArea;
-            MinWidth = Math.Min(960 + 2 * Around, screen.Width);
-            MinHeight = Math.Min(560 + 2 * Around, screen.Height);
-            InnerSize = new Size(1120, 720);
+            MinWidth = Math.Min(860 + 2 * Around, screen.Width);
+            MinHeight = Math.Min(520 + 2 * Around, screen.Height);
+            InnerSize = new Size(1000, 660);
             Dress();
             Shape();
 

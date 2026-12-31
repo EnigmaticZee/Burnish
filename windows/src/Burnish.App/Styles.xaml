@@ -39,49 +39,49 @@
 
     <!-- Words -->
     <Style x:Key="Title" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="40" />
+        <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style x:Key="Heading" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Margin" Value="0,0,0,6" />
     </Style>
     <Style x:Key="Body" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="17" />
-        <Setter Property="LineHeight" Value="25" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="21" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="MaxWidth" Value="560" />
+        <Setter Property="MaxWidth" Value="520" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
     <Style x:Key="Name" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style x:Key="Quiet" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource BoxMuted}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style x:Key="Small" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource Muted}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
     <!-- Buttons -->
     <Style x:Key="SoftButton" TargetType="Button">
-        <Setter Property="Height" Value="44" />
-        <Setter Property="Padding" Value="22,0" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Background" Value="{DynamicResource Soft}" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="local:Round.Corner" Value="22" />
+        <Setter Property="local:Round.Corner" Value="18" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -100,29 +100,29 @@
         </Setter>
     </Style>
     <Style x:Key="AmberButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
-        <Setter Property="Height" Value="48" />
-        <Setter Property="Padding" Value="26,0" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Background" Value="{DynamicResource Amber}" />
         <Setter Property="Foreground" Value="{DynamicResource OnAmber}" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="local:Round.Corner" Value="24" />
+        <Setter Property="local:Round.Corner" Value="19" />
     </Style>
     <Style x:Key="AmberBarButton" TargetType="Button" BasedOn="{StaticResource AmberButton}">
-        <Setter Property="Height" Value="52" />
-        <Setter Property="local:Round.Corner" Value="26" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="local:Round.Corner" Value="20" />
     </Style>
     <Style x:Key="QuietBarButton" TargetType="Button" BasedOn="{StaticResource AmberBarButton}">
-        <Setter Property="Padding" Value="24,0" />
+        <Setter Property="Padding" Value="18,0" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Background" Value="{DynamicResource BarButton}" />
         <Setter Property="Foreground" Value="{DynamicResource BarInk}" />
     </Style>
     <!-- A round button. Content is the drawing in it. -->
     <Style x:Key="RoundButton" TargetType="Button">
-        <Setter Property="Width" Value="34" />
-        <Setter Property="Height" Value="34" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Template">
@@ -131,7 +131,7 @@
                     <Grid>
                         <Ellipse Fill="{DynamicResource Pill}" Stroke="{DynamicResource ContrastLine}" />
                         <Ellipse x:Name="Over" Fill="{DynamicResource Hover}" Visibility="Collapsed" />
-                        <Viewbox Width="16" Height="16"><Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Sketch}" /></Viewbox>
+                        <Viewbox Width="15" Height="15"><Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Sketch}" /></Viewbox>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Over" Property="Visibility" Value="Visible" /></Trigger>
@@ -145,8 +145,8 @@
     <!-- The tabs: Content is the name, Tag the count -->
     <Style x:Key="Tab" TargetType="RadioButton">
         <Setter Property="GroupName" Value="Nav" />
-        <Setter Property="Height" Value="36" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Muted}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
@@ -156,13 +156,13 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Grid Background="Transparent">
                         <Grid x:Name="Shade" Visibility="Collapsed">
-                            <local:Shadow Corner="18" Spread="2" />
-                            <Border CornerRadius="18" Background="{DynamicResource PillOn}" />
+                            <local:Shadow Corner="16" Spread="2" />
+                            <Border CornerRadius="16" Background="{DynamicResource PillOn}" />
                         </Grid>
-                        <Border x:Name="Back" CornerRadius="18" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
-                            <StackPanel Orientation="Horizontal" Margin="15,0" VerticalAlignment="Center">
+                        <Border x:Name="Back" CornerRadius="16" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
                                 <ContentPresenter RecognizesAccessKey="False" />
-                                <TextBlock x:Name="Count" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Muted}" FontWeight="Normal" Margin="7,0,0,0"
+                                <TextBlock x:Name="Count" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Muted}" FontWeight="Normal" Margin="6,0,0,0"
                                            Visibility="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Show}}" />
                             </StackPanel>
                         </Border>
@@ -181,8 +181,8 @@
     </Style>
     <Style x:Key="RoundTab" TargetType="RadioButton">
         <Setter Property="GroupName" Value="Nav" />
-        <Setter Property="Width" Value="34" />
-        <Setter Property="Height" Value="34" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
         <Setter Property="Template">
@@ -191,7 +191,7 @@
                     <Grid>
                         <Ellipse x:Name="Back" Fill="{DynamicResource Pill}" Stroke="{DynamicResource ContrastLine}" />
                         <Ellipse x:Name="Over" Fill="{DynamicResource Hover}" Visibility="Collapsed" />
-                        <Viewbox Width="16" Height="16"><Path x:Name="Drawing" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Sketch}" /></Viewbox>
+                        <Viewbox Width="15" Height="15"><Path x:Name="Drawing" Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Sketch}" /></Viewbox>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Over" Property="Visibility" Value="Visible" /></Trigger>
@@ -208,12 +208,12 @@
 
     <!-- Rows in a list. The picked one is grey, whichever app it is. -->
     <Style x:Key="Row" TargetType="ListBoxItem">
-        <Setter Property="Height" Value="72" />
+        <Setter Property="Height" Value="58" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-        <Setter Property="local:Round.Corner" Value="20" />
+        <Setter Property="local:Round.Corner" Value="16" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
@@ -232,21 +232,21 @@
         </Setter>
     </Style>
     <Style x:Key="LowRow" TargetType="ListBoxItem" BasedOn="{StaticResource Row}">
-        <Setter Property="Height" Value="59" />
-        <Setter Property="local:Round.Corner" Value="16" />
+        <Setter Property="Height" Value="50" />
+        <Setter Property="local:Round.Corner" Value="14" />
     </Style>
     <!-- The groups in Settings -->
     <Style x:Key="Group" TargetType="ListBoxItem">
-        <Setter Property="Height" Value="56" />
-        <Setter Property="Padding" Value="20,0" />
-        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Back" CornerRadius="18" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="Back" CornerRadius="14" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
                         <ContentPresenter VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -285,8 +285,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent">
-                        <Ellipse x:Name="Ring" Width="24" Height="24" StrokeThickness="2" Stroke="{DynamicResource Ring}" />
-                        <Viewbox x:Name="Mark" Width="16" Height="16" Visibility="Collapsed"><Path Data="{StaticResource Tick}" Style="{StaticResource Sketch}" Stroke="{DynamicResource OnAmber}" StrokeThickness="3" /></Viewbox>
+                        <Ellipse x:Name="Ring" Width="20" Height="20" StrokeThickness="1.6" Stroke="{DynamicResource Ring}" />
+                        <Viewbox x:Name="Mark" Width="13" Height="13" Visibility="Collapsed"><Path Data="{StaticResource Tick}" Style="{StaticResource Sketch}" Stroke="{DynamicResource OnAmber}" StrokeThickness="3" /></Viewbox>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
@@ -302,16 +302,16 @@
 
     <!-- A setting with a switch. Content is its name, Tag the line under it. -->
     <Style x:Key="Switch" TargetType="CheckBox">
-        <Setter Property="MinHeight" Value="69" />
+        <Setter Property="MinHeight" Value="58" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <DockPanel Background="Transparent">
-                        <Grid DockPanel.Dock="Right" Width="50" Height="30" VerticalAlignment="Center" Margin="24,0,0,0">
-                            <Border x:Name="Back" CornerRadius="15" Background="{DynamicResource SwitchOff}" />
-                            <Ellipse x:Name="Knob" Width="22" Height="22" Margin="4,0" HorizontalAlignment="Left" Fill="White" />
+                        <Grid DockPanel.Dock="Right" Width="40" Height="24" VerticalAlignment="Center" Margin="24,0,0,0">
+                            <Border x:Name="Back" CornerRadius="12" Background="{DynamicResource SwitchOff}" />
+                            <Ellipse x:Name="Knob" Width="18" Height="18" Margin="3,0" HorizontalAlignment="Left" Fill="White" />
                         </Grid>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Name}" TextWrapping="Wrap" />
@@ -334,19 +334,19 @@
 
     <!-- One answer to a question. Content is the answer, Tag the line under it. -->
     <Style x:Key="Answer" TargetType="RadioButton">
-        <Setter Property="MinHeight" Value="72" />
-        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="MinHeight" Value="60" />
+        <Setter Property="Margin" Value="0,0,0,8" />
         <Setter Property="Background" Value="{DynamicResource Soft}" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border CornerRadius="20" BorderThickness="1" BorderBrush="{DynamicResource Outline}" Background="{TemplateBinding Background}" Padding="19,11">
+                    <Border CornerRadius="16" BorderThickness="1" BorderBrush="{DynamicResource Outline}" Background="{TemplateBinding Background}" Padding="16,9">
                         <DockPanel>
-                            <Grid DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,16,0" VerticalAlignment="Center">
-                                <Ellipse x:Name="Ring" StrokeThickness="2" Stroke="{DynamicResource Ring}" />
-                                <Ellipse x:Name="Dot" Width="10" Height="10" Fill="{DynamicResource OnAmber}" Visibility="Collapsed" />
+                            <Grid DockPanel.Dock="Left" Width="20" Height="20" Margin="0,0,14,0" VerticalAlignment="Center">
+                                <Ellipse x:Name="Ring" StrokeThickness="1.6" Stroke="{DynamicResource Ring}" />
+                                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{DynamicResource OnAmber}" Visibility="Collapsed" />
                             </Grid>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Name}" TextWrapping="Wrap" />
@@ -371,7 +371,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
-                    <Border x:Name="Back" CornerRadius="12" Padding="14,9" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter /></Border>
+                    <Border x:Name="Back" CornerRadius="10" Padding="12,7" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter /></Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="Back" Property="Background" Value="{DynamicResource Hover}" />
@@ -383,9 +383,9 @@
         </Setter>
     </Style>
     <Style TargetType="ComboBox">
-        <Setter Property="MinWidth" Value="120" />
-        <Setter Property="Height" Value="44" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinWidth" Value="110" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource Ink}" />
@@ -400,17 +400,17 @@
                         <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border CornerRadius="22" BorderThickness="1" BorderBrush="{DynamicResource Outline}" Background="{DynamicResource Soft}">
+                                    <Border CornerRadius="18" BorderThickness="1" BorderBrush="{DynamicResource Outline}" Background="{DynamicResource Soft}">
                                         <Path Data="{StaticResource Chevron}" Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0" />
+                                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0" />
                                     </Border>
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
                         <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                          Margin="20,0,42,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                          Margin="16,0,36,0" VerticalAlignment="Center" IsHitTestVisible="False" />
                         <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-                            <Border MinWidth="{TemplateBinding ActualWidth}" Margin="0,6,0,0" Padding="6" CornerRadius="18" BorderThickness="1"
+                            <Border MinWidth="{TemplateBinding ActualWidth}" Margin="0,6,0,0" Padding="5" CornerRadius="15" BorderThickness="1"
                                     BorderBrush="{DynamicResource Outline}" Background="{DynamicResource Menu}">
                                 <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
                             </Border>
@@ -449,14 +449,14 @@
     </Style>
 
     <Style x:Key="Meter" TargetType="ProgressBar">
-        <Setter Property="Height" Value="12" />
+        <Setter Property="Height" Value="8" />
         <Setter Property="Maximum" Value="1" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" CornerRadius="6" Background="{DynamicResource Track}" />
-                        <Border x:Name="PART_Indicator" CornerRadius="6" Background="{DynamicResource Progress}" HorizontalAlignment="Left" />
+                        <Border x:Name="PART_Track" CornerRadius="4" Background="{DynamicResource Track}" />
+                        <Border x:Name="PART_Indicator" CornerRadius="4" Background="{DynamicResource Progress}" HorizontalAlignment="Left" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -465,27 +465,27 @@
 
     <!-- The big box, and the dark bar under a list -->
     <Style x:Key="BigBox" TargetType="Border">
-        <Setter Property="CornerRadius" Value="24" />
+        <Setter Property="CornerRadius" Value="20" />
         <Setter Property="Background" Value="{DynamicResource Box}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Rim}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style x:Key="DarkBar" TargetType="Border">
-        <Setter Property="Height" Value="70" />
+        <Setter Property="Height" Value="56" />
         <Setter Property="Margin" Value="0,10,0,0" />
-        <Setter Property="Padding" Value="27,0,8,0" />
-        <Setter Property="CornerRadius" Value="35" />
+        <Setter Property="Padding" Value="22,0,7,0" />
+        <Setter Property="CornerRadius" Value="28" />
         <Setter Property="Background" Value="{DynamicResource Bar}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ContrastLine}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="DockPanel.Dock" Value="Bottom" />
     </Style>
     <Style x:Key="BarTitle" TargetType="TextBlock" BasedOn="{StaticResource Name}">
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{DynamicResource BarInk}" />
     </Style>
     <Style x:Key="BarLine" TargetType="TextBlock" BasedOn="{StaticResource Small}">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource BarMuted}" />
     </Style>
 
@@ -494,10 +494,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:Hero">
-                    <Grid MinHeight="184" Margin="0,0,0,26">
-                        <Image Source="{Binding LargeIcon}" Width="{Binding LargeSize}" Height="{Binding LargeSize}" Margin="0,2,4,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
-                        <StackPanel Margin="0,22,190,0">
-                            <TextBlock Text="{TemplateBinding Title}" FontSize="{TemplateBinding TitleSize}" LineHeight="{TemplateBinding TitleLine}" LineStackingStrategy="BlockLineHeight" FontWeight="Bold" TextWrapping="Wrap" Margin="-2,0,0,14" />
+                    <Grid MinHeight="92" Margin="0,0,0,24">
+                        <Image Source="{Binding LargeIcon}" Width="{Binding LargeSize}" Height="{Binding LargeSize}" HorizontalAlignment="Right" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel Margin="0,8,112,0">
+                            <TextBlock Text="{TemplateBinding Title}" FontSize="26" LineHeight="32" MaxHeight="96" LineStackingStrategy="BlockLineHeight" FontWeight="Bold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
                             <ContentPresenter />
                         </StackPanel>
                     </Grid>
@@ -508,16 +508,16 @@
 
     <!-- What's new, one point to a line -->
     <DataTemplate x:Key="Note">
-        <DockPanel Margin="0,5">
-            <Ellipse DockPanel.Dock="Left" Width="5" Height="5" Margin="4,10,19,0" VerticalAlignment="Top" Fill="{DynamicResource Ink}" />
+        <DockPanel Margin="0,3">
+            <Ellipse DockPanel.Dock="Left" Width="4" Height="4" Margin="3,9,13,0" VerticalAlignment="Top" Fill="{DynamicResource Ink}" />
             <TextBlock Text="{Binding}" Style="{StaticResource Body}" />
         </DockPanel>
     </DataTemplate>
 
     <!-- An app in a list: icon, name, a line under it, a word at the end -->
     <DataTemplate x:Key="AppRow">
-        <DockPanel Margin="15,0,17,0">
-            <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="46" Height="46" Margin="0,0,20,0" RenderOptions.BitmapScalingMode="HighQuality" />
+        <DockPanel Margin="12,0,14,0">
+            <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="36" Height="36" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" />
             <TextBlock DockPanel.Dock="Right" Text="{Binding Label}" Style="{StaticResource Small}" Margin="10,0,0,0" VerticalAlignment="Center" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="{Binding Name}" Style="{StaticResource Name}" />
@@ -526,11 +526,11 @@
         </DockPanel>
     </DataTemplate>
     <DataTemplate x:Key="LowAppRow">
-        <DockPanel Margin="13,0,17,0">
-            <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="37" Height="37" Margin="0,0,16,0" RenderOptions.BitmapScalingMode="HighQuality" />
+        <DockPanel Margin="12,0,14,0">
+            <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="30" Height="30" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" />
             <TextBlock DockPanel.Dock="Right" Text="{Binding Label}" Style="{StaticResource Small}" Margin="10,0,0,0" VerticalAlignment="Center" />
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{Binding Name}" Style="{StaticResource Name}" FontSize="16" />
+                <TextBlock Text="{Binding Name}" Style="{StaticResource Name}" />
                 <TextBlock Text="{Binding RowLine}" Style="{StaticResource Small}" />
             </StackPanel>
         </DockPanel>

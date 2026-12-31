@@ -2,20 +2,20 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Burnish.App"
-        Title="How should updates install?" Width="716" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize"
+        Title="How should updates install?" Width="596" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="Transparent" Foreground="{DynamicResource Ink}"
         FontFamily="{StaticResource AppFont}" UseLayoutRounding="True">
     <Grid Margin="28">
         <local:Shadow Corner="28" Spread="24" />
         <Border CornerRadius="28" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Win}">
-            <StackPanel Margin="43,37,43,33">
-                <Image x:Name="Bell" Width="84" Height="84" HorizontalAlignment="Left" Margin="-2,0,0,14" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="How should updates install?" Style="{StaticResource Title}" FontSize="38" />
-                <TextBlock Text="Either way, every download is checked before anything runs. You can change this in Settings." Style="{StaticResource Body}" Foreground="{DynamicResource Muted}" Margin="0,12,0,24" />
+            <StackPanel Margin="32,28,32,26">
+                <Image x:Name="Bell" Width="60" Height="60" HorizontalAlignment="Left" Margin="-2,0,0,14" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="How should updates install?" Style="{StaticResource Title}" />
+                <TextBlock Text="Either way, every download is checked before anything runs. You can change this in Settings." Style="{StaticResource Body}" Foreground="{DynamicResource Muted}" Margin="0,8,0,18" />
                 <RadioButton x:Name="RunThem" IsChecked="True" GroupName="Install" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
                 <RadioButton GroupName="Install" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                    <Button Content="Not now" IsCancel="True" Style="{StaticResource SoftButton}" Height="48" local:Round.Corner="24" Margin="0,0,12,0" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                    <Button Content="Not now" IsCancel="True" Style="{StaticResource SoftButton}" Height="38" local:Round.Corner="19" Margin="0,0,12,0" />
                     <Button Content="Continue" IsDefault="True" Click="Continue" Style="{StaticResource AmberButton}" />
                 </StackPanel>
             </StackPanel>

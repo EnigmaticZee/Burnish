@@ -3,14 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Burnish.App">
     <Grid Margin="22,0,18,18">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="372" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="320" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
         <DockPanel Margin="0,4,0,0">
-            <Border DockPanel.Dock="Top" Height="46" Margin="0,0,0,8" CornerRadius="23" Background="{DynamicResource Pill}" BorderBrush="{DynamicResource ContrastLine}" BorderThickness="1">
-                <Grid Margin="17,0">
-                    <Viewbox Width="18" Height="18" HorizontalAlignment="Left"><Path Data="{StaticResource Search}" Style="{StaticResource Sketch}" /></Viewbox>
-                    <TextBlock Text="{Binding SearchHint}" Style="{StaticResource Small}" FontSize="16" Margin="28,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+            <Border DockPanel.Dock="Top" Height="38" Margin="0,0,0,8" CornerRadius="19" Background="{DynamicResource Pill}" BorderBrush="{DynamicResource ContrastLine}" BorderThickness="1">
+                <Grid Margin="14,0">
+                    <Viewbox Width="16" Height="16" HorizontalAlignment="Left"><Path Data="{StaticResource Search}" Style="{StaticResource Sketch}" /></Viewbox>
+                    <TextBlock Text="{Binding SearchHint}" Style="{StaticResource Small}" FontSize="14" Margin="26,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                Visibility="{Binding Search, Converter={StaticResource Show}, ConverterParameter=not}" />
-                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search installed apps" Margin="26,0,0,0" FontSize="16"
+                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search installed apps" Margin="24,0,0,0" FontSize="14"
                              Background="Transparent" Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource Ink}" BorderThickness="0" VerticalContentAlignment="Center" />
                 </Grid>
             </Border>
@@ -26,25 +26,25 @@
             <ListBox Style="{StaticResource Rows}" ItemContainerStyle="{StaticResource LowRow}" ItemTemplate="{StaticResource LowAppRow}" ItemsSource="{Binding Installed}" SelectedItem="{Binding InstalledApp, Mode=TwoWay}" AutomationProperties.Name="Installed apps" />
         </DockPanel>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" Visibility="{Binding InstalledApp, Converter={StaticResource Show}, ConverterParameter=not}">
-            <StackPanel Margin="43,61,43,29">
-                <TextBlock Text="{Binding NoneTitle}" Style="{StaticResource Title}" FontSize="44" />
-                <TextBlock Text="{Binding NoneText}" Style="{StaticResource Body}" Margin="0,14,0,0" MaxWidth="460" />
+            <StackPanel Margin="32,32,32,24">
+                <TextBlock Text="{Binding NoneTitle}" Style="{StaticResource Title}" />
+                <TextBlock Text="{Binding NoneText}" Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="420" />
             </StackPanel>
         </Border>
         <Border Grid.Column="2" Style="{StaticResource BigBox}" DataContext="{Binding InstalledApp}" Background="{Binding Box}" Visibility="{Binding Converter={StaticResource Show}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Bottom" Margin="43,0,43,29">
+                <DockPanel DockPanel.Dock="Bottom" Margin="32,0,32,24">
                     <Button Content="Ask me about this app again" Command="{Binding DataContext.AskAgain, RelativeSource={RelativeSource AncestorType=UserControl}}" HorizontalAlignment="Left" Style="{StaticResource SoftButton}" Visibility="{Binding WasAnswered, Converter={StaticResource Show}}" />
                 </DockPanel>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,16,6,8">
-                    <StackPanel Margin="43,23,37,8">
+                    <StackPanel Margin="32,14,26,8">
                         <local:Hero Title="{Binding Name}">
-                            <TextBlock Text="{Binding InstalledLine}" Style="{StaticResource Quiet}" FontSize="17" />
+                            <TextBlock Text="{Binding InstalledLine}" Style="{StaticResource Quiet}" />
                         </local:Hero>
-                        <DockPanel Margin="0,14,0,30" Visibility="{Binding CanHaveUpdates, Converter={StaticResource Show}}">
+                        <DockPanel Margin="0,4,0,24" Visibility="{Binding CanHaveUpdates, Converter={StaticResource Show}}">
                             <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding DataContext.Settings.Policies, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectedValue="{Binding Policy}" AutomationProperties.Name="When there's an update" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="When there's an update" FontSize="18" FontWeight="Bold" />
+                                <TextBlock Text="When there's an update" FontSize="15" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding PolicyLine}" Style="{StaticResource Quiet}" />
                             </StackPanel>
                         </DockPanel>
@@ -53,11 +53,11 @@
                             <ItemsControl ItemsSource="{Binding Past}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Height="58">
+                                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Height="44">
                                             <DockPanel>
-                                                <TextBlock DockPanel.Dock="Left" Width="150" Text="{Binding When}" Style="{StaticResource Quiet}" FontSize="16" VerticalAlignment="Center" />
-                                                <TextBlock DockPanel.Dock="Right" Text="In use" Style="{StaticResource Quiet}" FontSize="15" VerticalAlignment="Center" Visibility="{Binding InUse, Converter={StaticResource Show}}" />
-                                                <TextBlock Text="{Binding Version}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock DockPanel.Dock="Left" Width="130" Text="{Binding When}" Style="{StaticResource Quiet}" FontSize="14" VerticalAlignment="Center" />
+                                                <TextBlock DockPanel.Dock="Right" Text="In use" Style="{StaticResource Quiet}" VerticalAlignment="Center" Visibility="{Binding InUse, Converter={StaticResource Show}}" />
+                                                <TextBlock Text="{Binding Version}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </DockPanel>
                                         </Border>
                                     </DataTemplate>

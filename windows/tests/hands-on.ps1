@@ -361,7 +361,7 @@ Choose (Find $p 'Updates')
 $size = (Window-Of $p).GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern)
 $size.Resize(100, 100); Start-Sleep 1; Shot 'smallest'
 $b = [Windows.Forms.SystemInformation]::WorkingArea
-$size.Move(0, 0); $size.Resize([math]::Max(1016, $b.Width / 2), $b.Height); Start-Sleep 1; Shot 'half-the-screen'
+$size.Move(0, 0); $size.Resize([math]::Max(916, $b.Width / 2), $b.Height); Start-Sleep 1; Shot 'half-the-screen'
 Add-Type -Namespace Native -Name Contrast -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Setting { public int Size, Flags; public string Scheme; }
 [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SystemParametersInfoW")] public static extern bool Set(uint what, int size, ref Setting value, uint how);

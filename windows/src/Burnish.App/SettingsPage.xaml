@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Burnish.App">
     <Grid Margin="22,0,18,18">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="272" /><ColumnDefinition Width="18" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
         <ListBox x:Name="Groups" Style="{StaticResource Rows}" ItemContainerStyle="{StaticResource Group}" SelectedIndex="0" Margin="0,4,0,0" AutomationProperties.Name="Settings groups">
             <ListBoxItem Content="General" AutomationProperties.Name="General" />
             <ListBoxItem Content="Installing" AutomationProperties.Name="Installing" />
@@ -12,7 +12,7 @@
         </ListBox>
         <Border Grid.Column="2" Style="{StaticResource BigBox}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContext="{Binding Settings}" Margin="0,16,6,16">
-                <Grid Margin="43,14,37,8">
+                <Grid Margin="32,8,26,8">
                     <StackPanel>
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
@@ -21,13 +21,13 @@
                             </Style>
                         </StackPanel.Style>
                         <TextBlock Text="General" Style="{StaticResource Title}" Margin="0,0,0,14" />
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="70">
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
                                 <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Times}" SelectedValue="{Binding CheckEvery}" AutomationProperties.Name="Check for updates" />
                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Check for updates" Style="{StaticResource Name}" /></StackPanel>
                             </DockPanel>
                         </Border>
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="70">
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
                                 <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Looks}" SelectedValue="{Binding Look}" AutomationProperties.Name="Look" />
                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Look" Style="{StaticResource Name}" /></StackPanel>
@@ -49,7 +49,7 @@
                         <RadioButton GroupName="Installers" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." IsChecked="{Binding RunThem, Mode=OneWay}" Checked="ChooseRun" Style="{StaticResource Answer}" />
                         <RadioButton GroupName="Installers" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." IsChecked="{Binding ShowThem, Mode=OneWay}" Checked="ChooseShow" Style="{StaticResource Answer}" Margin="0,0,0,16" />
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Update apps without asking" Tag="Never major upgrades, which may cost money" IsChecked="{Binding WithoutAsking}" Style="{StaticResource Switch}" /></Border>
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="70">
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
                                 <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Waits}" SelectedValue="{Binding Wait}" AutomationProperties.Name="Wait after a release" />
                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Wait after a release" Style="{StaticResource Name}" /><TextBlock Text="Gives bad releases time to be caught" Style="{StaticResource Quiet}" /></StackPanel>
@@ -65,20 +65,20 @@
                             </Style>
                         </StackPanel.Style>
                         <TextBlock Text="Where Burnish looks" Style="{StaticResource Title}" Margin="0,0,0,14" />
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="70">
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="Always on" Style="{StaticResource Quiet}" FontSize="15" VerticalAlignment="Center" />
+                                <TextBlock DockPanel.Dock="Right" Text="Always on" Style="{StaticResource Quiet}" VerticalAlignment="Center" />
                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Microsoft's app catalogue" Style="{StaticResource Name}" /><TextBlock Text="Most updates are found here" Style="{StaticResource Quiet}" /></StackPanel>
                             </DockPanel>
                         </Border>
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="70">
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="Always on" Style="{StaticResource Quiet}" FontSize="15" VerticalAlignment="Center" />
+                                <TextBlock DockPanel.Dock="Right" Text="Always on" Style="{StaticResource Quiet}" VerticalAlignment="Center" />
                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Each app's own update address" Style="{StaticResource Name}" /><TextBlock Text="Asks the app's maker directly" Style="{StaticResource Quiet}" /></StackPanel>
                             </DockPanel>
                         </Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Community fixes" Tag="Corrections from Burnish's GitHub page, once a day" IsChecked="{Binding Community}" Style="{StaticResource Switch}" /></Border>
-                        <TextBlock Text="What leaves this PC" Style="{StaticResource Heading}" Margin="0,34,0,8" />
+                        <TextBlock Text="What leaves this PC" Style="{StaticResource Heading}" Margin="0,26,0,6" />
                         <TextBlock Text="Only what it takes to ask for updates. No account, no analytics, no crash reports. Logs stay on this PC." Style="{StaticResource Body}" />
                     </StackPanel>
                     <StackPanel>
@@ -88,10 +88,10 @@
                                 <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=Groups}" Value="3"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <Image x:Name="Bell" Width="168" Height="168" Margin="0,24,0,0" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
-                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource Title}" FontSize="44" Margin="0,30,0,8" />
-                        <TextBlock Text="Made by Polite Owl, part of Observant Systems" Style="{StaticResource Quiet}" FontSize="17" />
-                        <Button Content="Save diagnostics" Click="SaveDiagnostics" Style="{StaticResource SoftButton}" HorizontalAlignment="Left" Margin="0,30,0,0" />
+                        <Image x:Name="Bell" Width="88" Height="88" Margin="-2,8,0,0" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource Title}" Margin="0,16,0,4" />
+                        <TextBlock Text="Made by Polite Owl, part of Observant Systems" Style="{StaticResource Quiet}" />
+                        <Button Content="Save diagnostics" Click="SaveDiagnostics" Style="{StaticResource SoftButton}" HorizontalAlignment="Left" Margin="0,22,0,0" />
                     </StackPanel>
                 </Grid>
             </ScrollViewer>

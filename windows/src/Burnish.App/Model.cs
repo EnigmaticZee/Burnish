@@ -107,7 +107,7 @@ namespace Burnish.App
             }
         }
         /// <summary>A small picture stays small: stretched to full size it would be a blur.</summary>
-        public double LargeSize => large == null ? (icon == null || App.IconPath + App.ProgramPath != "" ? 168 : 96) : real >= 128 ? 168 : 96;
+        public double LargeSize => large == null || real >= 88 ? 88 : 56;
         /// <summary>For the pictures: one drawing for both sizes.</summary>
         public void UsePicture(ImageSource picture) { large = picture; real = 256; Icon = picture; }
 
