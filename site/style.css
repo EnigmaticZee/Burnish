@@ -377,9 +377,8 @@ h1{font-weight:720;letter-spacing:-.042em;word-spacing:.04em;line-height:1.01}
 .us strong{font-size:clamp(34px,3.6vw,46px);letter-spacing:-.045em;line-height:1;margin:auto 0}
 .us b{padding:0}
 .us .stamp{background:none;border:2px dashed color-mix(in srgb,var(--ink) 28%,transparent);outline:0}
-.ask{padding-bottom:90px}
-.ask details{max-width:820px}
-.ask h2{font-size:clamp(34px,4.2vw,54px);font-weight:720;letter-spacing:-.04em;margin-bottom:24px}
+.ask{padding-bottom:90px;display:grid;grid-template-columns:5fr 7fr;gap:50px;align-items:start}
+.ask h2{font-size:clamp(34px,4.2vw,54px);font-weight:720;letter-spacing:-.04em}
 .shelf>section{padding-bottom:40px}
 .shelf section>p{margin-bottom:0}
 .path{--i:92px;--s:54px;display:flex;align-items:flex-start;margin:auto 0;padding:56px 0 74px}
@@ -448,7 +447,8 @@ body>footer{padding:44px 0 60px;color:var(--quiet);font-size:15px}
 .mail{grid-template-columns:1fr 1fr}
 .mail>.us{grid-column:1/-1;grid-row:auto}
 .us strong{margin:18px 0}
-.hero,.vows{grid-template-columns:minmax(0,1fr)}
+.hero,.vows,.ask{grid-template-columns:minmax(0,1fr)}
+.ask{gap:24px}
 .hero{gap:44px;padding-top:26px;padding-bottom:70px}
 .s7,.s5{grid-column:span 12}
 .nav a:not(.logo){display:none}}
