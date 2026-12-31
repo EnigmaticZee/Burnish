@@ -38,7 +38,8 @@ function On-Screen($pattern, $class) {
   }
 }
 function Place($what, $e) { $r = $e.Current.BoundingRectangle; "$what $($r.Left) $($r.Top) $($r.Width) $($r.Height)" | Tee-Object -Append hands-on\places.txt | Write-Host }
-Remove-Item "$env:LOCALAPPDATA\Burnish\choices.json" -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Burnish" | Out-Null
+[IO.File]::WriteAllText("$env:LOCALAPPDATA\Burnish\choices.json", '{"RunInstallers":true}') # Silent updates on, everything else as it comes
 foreach ($light in 1, 0) {
   $theme = if ($light) { 'pale' } else { 'dark' }
   Set-ItemProperty $themes AppsUseLightTheme $light -Type DWord
