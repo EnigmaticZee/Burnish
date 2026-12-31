@@ -43,6 +43,9 @@
     "%@ goes to the Trash." : {
 
     },
+    "%@ has a signing key, but only its own feed signs with it. The other checks carry the weight." : {
+
+    },
     "%@ has moved or changed since Burnish checked it. Check again." : {
 
     },
@@ -1141,6 +1144,9 @@
 
     },
     "No update" : {
+
+    },
+    "No update signature here" : {
 
     },
     "No update signing key" : {

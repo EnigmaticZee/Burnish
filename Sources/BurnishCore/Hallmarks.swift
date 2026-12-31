@@ -133,6 +133,9 @@ extension AppCheckResult {
                            detail: String(localized: "The download must carry a signature made with the key \(app.name) trusts."))
                 : Hallmark(kind: .signature, state: .caution, title: String(localized: "Missing the developer's signature"),
                            detail: String(localized: "\(app.name) expects signed updates and this one isn't, so Burnish will refuse it.")))
+        } else if app.sparklePublicEDKey != nil {
+            marks.append(Hallmark(kind: .signature, state: .notAvailable, title: String(localized: "No update signature here"),
+                                  detail: String(localized: "\(app.name) has a signing key, but only its own feed signs with it. The other checks carry the weight.")))
         } else {
             marks.append(Hallmark(kind: .signature, state: .notAvailable, title: String(localized: "No update signing key"),
                                   detail: String(localized: "\(app.name) doesn't pin one, so the other checks carry the weight.")))

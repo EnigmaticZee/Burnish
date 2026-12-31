@@ -41,6 +41,18 @@ import Versions
         #expect(states(outdated(app(edKey: "key"), release: release).hallmarks(homebrew: .showOnly))[.signature] == .caution)
     }
 
+    @Test func aKeyTheAppPinsIsNeverDeniedWhenAnotherSourceHasTheUpdate() throws {
+        for source in [SourceKind.homebrew, .github, .electron] {
+            let release = Release(source: source, version: VersionPair(short: "1.1"), basis: .shortVersion,
+                                  downloadURL: URL(string: "https://dl.example.com/Tool-1.1.dmg"), sha256: "abc")
+            let pinned = try #require(outdated(app(edKey: "key"), release: release).hallmarks(homebrew: .showOnly).first { $0.kind == .signature })
+            #expect(pinned.state == .notAvailable)
+            #expect(!pinned.detail.contains("doesn't pin"), "it does pin one; this source just doesn't sign with it")
+            let without = try #require(outdated(app(), release: release).hallmarks(homebrew: .showOnly).first { $0.kind == .signature })
+            #expect(without.detail.contains("doesn't pin"))
+        }
+    }
+
     @Test func homebrewWithAChecksumAndAMajorUpgrade() {
         let release = Release(source: .homebrew, version: VersionPair(short: "2.0"), basis: .shortVersion,
                               downloadURL: URL(string: "https://dl.example.com/Tool-2.0.dmg"), sha256: "abc", caskToken: "tool")
