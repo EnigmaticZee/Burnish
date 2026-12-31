@@ -12,7 +12,7 @@ namespace Burnish.App
     /// <summary>An installed app's own icon, large enough to look sharp, or Windows' plain one.</summary>
     static class Icons
     {
-        const int Size = 128; // sharp where it's shown largest, and small enough to keep a hundred of them
+        const int Size = 96; // sharp where it's shown largest, and small enough to keep a hundred of them
 
         public static ImageSource For(InstalledApp app)
         {

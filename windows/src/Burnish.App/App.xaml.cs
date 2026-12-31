@@ -48,8 +48,7 @@ namespace Burnish.App
             var choices = Choices.Load(path);
             Theme.Follow(this, choices.Look);
             model = new Model(choices, path) { AskHowToInstall = AskHowToInstall };
-            popup = new TrayPopup(model, ShowWindow);
-            tray = new TrayIcon(popup.Toggle, ShowWindow, () => _ = model.CheckAsync(), Quit);
+            tray = new TrayIcon(() => (popup ?? (popup = new TrayPopup(model, ShowWindow))).Toggle(), ShowWindow, () => _ = model.CheckAsync(), Quit);
             model.News += tray.Announce;
             model.PropertyChanged += (s, args) => { if (string.IsNullOrEmpty(args.PropertyName)) tray.Say("Burnish: " + model.PopupTitle); };
 
