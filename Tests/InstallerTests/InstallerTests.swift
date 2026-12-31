@@ -955,6 +955,20 @@ actor Counter {
         }
     }
 
+    /// The slow formats are uncompressed into a second image first, which mustn't stay behind.
+    @Test func lzmaAndBzip2ImagesOpenAndLeaveNothingBehind() async throws {
+        for format in ["ULMO", "UDBZ"] {
+            #expect(Unpacker.isSlowToRead(format))
+            let h = try Harness()
+            let image = try Self.diskImage(of: try Self.source(in: h), format: format, in: h)
+            let staging = try await Self.open(image, in: h).staging
+            #expect(Self.contains(staging, "Fixture.app"))
+            let left = try FileManager.default.contentsOfDirectory(atPath: staging.deletingLastPathComponent().path)
+            #expect(!left.contains { $0.hasPrefix("uncompressed-") })
+        }
+        #expect(!Unpacker.isSlowToRead("UDZO") && !Unpacker.isSlowToRead(nil))
+    }
+
     @Test func anImageLeftAttachedWithNothingMountedIsLetGo() async throws {
         // What a refused attach leaves behind since macOS 27.2: the image attached, nothing mounted,
         // and every further try refused until it's let go.

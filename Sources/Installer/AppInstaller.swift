@@ -196,6 +196,7 @@ public struct AppInstaller: Sendable {
             return await openPackage(file, teamID: installedTeam, name: name, refuse: { refuse($0, $1) })
         }
         let staging = job.appendingPathComponent("staging", isDirectory: true)
+        progress(.unpacking)
         let openedAs: ArchiveKind
         do {
             openedAs = try await env.unpacker.open(file, detected: kind, into: staging)
@@ -208,6 +209,7 @@ public struct AppInstaller: Sendable {
             log.notice("Opened \(name, privacy: .public) as \(String(describing: openedAs), privacy: .public) after reading it as \(String(describing: kind), privacy: .public)")
         }
 
+        progress(.verifying)
         let newApp: URL
         switch locateApp(in: staging, for: app, expectedNames: request.expectedAppNames) {
         case .found(let found):

@@ -59,14 +59,15 @@ public struct Unpacker: Sendable {
         return destination
     }
 
-    private func copyOutOfDiskImage(_ image: URL, into destination: URL) async throws(Failure) {
+    private func copyOutOfDiskImage(_ download: URL, into destination: URL) async throws(Failure) {
         // A licence agreement must be accepted by the person, never by Burnish.
-        if let info = try? await Shell.run("/usr/bin/hdiutil", ["imageinfo", "-plist", image.path]), info.succeeded,
-           let plist = try? PropertyListSerialization.propertyList(from: info.stdout, format: nil) as? [String: Any],
-           let properties = plist["Properties"] as? [String: Any],
-           properties["Software License Agreement"] as? Bool == true {
+        let info = await imageInfo(download)
+        if let properties = info?["Properties"] as? [String: Any], properties["Software License Agreement"] as? Bool == true {
             throw .licenseAgreement
         }
+        let uncompressed = info.flatMap { Self.isSlowToRead($0["Format"] as? String) } == true ? await uncompress(download, beside: destination) : nil
+        defer { if let uncompressed { try? FileManager.default.removeItem(at: uncompressed) } }
+        let image = uncompressed ?? download
         let mountPoint = destination.deletingLastPathComponent().appendingPathComponent("mount-\(UUID().uuidString)")
         let attach = try await attach(image, at: mountPoint)
         guard attach.succeeded else {
@@ -95,6 +96,26 @@ public struct Unpacker: Sendable {
         await detach(mountPoint)
     }
 
+    private func imageInfo(_ image: URL) async -> [String: Any]? {
+        guard let info = try? await Shell.run("/usr/bin/hdiutil", ["imageinfo", "-plist", image.path]), info.succeeded else { return nil }
+        return try? PropertyListSerialization.propertyList(from: info.stdout, format: nil) as? [String: Any]
+    }
+
+    /// lzma and bzip2 images. Copying out of one uncompresses it on a single core.
+    static func isSlowToRead(_ format: String?) -> Bool { ["ULMO", "UDBZ"].contains(format) }
+
+    /// `hdiutil convert` uncompresses on every core, so a big app comes out several times sooner
+    /// than by copying from the compressed image. Nil when it can't (a full disk, say); then the
+    /// image is read the slow way.
+    private func uncompress(_ image: URL, beside destination: URL) async -> URL? {
+        let target = destination.deletingLastPathComponent().appendingPathComponent("uncompressed-\(UUID().uuidString).dmg")
+        if let output = try? await Shell.run("/usr/bin/hdiutil", ["convert", image.path, "-format", "UDRO", "-o", target.path]), output.succeeded {
+            return target
+        }
+        try? FileManager.default.removeItem(at: target)
+        return nil
+    }
+
     /// `hdiutil attach` answers "Resource temporarily unavailable" while macOS is busy with other
     /// images, and since macOS 27.2 a refused APFS image stays attached with nothing mounted, which
     /// makes every further try fail the same way. So each one starts clean, letting go of whatever
@@ -108,7 +129,9 @@ public struct Unpacker: Sendable {
             }
             do {
                 output = try await Shell.run("/usr/bin/hdiutil", [
-                    "attach", "-nobrowse", "-readonly", "-noautoopen", "-plist", "-mountpoint", mountPoint.path, image.path,
+                    // macOS's own look over the image is skipped: it takes seconds, and only finds damage.
+                    // The app inside still has its whole signature checked, file by file.
+                    "attach", "-noverify", "-nobrowse", "-readonly", "-noautoopen", "-plist", "-mountpoint", mountPoint.path, image.path,
                 ])
             } catch {
                 throw .tool(error.localizedDescription)

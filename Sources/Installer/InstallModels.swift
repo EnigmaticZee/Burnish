@@ -6,6 +6,7 @@ import UpdateSources
 public enum InstallPhase: Sendable, Equatable {
     case downloading(received: Int64, total: Int64?)
     case verifying
+    case unpacking
     case waitingForQuit
     case replacing
     case relaunching
@@ -21,6 +22,7 @@ extension InstallPhase {
             }
             return received > 0 ? String(localized: "Downloading \(ByteCountFormatter.string(fromByteCount: received, countStyle: .file))") : String(localized: "Downloading")
         case .verifying: return String(localized: "Verifying")
+        case .unpacking: return String(localized: "Unpacking")
         case .waitingForQuit: return String(localized: "Waiting for the app to quit")
         case .replacing: return String(localized: "Replacing")
         case .relaunching: return String(localized: "Relaunching")
