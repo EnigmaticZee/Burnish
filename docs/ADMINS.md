@@ -23,8 +23,8 @@ with "Some settings are set by your organisation".
 | `CommunityOverrides` | Boolean | | Fetch the community match fixes and feeds from this repository |
 | `SkipOnboarding` | Boolean | | Skip the welcome window (grant App Management through the profile too) |
 
-Burnish's own updates use Sparkle's keys in the same domain: `SUEnableAutomaticChecks` and
-`SUAutomaticallyUpdate`.
+Burnish's own updates use Sparkle's key in the same domain: `SUEnableAutomaticChecks`. Burnish always
+asks before it installs a new version of itself.
 
 App Management (Privacy & Security) is required for Burnish to replace apps. Grant it with a
 Privacy Preferences Policy Control payload (`SystemPolicyAppBundles`) for the bundle ID
