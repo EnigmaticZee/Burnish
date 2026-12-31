@@ -170,14 +170,16 @@ Shot 'pop-up'
 if ($popup) {
   $r = $popup.Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
   Check 'pop-up: it sits inside the screen' ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
-  [Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 2
+  [Windows.Forms.SendKeys]::SendWait('%{F4}'); Start-Sleep 2; Shot 'after-alt-f4'
   Check 'pop-up: Alt+F4 closes it and Burnish carries on' ((-not $p.HasExited) -and -not (On-Screen '^Burnish updates$' '.'))
   $bell = On-Screen 'Burnish: ' 'Shell_TrayWnd'
   if (-not $bell) {
     $more = On-Screen 'hidden icons' 'Shell_TrayWnd'
     if ($more) { Click $more; $bell = On-Screen 'Burnish: ' 'Overflow' }
   }
+  Write-Host "Still running: $(-not $p.HasExited). Bell found: $([bool]$bell)"
   if ($bell) { Click $bell }
+  Shot 'opened-again'
   Check 'pop-up: and the bell opens it again' ((-not $p.HasExited) -and [bool](On-Screen '^Burnish updates$' '.'))
 }
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()
@@ -332,17 +334,20 @@ Check 'rough: odd apps can all be opened' (-not $p.HasExited)
 $typed.SetValue('no such app at all'); Start-Sleep 1; Shot 'nothing-found'
 Check 'rough: a search without a result says so' ([bool](Find $p 'No app by that name'))
 $typed.SetValue('')
-$before = Memory-Of $p
-foreach ($i in 1..15) {
-  foreach ($page in 'Updates', 'Installed', 'Questions', 'Skipped', 'Settings') {
-    (Find $p $page).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+# Memory may rise until the next tidying, but it has to level off.
+$sizes = foreach ($round in 1..6) {
+  foreach ($i in 1..12) {
+    foreach ($page in 'Updates', 'Installed', 'Questions', 'Skipped', 'Settings') {
+      (Find $p $page).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    }
   }
+  Memory-Of $p
 }
-Start-Sleep 2; $after = Memory-Of $p
-Write-Host "Its own memory before 75 quick page changes: $before MB, after: $after MB"
-Check 'rough: quick page changes neither stop it nor pile up memory' ((-not $p.HasExited) -and $after - $before -lt 40)
+Write-Host "Its own memory after every 60 quick page changes: $($sizes -join ', ') MB"
+Check 'rough: quick page changes neither stop it nor pile up memory' ((-not $p.HasExited) -and $sizes[5] - $sizes[2] -lt 20)
 Choose (Find $p 'Installed')
 foreach ($i in 1..5) { $button = Find $p 'Check again'; if ($button.Current.IsEnabled) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }; Start-Sleep -Milliseconds 700 }
+Choose (Find $p 'Updates')
 Check 'rough: checking again and again finishes' (Checked $p)
 
 # As small as it goes, on one half of the screen, and in Windows' high contrast.
@@ -368,3 +373,4 @@ Remove-Item "$list\BurnishMany*", "$list\BurnishOdd*" -Recurse
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue
 if ($script:failures.Count) { Write-Host "Failed: $($script:failures -join '; ')"; exit 1 }
 Write-Host 'All hands-on checks passed'
+exit 0 # not the code of the last command that was meant to fail

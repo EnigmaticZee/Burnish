@@ -29,7 +29,8 @@ namespace Burnish.App
         /// <summary>The hue an icon is known by, or null.</summary>
         public static double? HueOf(ImageSource icon)
         {
-            if (!(icon is BitmapSource picture)) return null;
+            // Windows' stand-in says nothing about the app, so it gives no tint.
+            if (!(icon is BitmapSource picture) || (Plain.IsValueCreated && icon == Plain.Value)) return null;
             var source = new FormatConvertedBitmap(picture, PixelFormats.Bgra32, null, 0);
             var pixels = new byte[source.PixelWidth * source.PixelHeight * 4];
             source.CopyPixels(pixels, source.PixelWidth * 4, 0);

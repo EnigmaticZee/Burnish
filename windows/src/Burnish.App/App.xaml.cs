@@ -62,6 +62,7 @@ namespace Burnish.App
                 path = null;
             }
             Theme.Follow(this, choices.Look, choices.Glass);
+            if (!Theme.WantsGlass) System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
             model = new Model(choices, path) { AskHowToInstall = AskHowToInstall };
             Theme.Changed += model.Repaint;
             // Once the click on the switch is over: the window it is in goes away.
