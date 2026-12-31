@@ -12,7 +12,6 @@
     <Geometry x:Key="Minimise">M6,12 L18,12</Geometry>
     <Geometry x:Key="Cross">M7,7 L17,17 M17,7 L7,17</Geometry>
     <Geometry x:Key="Again">M19.5,12 A7.5,7.5 0 1 1 17.2,6.6 M19.5,3.5 L19.5,7.5 L15.5,7.5</Geometry>
-    <Geometry x:Key="Shield">M12,3 L19,6 L19,11.5 C19,16 16,19.5 12,21 C8,19.5 5,16 5,11.5 L5,6 Z M9,12 L11.2,14.2 L15.2,10</Geometry>
     <Geometry x:Key="Arrow">M5,12 L19,12 M13,6 L19,12 L13,18</Geometry>
     <Geometry x:Key="Search">M4.5,11 A6.5,6.5 0 1 1 17.5,11 A6.5,6.5 0 1 1 4.5,11 M16,16 L20,20</Geometry>
     <Geometry x:Key="Warning">M12,4 L21,19.5 L3,19.5 Z M12,10 L12,14 M12,16.8 L12,16.9</Geometry>

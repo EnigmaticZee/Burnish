@@ -8,6 +8,13 @@ namespace Burnish.Core
     /// <summary>What to do when one app has an update.</summary>
     public enum Policy { Ask, Install, Never }
 
+    [DataContract]
+    public sealed class FirstSeen
+    {
+        [DataMember] public string Version { get; set; }
+        [DataMember] public DateTime When { get; set; }
+    }
+
     public enum Look { SameAsWindows, Pale, Dark }
 
     /// <summary>Where an app belongs in the window.</summary>
@@ -44,6 +51,15 @@ namespace Burnish.Core
         /// <summary>By app: the version last mentioned in a notification.</summary>
         [DataMember] public Dictionary<string, string> Announced { get; private set; }
         [DataMember] public DateTime LastAnnounced { get; set; }
+        /// <summary>By app: the update it has, and when Burnish first saw it.</summary>
+        [DataMember] public Dictionary<string, FirstSeen> Seen { get; private set; }
+        /// <summary>By app: the version that failed when Burnish installed it without asking. It isn't tried that way again.</summary>
+        [DataMember] public Dictionary<string, string> Failed { get; private set; }
+        /// <summary>When Burnish last looked for a newer Burnish.</summary>
+        [DataMember] public DateTime LookedForBurnish { get; set; }
+        /// <summary>The newer Burnish the person has been told about.</summary>
+        [DataMember] public string ToldAboutBurnish { get; set; }
+        [DataMember] public DateTime? LastChecked { get; set; }
 
         public Choices() => SetDefaults(default);
 
@@ -60,7 +76,9 @@ namespace Burnish.Core
             Policies = new Dictionary<string, Policy>();
             Announced = new Dictionary<string, string>();
             // Not DateTime.MinValue: saving that fails in every time zone ahead of UTC.
-            LastAnnounced = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            LastAnnounced = LookedForBurnish = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            Seen = new Dictionary<string, FirstSeen>();
+            Failed = new Dictionary<string, string>();
         }
 
         /// <summary>A file changed by hand can hold nothing where a list belongs, or a time that makes no sense.</summary>
@@ -72,6 +90,9 @@ namespace Burnish.Core
             LeftAlone = LeftAlone ?? new HashSet<string>();
             Policies = Policies ?? new Dictionary<string, Policy>();
             Announced = Announced ?? new Dictionary<string, string>();
+            Seen = Seen ?? new Dictionary<string, FirstSeen>();
+            Failed = Failed ?? new Dictionary<string, string>();
+            if (WaitDays < 1 || WaitDays > 365) WaitDays = 3;
             if (CheckEveryHours < 0 || CheckEveryHours > 24 * 365) CheckEveryHours = 24;
         }
 
@@ -134,9 +155,17 @@ namespace Burnish.Core
             else Policies[KeyOf(result)] = policy;
         }
 
-        public void Skip(CheckResult result) => Skip(result, result.NewVersion);
-        /// <summary>Also for the version somebody just went back from.</summary>
-        public void Skip(CheckResult result, string version) => Skipped[KeyOf(result)] = version;
+        public void Skip(CheckResult result) => Skipped[KeyOf(result)] = result.NewVersion;
+
+        /// <summary>
+        /// Skips the version somebody just went back from. Windows' list and the catalogue can number one version in two
+        /// ways, and updates are counted the catalogue's way.
+        /// </summary>
+        public void SkipAfterGoingBack(CheckResult result)
+        {
+            var package = result.Match.CanRaiseAlert ? result.Match.Package : null;
+            Skipped[KeyOf(result)] = result.Status == Status.UpToDate && !string.IsNullOrEmpty(package?.ListedMax) && !string.IsNullOrEmpty(package.LatestVersion) ? package.LatestVersion : result.App.Version;
+        }
 
         /// <summary>Undoes Skip and Never tell me.</summary>
         public void BringBack(CheckResult result)
@@ -167,6 +196,33 @@ namespace Burnish.Core
 
         public bool IsCheckDue(DateTime? last, DateTime now) =>
             CheckEveryHours > 0 && (last == null || now < last || now - last >= TimeSpan.FromHours(CheckEveryHours));
+
+        // ---- Updating without asking ----
+
+        /// <summary>Notes when each update first showed up, for the wait of those that come without a date. True when something changed.</summary>
+        public bool See(IEnumerable<CheckResult> updates, DateTime now)
+        {
+            var seen = new Dictionary<string, FirstSeen>();
+            foreach (var u in updates)
+                seen[KeyOf(u)] = Seen.TryGetValue(KeyOf(u), out var before) && before?.Version == u.NewVersion && before.When <= now ? before : new FirstSeen { Version = u.NewVersion, When = now };
+            bool changed = seen.Count != Seen.Count || seen.Any(s => !Seen.TryGetValue(s.Key, out var before) || before != s.Value);
+            Seen = seen;
+            return changed;
+        }
+
+        /// <summary>Whether Burnish will install this by itself, now or once it has been out long enough. Never a major upgrade, which may cost money.</summary>
+        public bool WillInstall(CheckResult result) => PlaceOf(result) == Place.Update && !result.IsMajorUpgrade && !(result.UsesOffer && !result.Offer.CanInstall)
+            && (PolicyOf(result) == Policy.Install || (UpdateWithoutAsking && RunInstallers == true))
+            && !(Failed.TryGetValue(KeyOf(result), out var failed) && failed == result.NewVersion);
+
+        /// <param name="released">The day it came out, when its source says so.</param>
+        public bool IsTimeToInstall(CheckResult result, DateTime? released, DateTime now) => WillInstall(result)
+            && (released ?? (Seen.TryGetValue(KeyOf(result), out var seen) ? seen.When : now)) <= now.AddDays(-WaitDays);
+
+        public void Fail(CheckResult result) => Failed[KeyOf(result)] = result.NewVersion;
+
+        /// <summary>Once a day, on top of whenever somebody asks.</summary>
+        public bool IsTimeToLookForBurnish(DateTime now) => KeepBurnishUpdated && (now < LookedForBurnish || now - LookedForBurnish >= TimeSpan.FromHours(24));
 
         /// <summary>The updates worth a notification: at most one a day, and never the same version twice.</summary>
         public List<CheckResult> TakeNews(IEnumerable<CheckResult> updates, DateTime now)

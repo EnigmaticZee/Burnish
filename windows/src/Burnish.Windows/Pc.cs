@@ -122,17 +122,19 @@ namespace Burnish.Windows
             int result = 0;
             var thread = new Thread(() =>
             {
+                IAttachmentExecute save = null;
                 try
                 {
-                    var save = (IAttachmentExecute)new AttachmentServices();
+                    save = (IAttachmentExecute)new AttachmentServices();
                     var id = new Guid("6f1f3b2e-0d57-4b8c-9a3d-5c1d1c8f2a47"); // Burnish's own, so its settings are kept apart
                     save.SetClientGuid(ref id);
                     save.SetLocalPath(file);
                     save.SetSource(address);
                     result = save.Save();
-                    Marshal.ReleaseComObject(save);
                 }
-                catch (COMException e) { result = e.ErrorCode; }
+                // Whatever goes wrong, the file wasn't scanned. On a thread of its own, nothing else would catch it.
+                catch (Exception e) { result = e.HResult < 0 ? e.HResult : unchecked((int)0x80004005); }
+                finally { if (save != null) Marshal.ReleaseComObject(save); }
             });
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
@@ -147,9 +149,11 @@ namespace Burnish.Windows
         static List<Process> Running(InstalledApp app)
         {
             var found = new List<Process>();
-            if (string.IsNullOrEmpty(app.ProgramPath)) return found;
-            string folder = Path.GetDirectoryName(app.ProgramPath) + "\\";
-            bool isOwn = !new[]
+            // Windows' list doesn't always name the program, but often the folder.
+            string place = string.IsNullOrEmpty(app.ProgramPath) ? app.Folder : Path.GetDirectoryName(app.ProgramPath);
+            if (string.IsNullOrEmpty(place) || place.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(place)) return found;
+            string folder = place.Replace('/', '\\').TrimEnd('\\') + "\\";
+            bool isOwn = folder.Length > 3 && !new[]
             {
                 Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData,
                 Environment.SpecialFolder.Windows, Environment.SpecialFolder.System, Environment.SpecialFolder.SystemX86, Environment.SpecialFolder.UserProfile,
@@ -161,7 +165,7 @@ namespace Burnish.Windows
                 try
                 {
                     string path = process.SessionId == session ? PathOf(process.Id) : null;
-                    keep = path != null && (path.Equals(app.ProgramPath, StringComparison.OrdinalIgnoreCase)
+                    keep = path != null && (path.Equals(app.ProgramPath ?? "", StringComparison.OrdinalIgnoreCase)
                         || (isOwn && path.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && process.MainWindowHandle != IntPtr.Zero));
                 }
                 catch (InvalidOperationException) { /* it ended in the meantime */ }
@@ -246,6 +250,7 @@ namespace Burnish.Windows
             finally { CloseHandle(start.Process); }
         }
 
+        public void Unfinished(string note) => Past.Unfinished = note;
         public List<InstalledApp> Apps() => Inventory.Read(new List<string>());
         public void Wait(TimeSpan time) => Thread.Sleep(time);
 

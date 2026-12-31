@@ -1,0 +1,94 @@
+name: Windows release
+
+# Builds, signs and publishes Burnish for Windows from a tag such as windows-v1.0.0. Never "latest":
+# the Mac's download link, its own updates and its Homebrew cask all follow that one.
+on:
+  push:
+    tags: ["windows-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the tag, the version and the key
+        run: |
+          $version = (Get-Content VERSION).Trim()
+          if ("windows-v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME, and VERSION says $version" }
+          if (-not (Test-Path UPDATE-KEY)) { throw 'Without UPDATE-KEY no installed copy could ever update itself' }
+          if (-not (Select-String -Path HISTORY.md -Pattern "^## $([regex]::Escape($version)) — \d{4}-\d\d-\d\d$")) { throw "HISTORY.md has no dated entry for $version" }
+      - name: Test the rules
+        run: dotnet test tests/Burnish.Core.Tests -c Release
+      - name: Build the app and its installer
+        run: |
+          dotnet publish src/Burnish.App -c Release -o out/app
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$((Get-Content VERSION).Trim())" "/DApp=$PWD\out\app" "/DOut=$PWD\out\setup" installer\Burnish.iss
+      - uses: actions/upload-artifact@v7
+        with:
+          name: setup
+          path: windows/out/setup/Burnish-Setup.exe
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: setup
+          path: dist
+      - name: Sign the installer, together with its version
+        env:
+          KEY: ${{ secrets.WINDOWS_UPDATE_KEY }}
+        run: |
+          test -n "$KEY" || { echo "The secret WINDOWS_UPDATE_KEY is missing"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.pem"
+          printf 'Burnish for Windows %s\n%s\n' "$(tr -d '[:space:]' < windows/VERSION)" "$(sha256sum dist/Burnish-Setup.exe | cut -d' ' -f1)" > "$RUNNER_TEMP/message"
+          openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in "$RUNNER_TEMP/message" -out "$RUNNER_TEMP/signature"
+          rm "$RUNNER_TEMP/key.pem"
+          base64 -w0 "$RUNNER_TEMP/signature" > dist/Burnish-Setup.exe.sig
+          # The key in every installed copy has to agree, or none of them would accept this.
+          { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; tr -d '[:space:]' < windows/UPDATE-KEY | base64 -d; } > "$RUNNER_TEMP/public.der"
+          openssl pkeyutl -verify -pubin -keyform DER -inkey "$RUNNER_TEMP/public.der" -rawin -in "$RUNNER_TEMP/message" -sigfile "$RUNNER_TEMP/signature"
+      - name: Write the release notes
+        run: |
+          VERSION="$(tr -d '[:space:]' < windows/VERSION)"
+          {
+            awk -v start="## $VERSION " 'index($0, "## ") == 1 { on = index($0, start) == 1; next } on' windows/HISTORY.md | sed 's/^+ /- /'
+            echo
+            echo "## Install"
+            echo
+            echo "Download **[Burnish-Setup.exe](https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Burnish-Setup.exe)** and open it (Windows 10 version 1809 or later, or Windows 11). It installs for you only and needs no admin rights."
+            echo
+            echo "Windows may say it protected your PC, because Burnish has no paid certificate. Choose **More info**, then **Run anyway**."
+            echo
+            echo "## Checksum (SHA-256)"
+            echo
+            echo '```'
+            (cd dist && sha256sum Burnish-Setup.exe)
+            echo '```'
+          } > notes.md
+          cat notes.md
+      - name: Publish, and make sure "latest" is still the Mac's
+        run: |
+          latest() { gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name; }
+          before="$(latest)"
+          gh release create "$GITHUB_REF_NAME" dist/Burnish-Setup.exe dist/Burnish-Setup.exe.sig --title "Burnish for Windows ${GITHUB_REF_NAME#windows-v}" --notes-file notes.md --latest=false
+          after="$(latest)"
+          echo "Latest was $before and is $after"
+          case "$after" in v*) test "$after" = "$before" ;; *) false ;; esac

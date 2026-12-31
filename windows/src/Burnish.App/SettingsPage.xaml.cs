@@ -12,6 +12,13 @@ namespace Burnish.App
         {
             InitializeComponent();
             Bell.Source = Icons.Logo;
+            Groups.SelectionChanged += (s, e) => ShowGroup();
+            ShowGroup();
+        }
+
+        void ShowGroup()
+        {
+            for (int i = 0; i < Panels.Children.Count; i++) Panels.Children[i].Visibility = i == Groups.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         }
 
         /// <summary>For the pictures: which group is open.</summary>

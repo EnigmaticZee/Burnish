@@ -15,6 +15,8 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Viewbox Width="22" Height="22" Margin="0,0,8,0"><Path Data="{StaticResource Bell}" Style="{StaticResource Sketch}" Stroke="{DynamicResource Amber}" /></Viewbox>
                         <TextBlock Text="Burnish" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                        <Button Content="Update" Command="{Binding Renew}" IsEnabled="{Binding CanRenew}" ToolTip="{Binding NewerText}" AutomationProperties.Name="{Binding RenewName}" WindowChrome.IsHitTestVisibleInChrome="True"
+                                Style="{StaticResource AmberButton}" Height="26" Padding="12,0" FontSize="12" local:Round.Corner="13" Margin="12,0,0,0" Visibility="{Binding HasNewer, Converter={StaticResource Show}}" />
                     </StackPanel>
                     <Border Grid.Column="1" Height="40" Padding="3" CornerRadius="20" VerticalAlignment="Center" Background="{DynamicResource Pill}" BorderBrush="{DynamicResource ContrastLine}" BorderThickness="1">
                         <StackPanel Orientation="Horizontal">

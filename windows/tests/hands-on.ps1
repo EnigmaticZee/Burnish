@@ -1,8 +1,8 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back or sources.
-# The last four really update apps on this machine.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back, sources or self.
+# The last five really update apps on this machine.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -70,7 +70,7 @@ if ($Part -in 'all', 'window') {
 $p = Start-Process $App -ArgumentList '--render-previews', "$PWD\hands-on\screens" -PassThru
 Check 'the pictures finish' ($p.WaitForExit(120000))
 if (Test-Path hands-on\screens\failed.txt) { Get-Content hands-on\screens\failed.txt | Write-Host }
-Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 34)
+Check 'every screen has a picture in both looks' (@(Get-ChildItem hands-on\screens\*.png -ErrorAction SilentlyContinue).Count -eq 38)
 }
 
 # ---- Test entries whose right answer is known ----
@@ -636,6 +636,98 @@ Check 'sources: with a yes 7-Zip is installed from GitHub' ($code -eq 0 -and $sa
 $ahead = Import-Csv hands-on\together.csv | Where-Object { $_.source -eq 'GitHub' }
 if (-not $ahead) { Write-Host 'NOT TESTED  an app GitHub really has before the catalogue: there is none today' }
 foreach ($row in $ahead) { Write-Host ($row | Out-String); From-GitHub $row.package ($row.name -replace '\W.*') @('--yes') }
+}
+
+if ($Part -in 'all', 'self') {
+# ---- Installing Burnish, updating it and removing it, with two copies built with a key made up here and a server on this machine ----
+$openssl = "$env:ProgramFiles\Git\usr\bin\openssl.exe"; $serve = "$PWD\out\server"; $new = "$serve\windows-v1.1.0"
+New-Item -ItemType Directory -Force $new | Out-Null
+$ErrorActionPreference = 'Continue' # openssl talks on the error stream
+& $openssl genpkey -algorithm ed25519 -out out\test.pem 2>$null
+& $openssl pkey -in out\test.pem -pubout -outform DER -out out\test.der 2>$null
+& $openssl req -x509 -newkey rsa:2048 -nodes -keyout out\web.key -out out\web.crt -days 2 -subj /CN=localhost -addext 'subjectAltName=DNS:localhost' 2>$null
+$ErrorActionPreference = 'Stop'
+$der = [IO.File]::ReadAllBytes("$PWD\out\test.der"); $key = [Convert]::ToBase64String($der[($der.Length - 32)..($der.Length - 1)])
+Import-Certificate out\web.crt -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+$iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+foreach ($v in '1.0.0', '1.1.0') {
+  dotnet publish src/Burnish.App -c Release -o "out/self-$v" "/p:Version=$v" "/p:UpdateKey=$key" '/p:ReleaseList=https://localhost:8443/releases.json' '/p:ReleaseFiles=https://localhost:8443/' | Select-Object -Last 1 | Write-Host
+  & $iscc /Q "/DVersion=$v" "/DApp=$PWD\out\self-$v" "/DOut=$PWD\out\setup-$v" installer\Burnish.iss
+  Check "self: the installer of $v is made" (Test-Path "out\setup-$v\Burnish-Setup.exe")
+}
+Write-Host "The installer is $([math]::Round((Get-Item 'out\setup-1.1.0\Burnish-Setup.exe').Length / 1MB, 1)) MB"
+Copy-Item 'out\setup-1.1.0\Burnish-Setup.exe' $new
+function Sign($version) {
+  $sum = (Get-FileHash "$new\Burnish-Setup.exe").Hash.ToLowerInvariant()
+  [IO.File]::WriteAllText("$PWD\out\message", "Burnish for Windows $version`n$sum`n")
+  & $openssl pkeyutl -sign -inkey out\test.pem -rawin -in out\message -out out\signature
+  [IO.File]::WriteAllText("$new\Burnish-Setup.exe.sig", [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\out\signature")))
+}
+@{ tag_name = 'v9.0.0'; assets = @() }, @{ tag_name = 'windows-v1.1.0'; draft = $false; prerelease = $false; html_url = 'https://localhost:8443/'; assets = @(
+  @{ name = 'Burnish-Setup.exe'; browser_download_url = 'https://localhost:8443/windows-v1.1.0/Burnish-Setup.exe' }, @{ name = 'Burnish-Setup.exe.sig'; browser_download_url = 'https://localhost:8443/windows-v1.1.0/Burnish-Setup.exe.sig' }) } |
+  ConvertTo-Json -Depth 5 | ForEach-Object { [IO.File]::WriteAllText("$serve\releases.json", $_) }
+Set-Content out\serve.py @'
+import http.server, os, ssl, sys
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.load_cert_chain(sys.argv[1], sys.argv[2])
+os.chdir(sys.argv[3])
+server = http.server.ThreadingHTTPServer(("localhost", 8443), http.server.SimpleHTTPRequestHandler)
+server.socket = context.wrap_socket(server.socket, server_side=True)
+server.serve_forever()
+'@
+$server = Start-Process python -ArgumentList 'out\serve.py', 'out\web.crt', 'out\web.key', $serve -PassThru -WindowStyle Hidden
+Start-Sleep 2
+
+$home1 = "$env:LOCALAPPDATA\Programs\Burnish"; $exe = "$home1\Burnish.exe"
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+function Starts { (Get-ItemProperty $run -ErrorAction SilentlyContinue).Burnish }
+function Mine { Get-Process Burnish -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Select-Object -First 1 }
+$setup = Start-Process 'out\setup-1.0.0\Burnish-Setup.exe' -PassThru
+Check 'self: the installer opens its own window, without asking for admin rights' (Wait-Until { $setup.Refresh(); -not $setup.HasExited -and (Get-Process | Where-Object { $_.MainWindowTitle -match 'Setup - Burnish' }) } 80)
+Start-Sleep 1; Shot 'installer'
+Get-Process | Where-Object { $_.MainWindowTitle -match 'Setup - Burnish' } | Stop-Process -Force; Start-Sleep 1
+$setup = Start-Process 'out\setup-1.0.0\Burnish-Setup.exe' -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru
+Check 'self: it installs' ($setup.WaitForExit(60000) -and $setup.ExitCode -eq 0 -and (Test-Path $exe))
+Check 'self: Burnish starts by the clock' (Wait-Until { Mine })
+Check 'self: and with Windows' ((Starts) -eq "`"$exe`" --minimized")
+$listed = Get-ItemProperty "$list\*" | Where-Object DisplayName -eq 'Burnish'
+Check 'self: Windows lists it' ($listed.DisplayVersion -eq '1.0.0' -and $listed.Publisher -eq 'Polite Owl')
+Remove-ItemProperty $run Burnish # as switching it off in Settings does
+
+# An installer that isn't signed for this version is refused. Its signature is good, but for another one.
+Sign '1.0.5'
+$p = Mine; Start-Process $exe
+Check 'self: a new version shows beside the name' (Wait-Until { Find $p 'Update Burnish to 1.1.0' } 120)
+Shot 'self-new-version'
+$button = Find $p 'Update Burnish to 1.1.0'; Press $button
+Choose (Find $p 'Settings'); Choose (Find $p 'About')
+Check 'self: a wrongly signed installer is refused, and it says so' (Wait-Until { (Names $p) -match "isn't signed with Burnish's own key" } 120)
+Shot 'self-refused'
+Start-Sleep 3
+Check 'self: and Burnish is still the old one, and running' ((Get-Item $exe).VersionInfo.ProductVersion -match '^1\.0\.0' -and -not $p.HasExited)
+Check 'self: the refused installer is thrown away' (-not (Get-ChildItem "$env:LOCALAPPDATA\Burnish\updates" -Recurse -File -ErrorAction SilentlyContinue))
+
+Sign '1.1.0'
+Press (Find $p 'Update Burnish to 1.1.0')
+Check 'self: Burnish quits for its installer' ($p.WaitForExit(60000))
+Check 'self: the new version is in' (Wait-Until { (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -match '^1\.1\.0' } 240)
+Check 'self: and running again' (Wait-Until { Mine } 240)
+Start-Sleep 3
+Check 'self: it still does not start with Windows' (-not (Starts))
+Check 'self: the choices are still there' (Test-Path "$env:LOCALAPPDATA\Burnish\choices.json")
+$p = Mine; Start-Process $exe; [void](Wait-Until { Window-Of $p })
+Choose (Find $p 'Installed'); [void](Checked $p)
+Check 'self: Burnish leaves itself out of its list' (-not (Find-Row $p 'Burnish 1.1.0') -and @(Get-ItemProperty "$list\*" | Where-Object DisplayName -eq 'Burnish').Count -eq 1)
+Choose (Find $p 'Settings'); Choose (Find $p 'About')
+Press (Find $p 'Look for a new version')
+Check 'self: then there is nothing newer' (Wait-Until { (Names $p) -match 'This is the newest version' } 80)
+Shot 'self-updated'
+
+$listed = Get-ItemProperty "$list\*" | Where-Object DisplayName -eq 'Burnish'
+$remove = Start-Process ($listed.UninstallString -replace '"', '') -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru
+[void]$remove.WaitForExit(60000)
+Check 'self: removing it takes everything away' (Wait-Until { -not (Test-Path $home1) -and -not (Test-Path "$env:LOCALAPPDATA\Burnish") -and -not (Starts) -and -not (Mine) } 120)
+Stop-Process -Id $server.Id -Force
 }
 
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue

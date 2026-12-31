@@ -63,11 +63,14 @@ namespace Burnish.Windows
 
         static bool IsUnreadable(Exception e) => e is UnauthorizedAccessException || e is IOException || e is System.Security.SecurityException;
 
+        /// <summary>Burnish itself, as its installer lists it. It has a way of its own to update.</summary>
+        const string Itself = "{5F0C6C1B-7C0E-4B0A-9A53-3B8C5C1E7D42}_is1";
+
         static InstalledApp FromKey(string code, RegistryKey key, Dictionary<string, string> upgradeCodes, RegistryHive hive, RegistryView view)
         {
             string Text(string name) => (key.GetValue(name) as string)?.Trim();
             string display = Text("DisplayName");
-            if (string.IsNullOrEmpty(display)) return null;
+            if (string.IsNullOrEmpty(display) || code == Itself) return null;
             // Parts of other apps, and Windows' own updates.
             if (key.GetValue("SystemComponent") is int hidden && hidden == 1) return null;
             if (!string.IsNullOrEmpty(Text("ParentKeyName"))) return null;

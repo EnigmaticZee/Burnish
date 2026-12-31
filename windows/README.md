@@ -1,8 +1,9 @@
 # Burnish for Windows
 
-In the making: nothing to download yet. The plan is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Not released yet. How it works inside is in [ARCHITECTURE.md](ARCHITECTURE.md), and what changed in each version
+in [HISTORY.md](HISTORY.md).
 
-What exists so far:
+What there is:
 
 - **The check command**, `burnish-cli check`: lists the apps on a PC and which are out of date, using
   Microsoft's WinGet catalogue. It only reads. `burnish-cli update <package>` updates one app,
@@ -11,8 +12,8 @@ What exists so far:
   Skipped and Settings, in pale and dark, with a glass effect on Windows 11. The big box takes a light tint
   of the picked app's icon. It checks for updates and installs them: quietly, or by opening each installer. Installed shows what
   an app was updated from, and can go back to it.
-  The settings about updating without asking, waiting after a release and
-  Burnish's own updates are saved but do nothing until those parts exist.
+  It can also update apps without asking, once a release has been out for a few days, and it updates itself.
+- **The installer**, `installer/Burnish.iss`, for one person and without admin rights.
 
 ## What it connects to
 
@@ -26,7 +27,9 @@ No account, no telemetry, no server of our own. This is every request it makes:
 | Newest releases, `github.com` | On each check, for apps whose download is there. **This shows GitHub which of those you have** |
 | One release's list of files, `api.github.com` | When that finds something newer than the catalogue has |
 | Community fixes, `raw.githubusercontent.com` | At most once a day, unless switched off in Settings |
-| The update itself, from the address in the catalogue, the feed or the release | Only when you update an app, or go back and Burnish has no copy of the earlier installer |
+| The update itself, from the address in the catalogue, the feed or the release | When you update an app or have chosen to update without asking, or go back and Burnish has no copy of the earlier installer |
+| Burnish's own releases, `api.github.com` | Once a day, unless switched off in Settings, and when you press Look for a new version |
+| Burnish's own installer and its signature, `github.com` | Only when you press Update beside Burnish's name |
 
 The list of installed apps is never sent anywhere; the notes in bold are what a server can piece together from being asked. When a download arrives, Windows may ask the company behind
 its certificate whether that was withdrawn, and your virus scanner may use its own online service.
@@ -37,14 +40,20 @@ The details and the download must match their checksums, all the way from the ca
 the one in the app's own feed or on GitHub when the version is too new for the catalogue. A
 signed app is only replaced by one signed by the same company. An unsigned one must come from the same place as
 the version before it, and Burnish asks first when the catalogue doesn't list it yet. Windows' virus scan looks at every download. If a check fails, the file is thrown away
-and Burnish says why; if it isn't sure, it asks. It never forces an app to close and never restarts the PC.
+and Burnish says why; if it isn't sure, it asks. An app that changed since the last check is left alone, so an older installer never goes over a newer version. It never forces an app to close and never restarts the PC.
 
 ## Files it keeps
 
 In `%LOCALAPPDATA%\Burnish`: the saved catalogue, `details` and `community.json` (copies of what it
 fetched) and `choices.json` (settings, skipped updates and
 answers). A download is in `updates` until its installer has finished, and then in `kept`
-for 30 days (3 GB at most, or not at all: that is a setting). `history.json` lists what was updated. Turning on "Start with Windows" adds Burnish to this user's list of startup apps.
+for 30 days (3 GB at most, or not at all: that is a setting). `history.json` lists what was updated, and `unfinished.txt` is there only while going back has an app removed for a moment. Removing Burnish removes all of it. Turning on "Start with Windows" adds Burnish to this user's list of startup apps.
+
+## Its own updates
+
+The installer has no paid certificate, so Windows can't say who made it. Burnish checks that itself: each release is
+signed with a key of its own (Ed25519), together with its version, and an installer without that signature is thrown away.
+The public half is in `UPDATE-KEY`. A copy built without that file doesn't update itself.
 
 ## The font
 

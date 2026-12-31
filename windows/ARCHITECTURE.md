@@ -1,7 +1,6 @@
 # Burnish for Windows: architecture
 
-Status: draft, 30 December 2026. The checker, the app and installing are built; Put Back, updating without asking,
-and Burnish's own updates are not.
+Status: 31 December 2026. Everything here is built, and nothing is released yet.
 
 ## Goal
 
@@ -136,7 +135,7 @@ change the system. Three promises have to be reworded for that.
 | 4 | Same developer, passes Gatekeeper, right chip | **Changed:** signed apps need a valid Windows signature from the same publisher as the installed copy; unsigned apps go through the checks below. Always the right chip and Windows version |
 | 5 | `.pkg` files never run on their own | **Changed:** the person chooses in Settings. Burnish can run a fully verified installer quietly, using only the options its source lists, or open every installer for them to click through |
 | 6 | Never force-quit | The same: ask the app to close, wait, then let the person decide |
-| 7 | Old version goes to the Trash | **Changed:** Burnish keeps a verified installer of the earlier version, when one is available, before updating |
+| 7 | Old version goes to the Trash | **Changed:** Burnish keeps each installer it used, and notes the catalogue's own installer of the version it replaces, so that one can be put back |
 | 8 | Password only through macOS | Admin rights only through Windows' own prompt, one per app that needs it; no background service with admin rights |
 
 - **The installer setting** is asked once, before the first update, and can be changed in Settings:
@@ -234,9 +233,28 @@ break all three.
 download page explains the Windows warning. Unsigned rules out the MSIX format for normal downloads, so
 Burnish uses an ordinary per-user installer. Free signing for open source projects can be tried later.
 
-**Burnish's own updates** are signed with a key of our own, separate from the Mac's, and refused if the
-signature is wrong. Windows' signature check can't help an unsigned app, so this is what keeps a fake
-update out. Release copies are built by GitHub, with the key held as a secret.
+**Burnish's own updates.** Once a day it reads the repository's list of releases and takes the newest `windows-v` one
+that isn't a draft or a test. It tells the person, who chooses when. The installer is signed with an Ed25519 key of our
+own, separate from the Mac's, over `Burnish for Windows <version>` and its SHA-256, so neither a fake nor an old
+installer passes for a new one. Windows' signature check can't help an unsigned app, so this is what keeps a fake update
+out. `UPDATE-KEY` holds the public half and is built in; the other half is a GitHub secret, used only by
+`windows-release.yml`. That workflow refuses to publish when the two don't belong together.
+
+The installer asks a running Burnish to quit (`Burnish.exe --quit`), waits for it, and starts it again. Burnish doesn't
+quit in the middle of an update.
+
+## Updating without asking
+
+Off unless it is switched on, for all apps or for one. After a regular check Burnish installs what has been out for the
+chosen wait (three days at first): from the day its source gives, or else from when Burnish first saw it. It leaves out
+major upgrades, open apps, apps it can't tell are open, installers that have to be clicked through, and anything that
+would need an answer. What was refused isn't tried again without asking until there is a newer version. Windows' own
+question about admin rights can still come up.
+
+## What this can't protect against
+
+Burnish is installed for one person and runs with that person's rights. A program that already runs as that person can
+change Burnish itself, its saved catalogue or its history. The checks are there for what comes in from outside.
 
 ## Tests
 

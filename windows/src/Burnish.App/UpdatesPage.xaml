@@ -11,7 +11,7 @@
                     <Button DockPanel.Dock="Right" Content="Check again" Command="{Binding CheckAgain}" IsEnabled="{Binding CanCheck}" Style="{StaticResource AmberBarButton}" Visibility="{Binding Updates, Converter={StaticResource Show}, ConverterParameter=not}" />
                     <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
                         <TextBlock Text="{Binding TickedText}" Style="{StaticResource BarTitle}" />
-                        <TextBlock Text="{Binding TickedMore}" Style="{StaticResource BarLine}" />
+                        <TextBlock Text="{Binding CheckedText}" Style="{StaticResource BarLine}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -21,7 +21,7 @@
                     <DataTemplate>
                         <DockPanel Margin="12,0,5,0">
                             <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="36" Height="36" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Ticked}" AutomationProperties.Name="{Binding Name, StringFormat='Include {0}'}" Width="40" Height="40" />
+                            <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Ticked}" AutomationProperties.Name="{Binding Name, StringFormat='Include {0}'}" Width="40" Height="40" Visibility="{Binding CanUpdate, Converter={StaticResource Show}}" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Name}" Style="{StaticResource Name}" />
                                 <TextBlock Text="{Binding RowLine}" Style="{StaticResource Small}" />

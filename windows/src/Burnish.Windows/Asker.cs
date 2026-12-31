@@ -18,9 +18,11 @@ namespace Burnish.Windows
         const int Most = 8 * 1024 * 1024, Together = 8;
         static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
-        readonly Updater updater = new Updater(new Pc());
+        readonly Pc pc = new Pc();
+        readonly Updater updater;
         readonly object oneProgram = new object();
 
+        Asker() => updater = new Updater(pc);
         static Asker() => ServicePointManager.DefaultConnectionLimit = Math.Max(ServicePointManager.DefaultConnectionLimit, Together);
 
         /// <summary>The verdicts with everybody's answer in. Whoever hasn't answered in time is left out.</summary>
@@ -31,7 +33,10 @@ namespace Burnish.Windows
             var answers = new ConcurrentDictionary<CheckResult, (Offer Offer, string Trouble)>();
             var askers = Enumerable.Range(0, Together).Select(_ => Task.Factory.StartNew(() =>
             {
-                while (waiting.TryDequeue(out var result)) answers[result] = (finder.Find(result, out string trouble), trouble);
+                while (waiting.TryDequeue(out var result))
+                    try { answers[result] = (finder.Find(result, out string trouble), trouble); }
+                    // One strange answer mustn't end the whole check.
+                    catch (Exception) { answers[result] = (null, "Its update feed can't be read"); }
             }, TaskCreationOptions.LongRunning)).ToArray();
             if (!Task.WaitAll(askers, Patience))
             {
@@ -47,17 +52,7 @@ namespace Burnish.Windows
             }).ToList();
         }
 
-        public byte[] Read(string address)
-        {
-            using (var response = Web.Open(address))
-            using (var from = response.GetResponseStream())
-            using (var to = new MemoryStream())
-            {
-                Web.Copy(from, to, Most);
-                return to.ToArray();
-            }
-        }
-
+        public byte[] Read(string address) => pc.Read(address, Most);
         public string Forward(string address) => Web.Forward(address);
         public PackageDetails Newest(Package package) => updater.DetailsOf(package, package.LatestVersion);
 

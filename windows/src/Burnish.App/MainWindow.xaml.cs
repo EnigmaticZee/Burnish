@@ -13,8 +13,10 @@ namespace Burnish.App
     public partial class MainWindow : Window
     {
         const double Room = 28; // around the window, for its shadow
+        const double HeaderHeight = 62;
 
         readonly Model model;
+        readonly WindowChrome chrome;
         readonly Dictionary<Page, UserControl> pages = new Dictionary<Page, UserControl>();
         UpdatingPage updating;
 
@@ -35,11 +37,8 @@ namespace Burnish.App
             AllowsTransparency = !IsGlass;
             InitializeComponent();
             if (IsGlass) Shade.Visibility = Visibility.Collapsed;
-            WindowChrome.SetWindowChrome(this, new WindowChrome
-            {
-                CaptionHeight = 63, CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false,
-                ResizeBorderThickness = new Thickness(Around + 5), GlassFrameThickness = new Thickness(IsGlass ? -1 : 0),
-            });
+            chrome = new WindowChrome { CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false, GlassFrameThickness = new Thickness(IsGlass ? -1 : 0) };
+            WindowChrome.SetWindowChrome(this, chrome);
             // On a small screen, open as large as fits instead of running off the edge.
             var screen = SystemParameters.WorkArea;
             MinWidth = Math.Min(860 + 2 * Around, screen.Width);
@@ -55,6 +54,7 @@ namespace Burnish.App
             LocationChanged += (s, e) => Shape();
             Closed += (s, e) => { model.PropertyChanged -= ModelChanged; Theme.Changed -= Dress; };
             Open(model.Page);
+            ShowPage();
         }
 
         /// <summary>The size of what the person sees, without the shadow.</summary>
@@ -80,16 +80,10 @@ namespace Burnish.App
             }
         }
 
-        UpdateRun seen;
         void ModelChanged(object sender, PropertyChangedEventArgs e)
         {
             if (!string.IsNullOrEmpty(e.PropertyName)) return;
-            if (model.Run != seen)
-            {
-                seen = model.Run;
-                // It may have been started from another page, and it may have a question.
-                if (seen != null) Open(Page.Updates);
-            }
+            Open(model.Page); // the model may have turned to another one, for a question
             ShowPage();
         }
 
@@ -104,14 +98,16 @@ namespace Burnish.App
         /// <summary>Filling the screen or snapped to a side of it, the window is square and goes right to the edge.</summary>
         void Shape()
         {
-            bool full = WindowState == WindowState.Maximized;
+            bool full = WindowState == WindowState.Maximized, flat = full || (!IsGlass && IsSnapped());
+            // The edge that resizes and the bar that moves the window end together where the page begins, or they would take its clicks.
+            chrome.ResizeBorderThickness = new Thickness(full ? 0 : flat ? 5 : Around + 5);
+            chrome.CaptionHeight = full ? HeaderHeight : HeaderHeight - 5;
             if (IsGlass)
             {
                 Face.CornerRadius = new CornerRadius(0);
                 Face.BorderThickness = new Thickness(0);
                 return;
             }
-            bool flat = full || IsSnapped();
             Root.Margin = new Thickness(flat ? 0 : Room);
             Shade.Visibility = flat ? Visibility.Collapsed : Visibility.Visible;
             Face.CornerRadius = new CornerRadius(flat ? 0 : 28);

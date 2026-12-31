@@ -17,6 +17,10 @@
                         <TextBlock Text="{Binding CheckedText}" Style="{StaticResource Small}" Margin="0,1,0,0" />
                     </StackPanel>
                 </DockPanel>
+                <DockPanel Height="50" Visibility="{Binding HasNewer, Converter={StaticResource Show}}">
+                    <Button DockPanel.Dock="Right" Content="Update" Command="{Binding Renew}" IsEnabled="{Binding CanRenew}" Style="{StaticResource AmberButton}" Height="30" Padding="14,0" FontSize="13" local:Round.Corner="15" AutomationProperties.Name="{Binding RenewName}" />
+                    <TextBlock Text="{Binding NewerText}" Style="{StaticResource Name}" VerticalAlignment="Center" />
+                </DockPanel>
                 <ItemsControl ItemsSource="{Binding TopUpdates}" Focusable="False" Margin="0,0,0,12">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -24,7 +28,7 @@
                                 <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="32" Height="32" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality" />
                                 <Button DockPanel.Dock="Right" Content="Update" Command="{Binding DataContext.UpdateOne, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                         IsEnabled="{Binding DataContext.CanInstall, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource AmberButton}"
-                                        Height="30" Padding="14,0" FontSize="13" local:Round.Corner="15" AutomationProperties.Name="{Binding Name, StringFormat='Update {0}'}" />
+                                        Height="30" Padding="14,0" FontSize="13" local:Round.Corner="15" AutomationProperties.Name="{Binding Name, StringFormat='Update {0}'}" Visibility="{Binding CanUpdateAtOnce, Converter={StaticResource Show}}" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Name}" />
                                     <TextBlock Text="{Binding NewVersion}" Style="{StaticResource Small}" />

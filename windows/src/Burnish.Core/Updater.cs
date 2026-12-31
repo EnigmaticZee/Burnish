@@ -62,6 +62,8 @@ namespace Burnish.Core
         void OpenAgain(InstalledApp app);
         /// <summary>Starts it, waits until it ends and returns its code. Null when the person said no to Windows' question.</summary>
         int? Run(Command command, string file);
+        /// <summary>Notes that an app is away for the moment, in case the PC goes off now. Null when that is over.</summary>
+        void Unfinished(string note);
         List<InstalledApp> Apps();
         void Wait(TimeSpan time);
     }
@@ -87,6 +89,8 @@ namespace Burnish.Core
         public string Why = "";
         /// <summary>The app's own page, for doing it by hand.</summary>
         public string Page = "";
+        /// <summary>Nothing is wrong with the update itself: the app was open, or the network was away.</summary>
+        public bool MayWorkLater;
         /// <summary>For the history, once something has changed: the version that was here, and the one that is now.</summary>
         public PastVersion Before, Now;
     }
@@ -104,9 +108,29 @@ namespace Burnish.Core
         /// <summary>Keep each installer, so a later update can be undone.</summary>
         public bool KeepInstallers { get; set; }
 
+        /// <summary>An update nobody asked for just now. It never closes an app or opens a window, and takes every question as a no.</summary>
+        public Outcome RunUnasked(CheckResult result, IWatcher watcher) => Do(job =>
+        {
+            job.IsUnasked = true;
+            return Update(job, result, true, new Silent(watcher));
+        });
+
+        sealed class Silent : IWatcher
+        {
+            readonly IWatcher watcher;
+            public Silent(IWatcher watcher) => this.watcher = watcher;
+            public void Found(string source, string company) => watcher.Found(source, company);
+            public void Downloading(long done, long size) => watcher.Downloading(done, size);
+            public void Checking() => watcher.Checking();
+            public void Installing() => watcher.Installing();
+            public bool Ask(string question, string yes) => false;
+        }
+
         sealed class Stop : Exception
         {
             public readonly Ending Ending;
+            /// <summary>Nothing is wrong with the update: the same thing can go well tomorrow.</summary>
+            public bool MayWorkLater;
             public Stop(string why, Ending ending = Ending.Refused) : base(why) => Ending = ending;
         }
 
@@ -114,6 +138,7 @@ namespace Burnish.Core
         sealed class Job
         {
             public string Page = "", Note = "", Folder;
+            public bool IsUnasked;
             public PastVersion Before, Now;
         }
 
@@ -126,7 +151,7 @@ namespace Burnish.Core
         Outcome Do(Func<Job, Ending> work)
         {
             var job = new Job();
-            Outcome Say(Ending ending, string why) => new Outcome { Ending = ending, Why = why, Page = job.Page };
+            Outcome Say(Ending ending, string why, bool later = false) => new Outcome { Ending = ending, Why = why, Page = job.Page, MayWorkLater = later };
             try
             {
                 var ending = work(job);
@@ -135,8 +160,8 @@ namespace Burnish.Core
                 outcome.Now = job.Now;
                 return outcome;
             }
-            catch (Stop stop) { return Say(stop.Ending, stop.Message); }
-            catch (Exception e) when (IsOutside(e)) { return Say(Ending.Refused, "Something went wrong: " + e.Message); }
+            catch (Stop stop) { return Say(stop.Ending, stop.Message, stop.MayWorkLater); }
+            catch (Exception e) when (IsOutside(e)) { return Say(Ending.Refused, "Something went wrong: " + e.Message, true); }
             finally { if (job.Folder != null) pc.Remove(job.Folder); }
         }
 
@@ -148,6 +173,7 @@ namespace Burnish.Core
             var app = result.App;
             var offer = result.UsesOffer ? result.Offer : null;
             if (result.Status != Status.UpdateAvailable || (offer == null && !result.Match.CanRaiseAlert)) throw new Stop("Burnish isn't sure enough about this app");
+            if (job.IsUnasked) LeaveOpenAlone(app);
 
             // ---- What to download ----
             job.Page = offer?.Details.Page ?? "";
@@ -161,6 +187,7 @@ namespace Burnish.Core
             string source = SourceOf(installer);
             if (!IsHex(installer.Sha256, 64) && !(offer?.Kind == OfferKind.OwnFeed && IsHex(installer.Sha512, 128))) throw new Stop("There is no checksum for its download, so it can't be checked");
             var command = CommandFor(installer, app, quietly);
+            if (job.IsUnasked && command.IsShown) throw new Stop("Its installer has to be clicked through", Ending.LeftOut);
 
             // ---- What is known about the copy that's here ----
             var old = CopyHere(app);
@@ -175,6 +202,9 @@ namespace Burnish.Core
                 if (offer != null ? !Source.IsSame(installer.Address, offer.KnownAddress) : !CameFromHere(result, versions, installer.Address)) doubts.Add($"This version comes from {source}, and Burnish can't confirm that earlier ones did too.");
             }
 
+            if (old != null && old.State != Signed.No && company == null) doubts.Add("Burnish can't read who signed your copy.");
+            if (job.IsUnasked && doubts.Count > 0) throw new Stop("It needs an answer first. " + string.Join(" ", doubts), Ending.LeftOut);
+
             // ---- Download and check ----
             string file = NewFile(job, installer);
             using (var arriving = pc.Download(installer.Address)) Fetch(arriving, file, watcher);
@@ -184,16 +214,19 @@ namespace Burnish.Core
                 if (company != null && signature.State == Signed.No) throw new Stop($"Your copy is signed by {company}, and this one isn't signed at all. The download was thrown away");
                 if (company != null && !string.Equals(company, signature.Company, StringComparison.OrdinalIgnoreCase))
                     throw new Stop($"Your copy is signed by {company}, and this one by {signature.Company ?? "somebody unnamed"}. The download was thrown away");
-                if (old?.State != Signed.No && company == null && signature.State == Signed.No) doubts.Add("It isn't signed, and Burnish can't tell whether your copy is.");
+                if (old == null && signature.State == Signed.No) doubts.Add("It isn't signed, and Burnish can't tell whether your copy is.");
                 if (doubts.Count > 0 && !watcher.Ask(string.Join(" ", doubts) + " The file matches its published checksum.", "Install it")) throw new Stop("You left it out", Ending.LeftOut);
 
                 // ---- Install ----
                 var again = Again(result, versions, installer.Address);
-                bool wasOpen = Closed(app, watcher);
+                if (job.IsUnasked) LeaveOpenAlone(app);
+                bool wasOpen = !job.IsUnasked && Closed(app, watcher);
+                var before = Unchanged(app, wasOpen && quietly);
                 watcher.Installing();
                 int? code = pc.Run(command, file);
                 if (code == null) throw new Stop("You said no to Windows' question", Ending.LeftOut);
-                var ending = After(installer, code.Value, now => IsUpdated(result, now), "The installer finished, but the old version is still here", out job.Note);
+                var ending = After(installer, code.Value, now => IsUpdated(result, before, now), now => IsGone(app, before, now) ? (() => Keep(held, installer)) : (Func<string>)null,
+                    app.Name, "The installer finished, but the old version is still here", out job.Note);
                 if (KeepInstallers) Keep(held, installer);
                 job.Before = Here(app, company);
                 job.Before.Again = again;
@@ -244,15 +277,20 @@ namespace Burnish.Core
                 if (signature.State == Signed.No && company != null && !watcher.Ask($"{past.Version} isn't signed, though the copy you have is, by {company}. The file matches its checksum.", "Install it")) throw new Stop("You left it out", Ending.LeftOut);
 
                 bool wasOpen = Closed(app, watcher);
-                string safe = null;
+                var before = Unchanged(app, wasOpen && quietly);
+                string safe = null, note = "";
                 if (first)
                 {
                     // Nothing is taken away before what replaces it is checked and safely on this PC.
                     safe = Keep(held, way) ?? throw new Stop("There is no room to keep the installer safe. Nothing was changed");
                     watcher.Installing();
+                    pc.Unfinished($"Burnish was putting {past.Version} of {app.Name} back when it was stopped. If {app.Name} isn't on this PC now, run its checked installer: {safe}");
                     int? removed = pc.Run(new Command { Program = "msiexec", Arguments = $"/x {app.ProductCode}" + (command.IsShown ? "" : " /quiet /norestart"), AsAdmin = app.ForEveryone && !command.IsShown, IsShown = command.IsShown }, file);
+                    bool restart = removed == 3010 || removed == 1641;
+                    if (removed != 0 && !restart) pc.Unfinished(null);
                     if (removed == null || removed == 1602) throw new Stop($"You kept {app.Version}", Ending.LeftOut);
-                    if (Same(app, pc.Apps()) != null) throw new Stop($"Windows couldn't remove {app.Version} (code {removed}). It is still here");
+                    if (removed != 0 && !restart) throw new Stop($"Windows couldn't remove {app.Version} (code {removed}). It is still here");
+                    if (restart) note = "Restart the PC to finish.";
                 }
                 else watcher.Installing();
 
@@ -264,15 +302,20 @@ namespace Burnish.Core
                     {
                         int? code = pc.Run(command, file);
                         if (code == null) throw new Stop("You said no to Windows' question", Ending.LeftOut);
-                        ending = After(way, code.Value, now => IsBack(app, past, now), $"This app didn't go back to {past.Version}", out job.Note);
+                        ending = After(way, code.Value, now => IsBack(app, past, before, now), now => !first && IsGone(app, before, now) ? (() => Keep(held, way)) : (Func<string>)null,
+                            app.Name, $"This app didn't go back to {past.Version}", out job.Note);
+                        if (job.Note.Length == 0) job.Note = note;
                         break;
                     }
-                    catch (Stop stop) when (first) { why = stop.Message; }
-                    catch (Exception e) when (first && IsOutside(e)) { why = e.Message; }
+                    catch (Exception e) when (first) { why = e.Message; }
                     // The app is gone for the moment, so this never just gives up.
                     if (!watcher.Ask($"{app.Version} was removed, but {past.Version} isn't in yet. {why.TrimEnd('.')}.", "Try again"))
+                    {
+                        pc.Unfinished(null); // this says it
                         throw new Stop($"{app.Name} isn't on this PC now. The checked installer for {past.Version} is kept at {safe}");
+                    }
                 }
+                if (first) pc.Unfinished(null);
                 if (KeepInstallers && !first) Keep(held, way);
                 job.Before = Here(app, company);
                 job.Now = new PastVersion { Version = past.Version, Listed = past.Listed, File = past.File, Company = signature.Company, Page = past.Page, Used = way, Again = past.Again };
@@ -287,11 +330,11 @@ namespace Burnish.Core
         /// Whether the earlier version is really there. Some installers leave newer files alone and only change what
         /// Windows' list says, so the program itself has to have changed as well.
         /// </summary>
-        static bool IsBack(InstalledApp was, PastVersion past, List<InstalledApp> now)
+        static bool IsBack(InstalledApp was, PastVersion past, List<InstalledApp> before, List<InstalledApp> now)
         {
             bool Is(InstalledApp a) => UpdateComparator.Compare(a.ListedVersion ?? a.FileVersion, past.Listed ?? past.Version) == Verdict.Same
                 && (a.FileVersion == null || (past.File != null ? UpdateComparator.Compare(a.FileVersion, past.File) == Verdict.Same : a.FileVersion != was.FileVersion));
-            return Same(was, now) is InstalledApp same ? Is(same) : Renamed(was, now).Any(Is);
+            return Same(was, now) is InstalledApp same ? Is(same) : Renamed(was, before, now).Any(Is);
         }
 
         /// <summary>The catalogue's own installer of the version that is about to be replaced. Not having one never holds up an update.</summary>
@@ -361,12 +404,33 @@ namespace Burnish.Core
             }
         }
 
+        static void Later(string why) => throw new Stop(why, Ending.LeftOut) { MayWorkLater = true };
+
+        void LeaveOpenAlone(InstalledApp app)
+        {
+            if (string.IsNullOrEmpty(app.ProgramPath) && string.IsNullOrEmpty(app.Folder)) throw new Stop("Burnish can't tell whether it's open", Ending.LeftOut);
+            if (pc.IsOpen(app)) Later(app.Name + " is open");
+        }
+
+        /// <summary>
+        /// What is on the PC just before anything changes. Many apps update themselves, some of them as they close, and an
+        /// older installer must never go over that.
+        /// </summary>
+        List<InstalledApp> Unchanged(InstalledApp app, bool open)
+        {
+            var now = pc.Apps();
+            if (Same(app, now) is InstalledApp same && same.ListedVersion == app.ListedVersion && same.FileVersion == app.FileVersion) return now;
+            if (open) pc.OpenAgain(app);
+            Later("It has changed since the last check, perhaps by updating itself. Nothing was changed");
+            return null;
+        }
+
         /// <summary>Closes the app, with the person's help if it has unsaved work. True when it was open.</summary>
         bool Closed(InstalledApp app, IWatcher watcher)
         {
             bool wasOpen = pc.IsOpen(app);
             while (pc.IsOpen(app) && !pc.Close(app))
-                if (!watcher.Ask($"{app.Name} is still open. Save your work and close it, then go on.", "It's closed")) throw new Stop("It was still open", Ending.LeftOut);
+                if (!watcher.Ask($"{app.Name} is still open. Save your work and close it, then go on.", "It's closed")) Later("It was still open");
             return wasOpen;
         }
 
@@ -464,6 +528,9 @@ namespace Burnish.Core
         public static Command CommandFor(Installer installer, InstalledApp app, bool quietly)
         {
             string quiet = installer.Quiet;
+            // These three may restart the PC by themselves, also with the quiet options their maker lists.
+            if (quiet.Length > 0 && (installer.IsMsi || installer.Type == "burn" || installer.Type == "inno")
+                && (quiet + " " + installer.Extra).IndexOf("norestart", StringComparison.OrdinalIgnoreCase) < 0 && (quiet + " " + installer.Extra).IndexOf("REBOOT=", StringComparison.OrdinalIgnoreCase) < 0) quiet += " /norestart";
             if (quiet.Length == 0)
                 quiet = installer.IsMsi || installer.Type == "burn" ? "/quiet /norestart" : installer.Type == "inno" ? "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
                     : installer.Type == "nullsoft" ? "/S" : "";
@@ -480,43 +547,53 @@ namespace Burnish.Core
         }
 
         /// <summary>Looks at what is on the PC now. Only that decides whether Burnish says "updated".</summary>
-        Ending After(Installer installer, int code, Func<List<InstalledApp>, bool> isThere, string unchanged, out string note)
+        /// <param name="ifGone">When the app has disappeared: what puts its checked installer in a safe place.</param>
+        Ending After(Installer installer, int code, Func<List<InstalledApp>, bool> isThere, Func<List<InstalledApp>, Func<string>> ifGone, string name, string unchanged, out string note)
         {
-            string known = installer.KnownCodes.TryGetValue(code, out var response) ? response : "";
-            bool restart = code == 3010 || code == 1641 || known.StartsWith("rebootRequired", StringComparison.OrdinalIgnoreCase) || known.Equals("rebootInitiated", StringComparison.OrdinalIgnoreCase);
+            string known = installer.KnownCodes.TryGetValue(code, out var response) ? response ?? "" : "";
+            bool Is(string what) => known.Equals(what, StringComparison.OrdinalIgnoreCase);
+            Stop Later(string why) => new Stop(why) { MayWorkLater = true };
+            bool restart = code == 3010 || code == 1641 || Is("rebootRequiredToFinish") || Is("rebootInitiated");
             bool good = code == 0 || restart || installer.GoodCodes.Contains(code);
             note = restart ? "Restart the PC to finish." : "";
             // Some installers hand over to another program and end early, so give those a minute.
+            List<InstalledApp> now;
             for (int tries = good && !restart ? 20 : 1; ;)
             {
-                if (isThere(pc.Apps())) return Ending.Updated;
+                if (isThere(now = pc.Apps())) return Ending.Updated;
                 if (--tries <= 0) break;
                 pc.Wait(TimeSpan.FromSeconds(3));
             }
             if (restart) return Ending.NeedsRestart;
-            if (code == 1602 || code == 1223 || known.Equals("cancelledByUser", StringComparison.OrdinalIgnoreCase)) throw new Stop("The installer was closed before it finished", Ending.LeftOut);
-            if (code == 1618 || known.Equals("installInProgress", StringComparison.OrdinalIgnoreCase)) throw new Stop("Another app is being installed right now. Try again in a moment");
-            if (known.Equals("diskFull", StringComparison.OrdinalIgnoreCase) || code == 112) throw new Stop("There isn't enough free space");
-            if (known.Equals("packageInUse", StringComparison.OrdinalIgnoreCase) || known.Equals("fileInUse", StringComparison.OrdinalIgnoreCase)) throw new Stop("The app was still in use");
-            if (known.Equals("blockedByPolicy", StringComparison.OrdinalIgnoreCase) || code == 1625) throw new Stop("This PC's rules don't allow it");
+            // Many installers take the old version away first. When one stops after that, the person has to know.
+            if (ifGone(now) is Func<string> keep) throw new Stop($"{name} isn't on this PC now: its installer took the old version away and didn't finish (code {code})" + (keep() is string safe ? ". The checked installer is kept at " + safe : ""));
+            if (code == 1602 || code == 1223 || Is("cancelledByUser")) throw new Stop("The installer was closed before it finished", Ending.LeftOut);
+            if (Is("rebootRequiredForInstall")) throw Later("The PC has to be restarted before this can be installed");
+            if (code == 1618 || Is("installInProgress")) throw Later("Another app is being installed right now. Try again in a moment");
+            if (code == 112 || Is("diskFull")) throw Later("There isn't enough free space");
+            if (Is("packageInUse") || Is("fileInUse")) throw Later("The app was still in use");
+            if (code == 1625 || Is("blockedByPolicy")) throw new Stop("This PC's rules don't allow it");
             throw new Stop(good ? unchanged : $"The installer stopped with code {code}");
         }
 
-        static bool IsUpdated(CheckResult result, List<InstalledApp> now)
+        static bool IsUpdated(CheckResult result, List<InstalledApp> before, List<InstalledApp> now)
         {
             bool IsNew(InstalledApp a) => Decider.Decide(a, result.Match, result.Offer).Status == Status.UpToDate;
-            return Same(result.App, now) is InstalledApp same ? IsNew(same) : Renamed(result.App, now).Any(IsNew);
+            return Same(result.App, now) is InstalledApp same ? IsNew(same) : Renamed(result.App, before, now).Any(IsNew);
         }
+
+        static bool IsGone(InstalledApp was, List<InstalledApp> before, List<InstalledApp> now) => Same(was, now) == null && !Renamed(was, before, now).Any();
 
         static InstalledApp Same(InstalledApp was, List<InstalledApp> now) =>
             now.FirstOrDefault(a => a.Kind == was.Kind && a.ProductCode == was.ProductCode && a.ForEveryone == was.ForEveryone && a.Name == was.Name);
 
-        /// <summary>Many installers list every version under a new code or name.</summary>
-        static IEnumerable<InstalledApp> Renamed(InstalledApp was, List<InstalledApp> now)
+        /// <summary>Many installers list every version under a new code or name. What was there before is another copy, such as Python 3.13 beside 3.12.</summary>
+        static IEnumerable<InstalledApp> Renamed(InstalledApp was, List<InstalledApp> before, List<InstalledApp> now)
         {
             string name = NameCleaner.Name(was.Name), publisher = NameCleaner.Publisher(was.Publisher);
             return now.Where(a => a.Kind == was.Kind && ((a.ProductCode != null && a.ProductCode == was.ProductCode)
-                || (NameCleaner.Name(a.Name) == name && NameCleaner.Publisher(a.Publisher) == publisher)));
+                || (NameCleaner.Name(a.Name) == name && NameCleaner.Publisher(a.Publisher) == publisher))
+                && !before.Any(b => b.ProductCode == a.ProductCode && b.Name == a.Name && b.ForEveryone == a.ForEveryone && b.ListedVersion == a.ListedVersion && b.FileVersion == a.FileVersion));
         }
     }
 }

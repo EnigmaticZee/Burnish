@@ -52,6 +52,12 @@ namespace Burnish.App
                         Save(window, Name("settings-" + (group + 1)));
                     }
                     window.Open(Page.Updates);
+                    model.Pretend(new SelfUpdate { Version = "1.1.0", Address = "", Page = "" });
+                    Save(window, Name("new-burnish"));
+                    window.OpenSettings(3);
+                    Save(window, Name("new-burnish-about"));
+                    model.Pretend(null);
+                    window.Open(Page.Updates);
                     model.Run = SampleRun(model);
                     Save(window, Name("updating"));
                     model.Run.Selected = model.Run.Items[2];
@@ -121,13 +127,13 @@ namespace Burnish.App
             var model = new Model(choices, null) { Updater = new NoUpdater() };
             var items = new List<AppItem>
             {
-                Item(model, "Paper Kite", "161.0", "162.0.2", 84, "29 December", "Notes keep their colour after a restart.", "Private windows open faster.", "Fixes a crash when printing long pages."),
-                Item(model, "Little Lathe", "5.2.1", "5.3.0", 391, "22 December", "Faster previews in large scenes.", "Fixes files that would not open from a network drive."),
-                Item(model, "Corner Table", "1.0.9230", "1.0.9241", 118, "28 December", "Fixes screen sharing on two monitors."),
-                Item(model, "Blue Pencil", "4.51.80", "4.52.119", 164, "16 December", "Search remembers your last filters."),
-                Item(model, "Quiet Post", "6.4.1", "6.5.0", 52, "27 December", "Folders can be reordered by dragging."),
-                Item(model, "Harbour Light", "3.8.0", "4.0.0", 210, "12 December", "A new home screen."),
-                Item(model, "Wayfinder", "4.3.9", "5.1.0", 40, "19 December", "Connects faster after the PC wakes up."),
+                Item(model, "Paper Kite", "161.0", "162.0.2", "29 December", "Notes keep their colour after a restart.", "Private windows open faster.", "Fixes a crash when printing long pages."),
+                Item(model, "Little Lathe", "5.2.1", "5.3.0", "22 December", "Faster previews in large scenes.", "Fixes files that would not open from a network drive."),
+                Item(model, "Corner Table", "1.0.9230", "1.0.9241", "28 December", "Fixes screen sharing on two monitors."),
+                Item(model, "Blue Pencil", "4.51.80", "4.52.119", "16 December", "Search remembers your last filters."),
+                Item(model, "Quiet Post", "6.4.1", "6.5.0", "27 December", "Folders can be reordered by dragging."),
+                Item(model, "Harbour Light", "3.8.0", "4.0.0", "12 December", "A new home screen."),
+                Item(model, "Wayfinder", "4.3.9", "5.1.0", "19 December", "Connects faster after the PC wakes up."),
                 new AppItem(model, new CheckResult { App = App("Slow Radio", "152.0.7961"), Status = Status.UpToDate, Match = Sure("Slow Radio") }),
                 new AppItem(model, new CheckResult { App = App("Desk Lamp Control", "2.4.1"), Status = Status.CantCheck, Reason = "Not in WinGet's catalogue" }),
                 Unsure(model),
@@ -167,10 +173,10 @@ namespace Burnish.App
         static Match Sure(string name) => new Match { Package = Listed(name, name.Replace(" ", ""), ""), Confidence = Confidence.High, Reason = "Same product code and name" };
         static Package Listed(string name, string id, string version) => new Package { Name = name, Id = "Sample." + id, LatestVersion = version };
 
-        static AppItem Item(Model model, string name, string version, string next, int size, string released, params string[] notes) =>
+        static AppItem Item(Model model, string name, string version, string next, string released, params string[] notes) =>
             new AppItem(model, new CheckResult { App = App(name, version), Status = Status.UpdateAvailable, Match = Sure(name), NewVersion = next, IsMajorUpgrade = version[0] != next[0] })
             {
-                Megabytes = size, Released = released, Notes = notes.ToList(),
+                Released = released, Notes = notes.ToList(),
             };
 
         static AppItem Unsure(Model model)
@@ -192,6 +198,7 @@ namespace Burnish.App
             run.Items[0].Part = 1;
             run.Items[0].Stage = Stage.Updated;
             run.Items[1].Stage = Stage.Downloading;
+            run.Items[1].Megabytes = 391;
             run.Items[1].Part = 0.62;
             run.Selected = run.Items[1];
             return run;

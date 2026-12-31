@@ -257,7 +257,7 @@ namespace Burnish.Core
             foreach (var installer in known.Installers)
             {
                 string tag = TagIn(installer.Address);
-                if (tag == null) continue;
+                if (VersionIn(tag) == null) continue;
                 string name = Renamed(Parts(installer.Address).Last(), VersionIn(tag), version);
                 var asset = (release.Assets ?? new List<Asset>()).FirstOrDefault(a => a?.Name == name);
                 if (asset == null || TagIn(asset.Address) != release.Tag || !Source.IsSame(asset.Address, installer.Address)) continue;
@@ -417,9 +417,13 @@ namespace Burnish.Core
         {
             // Without the same kind of version on both sides there is nothing to compare.
             if (!result.Match.CanRaiseAlert || !(result.Match.Package is var p && (string.IsNullOrEmpty(p.ListedMax) || p.ListedMax == p.LatestVersion))) return null;
-            var known = ask.Newest(result.Match.Package);
+            // "Latest" on GitHub is the main line, never a long-term one.
+            if (NameCleaner.Channels(p.Id, p.Name).Count > 0) return null;
+            var known = ask.Newest(p);
             string address = known?.Installers.Select(i => i.Address).FirstOrDefault(a => GitHub.TagIn(a) != null), project = address == null ? null : GitHub.ProjectIn(address);
             if (project == null || !(NewestTag(project) is string tag) || !GitHub.IsLater(tag, known)) return null;
+            // A package that keeps to one version line, such as Ruby 3.3, is never offered another.
+            if (Matcher.LineOf(p.Id) is AppVersion line && line.IsPrefixOf(AppVersion.Parse(known.Version)) && !line.IsPrefixOf(AppVersion.Parse(GitHub.VersionIn(tag)))) return null;
             // GitHub answers this only 60 times an hour, so it is asked only when there is something newer.
             var release = GitHub.Read(ask.Read($"https://api.github.com/repos/{project}/releases/tags/{Uri.EscapeDataString(tag)}"));
             return release.Tag == tag && GitHub.Next(known, release) is PackageDetails details ? new Offer { Kind = OfferKind.GitHub, Details = details, KnownAddress = address } : null;

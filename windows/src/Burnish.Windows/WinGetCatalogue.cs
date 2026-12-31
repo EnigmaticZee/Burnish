@@ -74,8 +74,8 @@ namespace Burnish.Windows
                 using (var from = response.GetResponseStream()) Copy(from, download);
                 Unpack(download, unpacked);
                 using (new WinGetCatalogue(unpacked)) { } // readable, or the saved copy stays
-                File.Delete(saved);
-                File.Move(unpacked, saved);
+                if (File.Exists(saved)) File.Replace(unpacked, saved, null); // never a moment without one
+                else File.Move(unpacked, saved);
                 File.SetLastWriteTimeUtc(saved, DateTime.UtcNow);
             }
             finally

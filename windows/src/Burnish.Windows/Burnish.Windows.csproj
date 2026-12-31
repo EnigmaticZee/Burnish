@@ -3,9 +3,16 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <RootNamespace>Burnish.Windows</RootNamespace>
+    <!-- Burnish's own updates. A test can build a copy with other values. Without a key it doesn't update itself. -->
+    <UpdateKey Condition="'$(UpdateKey)' == '' and Exists('$(MSBuildThisFileDirectory)..\..\UPDATE-KEY')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\UPDATE-KEY').Trim())</UpdateKey>
+    <ReleaseList Condition="'$(ReleaseList)' == ''">https://api.github.com/repos/EnigmaticZee/Burnish/releases?per_page=100</ReleaseList>
+    <ReleaseFiles Condition="'$(ReleaseFiles)' == ''">https://github.com/EnigmaticZee/Burnish/releases/download/</ReleaseFiles>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Burnish.Core\Burnish.Core.csproj" />
     <Reference Include="System.IO.Compression" />
+    <AssemblyMetadata Include="UpdateKey" Value="$(UpdateKey)" />
+    <AssemblyMetadata Include="ReleaseList" Value="$(ReleaseList)" />
+    <AssemblyMetadata Include="ReleaseFiles" Value="$(ReleaseFiles)" />
   </ItemGroup>
 </Project>

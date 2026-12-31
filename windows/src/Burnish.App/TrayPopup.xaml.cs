@@ -26,7 +26,12 @@ namespace Burnish.App
         public void Toggle()
         {
             // That second click has already hidden it, by taking the focus away.
-            if (IsVisible || DateTime.UtcNow - hidden < TimeSpan.FromMilliseconds(300)) { Hide(); return; }
+            if (IsVisible || DateTime.UtcNow - hidden < TimeSpan.FromMilliseconds(300)) Hide();
+            else Open();
+        }
+
+        public void Open()
+        {
             Show();
             Place();
             Activate();

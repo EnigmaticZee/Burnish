@@ -18,6 +18,7 @@ namespace Burnish.Cli
 burnish-cli update <package> [--show] [--yes]   check, then update one app, such as 7zip.7zip, or by its name when the catalogue doesn't have it
     --show  open the installer instead of running it quietly
     --yes   go on when Burnish has a question
+    --without-catalogue, --from-github   to try those ways of finding it
 burnish-cli back <package> [--show] [--yes]   put back the version it had before Burnish last updated it
 burnish-cli newest <package>   work out a package's newest release on GitHub from the version before it, and compare
 burnish-cli inspect <file>   what Windows says about a file's signature, and its virus scan

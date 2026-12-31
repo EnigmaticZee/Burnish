@@ -62,7 +62,7 @@
                         <StackPanel Visibility="{Binding IsMoving, Converter={StaticResource Show}}">
                         <ProgressBar Value="{Binding Part, Mode=OneWay}" Style="{StaticResource Meter}" Margin="0,0,0,10" AutomationProperties.Name="Download" />
                         <TextBlock Text="{Binding SizeLine}" FontSize="13" />
-                        <TextBlock Text="Before it installs" Style="{StaticResource Heading}" Margin="0,24,0,6" />
+                        <TextBlock Text="Steps" Style="{StaticResource Heading}" Margin="0,24,0,6" />
                         <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

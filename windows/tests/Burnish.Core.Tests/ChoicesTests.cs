@@ -227,5 +227,102 @@ namespace Burnish.Core.Tests
             Assert.IsTrue(Choices.Load(path).Notify);
             Assert.AreEqual("{\"Notify\":fal", File.ReadAllText(path + ".damaged"));
         });
+
+        static Choices Unasked() => new Choices { UpdateWithoutAsking = true, RunInstallers = true };
+
+        [TestMethod]
+        public void WithoutAskingWaitsForTheReleaseToSettle()
+        {
+            var choices = Unasked();
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.1"), Noon.AddDays(-2), Noon));
+            Assert.IsTrue(choices.IsTimeToInstall(Update("1.1"), Noon.AddDays(-3), Noon));
+            choices.WaitDays = 7;
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.1"), Noon.AddDays(-3), Noon));
+        }
+
+        [TestMethod]
+        public void WithoutADateTheWaitStartsWhenBurnishFirstSawIt()
+        {
+            var choices = Unasked();
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.1"), null, Noon), "never seen before");
+            Assert.IsTrue(choices.See(new[] { Update("1.1") }, Noon));
+            Assert.IsFalse(choices.See(new[] { Update("1.1") }, Noon.AddDays(1)), "nothing new to save");
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.1"), null, Noon.AddDays(2)));
+            Assert.IsTrue(choices.IsTimeToInstall(Update("1.1"), null, Noon.AddDays(3)));
+            Assert.IsTrue(choices.See(new[] { Update("1.2") }, Noon.AddDays(3)));
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.2"), null, Noon.AddDays(3)), "a newer one waits again");
+            Assert.IsTrue(choices.See(new CheckResult[0], Noon.AddDays(4)));
+            Assert.AreEqual(0, choices.Seen.Count);
+        }
+
+        [TestMethod]
+        public void WithoutAskingStillLeavesTheseToThePerson()
+        {
+            DateTime? old = Noon.AddDays(-30);
+            Assert.IsFalse(new Choices { RunInstallers = true }.IsTimeToInstall(Update("1.1"), old, Noon), "it is off");
+            Assert.IsFalse(new Choices { UpdateWithoutAsking = true, RunInstallers = false }.IsTimeToInstall(Update("1.1"), old, Noon), "the person wants to see each installer");
+            var choices = Unasked();
+            var major = Update("2.0");
+            major.IsMajorUpgrade = true;
+            Assert.IsFalse(choices.IsTimeToInstall(major, old, Noon), "may cost money");
+            var readOnly = Update("1.1");
+            readOnly.Offer = new Offer { Kind = OfferKind.Community };
+            readOnly.UsesOffer = true;
+            Assert.IsFalse(choices.IsTimeToInstall(readOnly, old, Noon));
+            choices.Skip(Update("1.1"));
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.1"), old, Noon));
+            choices.SetPolicy(Update("1.2"), Policy.Never);
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.2"), old, Noon));
+        }
+
+        [TestMethod]
+        public void OneAppCanBeInstalledWithoutAsking()
+        {
+            var choices = new Choices();
+            choices.SetPolicy(Update("1.1"), Policy.Install);
+            Assert.IsTrue(choices.IsTimeToInstall(Update("1.1"), Noon.AddDays(-3), Noon));
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.1"), Noon, Noon), "the wait counts here too");
+            Assert.IsFalse(choices.IsTimeToInstall(Update("1.1", App("Another")), Noon.AddDays(-3), Noon));
+        }
+
+        [TestMethod]
+        public void WhatFailedUnaskedIsNotTriedAgain()
+        {
+            var choices = Unasked();
+            choices.Fail(Update("1.1"));
+            Assert.IsFalse(choices.WillInstall(Update("1.1")));
+            Assert.IsTrue(choices.WillInstall(Update("1.2")));
+        }
+
+        [TestMethod]
+        public void BurnishLooksForItselfOnceADay()
+        {
+            var choices = new Choices();
+            Assert.IsTrue(choices.IsTimeToLookForBurnish(Noon));
+            choices.LookedForBurnish = Noon;
+            Assert.IsFalse(choices.IsTimeToLookForBurnish(Noon.AddHours(23)));
+            Assert.IsTrue(choices.IsTimeToLookForBurnish(Noon.AddHours(24)));
+            Assert.IsTrue(choices.IsTimeToLookForBurnish(Noon.AddHours(-1)), "the clock was put back");
+            choices.KeepBurnishUpdated = false;
+            Assert.IsFalse(choices.IsTimeToLookForBurnish(Noon.AddDays(9)));
+        }
+
+        [TestMethod]
+        public void GoingBackSkipsTheVersionTheWayUpdatesAreCounted()
+        {
+            var package = new Package { Id = "Maker.Sample", Name = "Sample", LatestVersion = "2.3", ListedMin = "10.5", ListedMax = "10.5" };
+            CheckResult At(string listed, Status status, string next = null) => new CheckResult
+            {
+                App = new InstalledApp { Name = "Sample", Publisher = "Maker", ListedVersion = listed }, Status = status, NewVersion = next,
+                Match = new Match { Package = package, Confidence = Confidence.High },
+            };
+            var choices = new Choices();
+            choices.SkipAfterGoingBack(At("10.5", Status.UpToDate));
+            Assert.AreEqual(Place.Skipped, choices.PlaceOf(At("10.4", Status.UpdateAvailable, "2.3")));
+            Assert.AreEqual(Place.Update, choices.PlaceOf(At("10.4", Status.UpdateAvailable, "2.4")));
+            package.ListedMax = package.ListedMin = "";
+            choices.SkipAfterGoingBack(At("2.3", Status.UpToDate));
+            Assert.AreEqual(Place.Skipped, choices.PlaceOf(At("2.2", Status.UpdateAvailable, "2.3")));
+        }
     }
 }

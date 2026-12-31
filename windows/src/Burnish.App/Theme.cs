@@ -54,7 +54,7 @@ namespace Burnish.App
             S("Picked", "#E4E4E4", "#3D3A38", Back, "#1C000000", "#1FFFFFFF"),
             S("Chip", "#14000000", "#1FFFFFFF", Back),
             S("Rim", "#00FFFFFF", "#00FFFFFF", Words, "#BFFFFFFF", "#1FFFFFFF"),
-            S("Hover", "#0D000000", "#12FFFFFF", Back),
+            S("Hover", "#0D000000", "#12FFFFFF", () => Colors.Transparent),
             S("Edge", "#14000000", "#17FFFFFF", Words),
             // Only seen in high contrast, where the backgrounds alone can't show what is what.
             S("ContrastLine", "#00000000", "#00000000", Words),

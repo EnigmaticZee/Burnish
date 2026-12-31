@@ -254,6 +254,17 @@ namespace Burnish.Core.Tests
         }
 
         [TestMethod]
+        public void GitHub_never_moves_a_package_off_its_version_line()
+        {
+            // Ruby 3.3 and 4.1 are released side by side in one project, and "latest" there is 4.1.
+            Match Of(string id) => new Match { Package = new Package { Id = id, Name = "Paper", LatestVersion = "1.2.0" }, Confidence = Confidence.High };
+            Assert.AreEqual(Status.UpToDate, Check(OnGitHub("v1.3.0"), Kite("1.2.0"), Of("Kite.Paper.1.2")).Status);
+            Assert.AreEqual("1.2.1", Check(OnGitHub("v1.2.1"), Kite("1.2.0"), Of("Kite.Paper.1.2")).NewVersion);
+            Assert.AreEqual("1.3.0", Check(OnGitHub("v1.3.0"), Kite("1.2.0"), Of("Kite.Paper.365")).NewVersion, "365 is only a name");
+            Assert.AreEqual(Status.UpToDate, Check(OnGitHub("v1.3.0"), Kite("1.2.0"), Of("Kite.Paper.LTS")).Status);
+        }
+
+        [TestMethod]
         public void An_unsure_match_never_leads_to_GitHub()
         {
             var web = OnGitHub("v1.3.0");

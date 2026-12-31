@@ -4,22 +4,19 @@
              xmlns:local="clr-namespace:Burnish.App">
     <Grid Margin="22,0,18,18">
         <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <DockPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="14,8,14,0" Visibility="{Binding Problem, Converter={StaticResource Show}}" />
         <ListBox x:Name="Groups" Style="{StaticResource Rows}" ItemContainerStyle="{StaticResource Group}" SelectedIndex="0" Margin="0,4,0,0" AutomationProperties.Name="Settings groups">
             <ListBoxItem Content="General" AutomationProperties.Name="General" />
             <ListBoxItem Content="Installing" AutomationProperties.Name="Installing" />
             <ListBoxItem Content="Where Burnish looks" AutomationProperties.Name="Where Burnish looks" />
             <ListBoxItem Content="About" AutomationProperties.Name="About" />
         </ListBox>
+        </DockPanel>
         <Border Grid.Column="2" Style="{StaticResource BigBox}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" DataContext="{Binding Settings}" Margin="0,16,6,16">
-                <Grid Margin="32,8,26,8">
+                <Grid x:Name="Panels" Margin="32,8,26,8">
                     <StackPanel>
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=Groups}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
                         <TextBlock Text="General" Style="{StaticResource Title}" Margin="0,0,0,14" />
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
@@ -33,22 +30,16 @@
                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Look" Style="{StaticResource Name}" /></StackPanel>
                             </DockPanel>
                         </Border>
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Glass effect" Tag="Lets your desktop show softly through the window. Needs Windows 11." IsChecked="{Binding Glass}" IsEnabled="{Binding CanGlass}" Style="{StaticResource Switch}" /></Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Glass effect" Tag="Lets your desktop show softly through the window. Needs Windows 11, 2022 or later." IsChecked="{Binding Glass}" IsEnabled="{Binding CanGlass}" Style="{StaticResource Switch}" /></Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Tell me when there are updates" Tag="At most one notification a day" IsChecked="{Binding Notify}" Style="{StaticResource Switch}" /></Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Start with Windows" Tag="Burnish waits quietly by the clock" IsChecked="{Binding StartsWithWindows}" Style="{StaticResource Switch}" /></Border>
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Keep Burnish itself up to date" IsChecked="{Binding KeepBurnishUpdated}" Style="{StaticResource Switch}" /></Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Look for new versions of Burnish" Tag="Once a day. You choose when to install one." IsChecked="{Binding KeepBurnishUpdated}" Style="{StaticResource Switch}" /></Border>
                     </StackPanel>
                     <StackPanel>
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=Groups}" Value="1"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
                         <TextBlock Text="Installing" Style="{StaticResource Title}" Margin="0,0,0,14" />
                         <RadioButton GroupName="Installers" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." IsChecked="{Binding RunThem, Mode=OneWay}" Checked="ChooseRun" Style="{StaticResource Answer}" />
                         <RadioButton GroupName="Installers" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." IsChecked="{Binding ShowThem, Mode=OneWay}" Checked="ChooseShow" Style="{StaticResource Answer}" Margin="0,0,0,16" />
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Update apps without asking" Tag="Never major upgrades, which may cost money" IsChecked="{Binding WithoutAsking}" Style="{StaticResource Switch}" /></Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Update apps without asking" Tag="On the regular checks, when an app is closed. Never major upgrades, which may cost money." IsChecked="{Binding WithoutAsking}" Style="{StaticResource Switch}" /></Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
                                 <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Waits}" SelectedValue="{Binding Wait}" AutomationProperties.Name="Wait after a release" />
@@ -58,12 +49,6 @@
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Keep older versions for 30 days" Tag="So you can go back" IsChecked="{Binding KeepOld}" Style="{StaticResource Switch}" /></Border>
                     </StackPanel>
                     <StackPanel>
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=Groups}" Value="2"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
                         <TextBlock Text="Where Burnish looks" Style="{StaticResource Title}" Margin="0,0,0,14" />
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>
@@ -85,19 +70,21 @@
                         </Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Community fixes" Tag="Corrections from Burnish's GitHub page, once a day" IsChecked="{Binding Community}" Style="{StaticResource Switch}" /></Border>
                         <TextBlock Text="What leaves this PC" Style="{StaticResource Heading}" Margin="0,26,0,6" />
-                        <TextBlock Text="Only what it takes to ask for updates. No account, no analytics, no crash reports. Logs stay on this PC." Style="{StaticResource Body}" />
+                        <TextBlock Text="Only what it takes to ask for updates. No account, no analytics, no crash reports." Style="{StaticResource Body}" />
                     </StackPanel>
                     <StackPanel>
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=Groups}" Value="3"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
                         <Image x:Name="Bell" Width="88" Height="88" Margin="-2,8,0,0" HorizontalAlignment="Left" RenderOptions.BitmapScalingMode="HighQuality" />
                         <TextBlock Text="{Binding VersionText}" Style="{StaticResource Title}" Margin="0,16,0,4" />
                         <TextBlock Text="Made by Polite Owl, part of Observant Systems" Style="{StaticResource Quiet}" />
-                        <Button Content="Save diagnostics" Click="SaveDiagnostics" Style="{StaticResource SoftButton}" HorizontalAlignment="Left" Margin="0,22,0,0" />
+                        <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                            <TextBlock Text="{Binding SelfText}" Style="{StaticResource Body}" Margin="0,22,0,0" Visibility="{Binding SelfText, Converter={StaticResource Show}}" />
+                            <WrapPanel Margin="0,14,0,0">
+                                <Button Content="Update Burnish" Command="{Binding Renew}" IsEnabled="{Binding CanRenew}" Style="{StaticResource AmberButton}" Height="36" local:Round.Corner="18" Margin="0,0,8,8" Visibility="{Binding HasNewer, Converter={StaticResource Show}}" />
+                                <Button Content="What's new" Command="{Binding ReadWhatsNew}" Style="{StaticResource SoftButton}" Margin="0,0,8,8" Visibility="{Binding HasNewer, Converter={StaticResource Show}}" />
+                                <Button Content="Look for a new version" Command="{Binding LookForBurnish}" IsEnabled="{Binding CanLook}" Style="{StaticResource SoftButton}" Margin="0,0,8,8" Visibility="{Binding HasNewer, Converter={StaticResource Show}, ConverterParameter=not}" />
+                                <Button Content="Save diagnostics" Click="SaveDiagnostics" Style="{StaticResource SoftButton}" Margin="0,0,8,8" />
+                            </WrapPanel>
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>

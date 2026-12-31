@@ -51,11 +51,14 @@ namespace Burnish.Core.Tests
             byte[] Old => DetailsFor("1.0", OldAddress, Sha(new byte[] { 1 }));
             byte[] VersionList => Encoding.UTF8.GetBytes("sV: 1.0\nvD:\n- v: '2.0'\n  rP: manifests/new\n  s256H: " + Sha(New) + "\n" + (OldIsListed ? "- v: '1.0'\n  rP: manifests/old\n  s256H: " + Sha(Old) + "\n" : ""));
 
+            public bool Unasked, OpensLate;
             public Outcome Run(bool quietly = true)
             {
                 open = OpenFor > 0;
                 var match = new Match { Package = new Package { Id = "Kite.PaperKite", Name = "Paper Kite", LatestVersion = "2.0", Hash = Sha(VersionList) }, Confidence = Confidence, Reason = "Test" };
-                return new Updater(this) { KeepInstallers = KeepThem }.Run(Offered == null ? Decider.Decide(App, match) : Decider.Decide(App, InCatalogue ? Older(match) : Match.None, Offered), quietly, this);
+                var updater = new Updater(this) { KeepInstallers = KeepThem };
+                var result = Offered == null ? Decider.Decide(App, match) : Decider.Decide(App, InCatalogue ? Older(match) : Match.None, Offered);
+                return Unasked ? updater.RunUnasked(result, this) : updater.Run(result, quietly, this);
             }
 
             public Offer Offered;
@@ -87,6 +90,7 @@ namespace Burnish.Core.Tests
             public void Save(string sha256, byte[] bytes) { }
             public Arriving Download(string address)
             {
+                if (OpensLate) { open = true; OpenFor = 1; }
                 var bytes = Sent ?? Published;
                 return new Arriving { Content = new MemoryStream(bytes), Size = Size ?? bytes.Length, Address = FinalAddress ?? address };
             }
@@ -113,10 +117,14 @@ namespace Burnish.Core.Tests
                 installed = Installs && Code != null;
                 return Code;
             }
-            public List<InstalledApp> Apps() => new List<InstalledApp>
+            public bool TakesAway, MovedOn;
+            public readonly List<InstalledApp> Others = new List<InstalledApp>();
+            public List<InstalledApp> Apps() => Others.Concat(TakesAway && Started.Count > 0 ? new InstalledApp[0] : new[]
             {
-                new InstalledApp { Name = App.Name, Publisher = App.Publisher, ProductCode = App.ProductCode, ForEveryone = App.ForEveryone, ListedVersion = installed && (!WorksAfterWait || waited) ? "2.0" : "1.0" },
-            };
+                new InstalledApp { Name = App.Name, Publisher = App.Publisher, ProductCode = App.ProductCode, ForEveryone = App.ForEveryone, ListedVersion = installed && (!WorksAfterWait || waited) ? "2.0" : MovedOn ? "2.1" : "1.0" },
+            }).ToList();
+            public string Note;
+            public void Unfinished(string note) => Note = note;
             public void Wait(TimeSpan time) => waited = true;
 
             public void Found(string source, string company) { }
@@ -345,11 +353,102 @@ namespace Burnish.Core.Tests
         [DataRow(1602, Ending.LeftOut, "closed before")]
         [DataRow(1618, Ending.Refused, "Another app is being installed")]
         [DataRow(1603, Ending.Refused, "code 1603")]
+        [DataRow(77, Ending.Refused, "restarted before")]
         public void What_an_installers_code_means(int code, Ending ending, string why)
         {
-            var outcome = new Pretend { Code = code, Installs = false }.Run();
+            var outcome = new Pretend { Code = code, Installs = false, Extra = "  ExpectedReturnCodes:\n  - InstallerReturnCode: 77\n    ReturnResponse: rebootRequiredForInstall\n" }.Run();
+            Assert.AreEqual(code == 1618 || code == 77, outcome.MayWorkLater);
             Assert.AreEqual(ending, outcome.Ending);
             StringAssert.Contains(outcome.Why, why);
+        }
+
+        [TestMethod]
+        public void An_app_that_updated_itself_meanwhile_is_left_alone()
+        {
+            var pc = new Pretend { MovedOn = true };
+            Refused(pc, "changed since the last check", Ending.LeftOut);
+            pc = new Pretend { MovedOn = true, OpenFor = 1 };
+            pc.Run();
+            Assert.IsTrue(pc.Reopened, "it was closed for this");
+        }
+
+        [TestMethod]
+        public void An_app_its_installer_took_away_is_not_still_here()
+        {
+            foreach (int code in new[] { 0, 5, 1602 })
+            {
+                var pc = new Pretend { TakesAway = true, Code = code };
+                // Another line of the same app is no proof either.
+                pc.Others.Add(new InstalledApp { Name = pc.App.Name, Publisher = pc.App.Publisher, ProductCode = "PaperKite2", ForEveryone = true, ListedVersion = "2.0" });
+                var outcome = pc.Run();
+                Assert.AreEqual(Ending.Refused, outcome.Ending);
+                StringAssert.Contains(outcome.Why, "isn't on this PC now");
+                StringAssert.Contains(outcome.Why, "kept at kept");
+                Assert.IsNull(outcome.Now);
+            }
+        }
+
+        [TestMethod]
+        public void A_copy_signed_by_somebody_unreadable_needs_a_yes()
+        {
+            Refused(new Pretend { Here = Pretend.Signed(null) }, "left it out", Ending.LeftOut);
+            Refused(new Pretend { Here = Pretend.Broken }, "left it out", Ending.LeftOut);
+        }
+
+        [DataTestMethod]
+        [DataRow("wix", "/quiet", "/quiet /norestart")]
+        [DataRow("inno", "/VERYSILENT", "/VERYSILENT /norestart")]
+        [DataRow("inno", "/VERYSILENT /NORESTART", "/VERYSILENT /NORESTART")]
+        [DataRow("wix", "/qn REBOOT=ReallySuppress", "/qn REBOOT=ReallySuppress")]
+        [DataRow("nullsoft", "/S", "/S")]
+        [DataRow("exe", "--silent", "--silent")]
+        public void An_installer_never_restarts_the_PC(string type, string listed, string used)
+        {
+            string arguments = Updater.CommandFor(new Installer { Type = type, Quiet = listed }, new InstalledApp(), true).Arguments;
+            Assert.AreEqual((type == "wix" ? "/i \"{file}\" " : "") + used, arguments);
+        }
+
+        [TestMethod]
+        public void Unasked_never_opens_an_installer_to_click_through()
+        {
+            var pc = new Pretend { Unasked = true, Type = "exe" };
+            Refused(pc, "clicked through", Ending.LeftOut);
+            Assert.IsNull(pc.Folder, "nothing was downloaded");
+            pc = new Pretend { Unasked = true };
+            pc.App.ProgramPath = null;
+            Refused(pc, "can't tell whether it's open", Ending.LeftOut);
+        }
+
+        [TestMethod]
+        public void Unasked_leaves_an_app_opened_during_the_download_alone()
+        {
+            var pc = new Pretend { Unasked = true, OpensLate = true };
+            Refused(pc, "is open", Ending.LeftOut);
+            Assert.AreEqual(0, pc.Asked.Count);
+        }
+
+        [TestMethod]
+        public void UnaskedLeavesAnOpenAppAlone()
+        {
+            var pc = new Pretend { Unasked = true, OpenFor = 1 };
+            var outcome = pc.Run();
+            Assert.AreEqual(Ending.LeftOut, outcome.Ending);
+            Assert.IsTrue(outcome.MayWorkLater);
+            Assert.AreEqual(1, pc.OpenFor, "it was never asked to close");
+            Assert.IsNull(pc.Folder, "nothing was downloaded");
+            Assert.AreEqual(0, pc.Started.Count);
+            Assert.AreEqual(Ending.Updated, new Pretend { Unasked = true }.Run().Ending);
+        }
+
+        [TestMethod]
+        public void UnaskedTakesEveryQuestionAsANo()
+        {
+            var pc = new Pretend { Unasked = true, Answer = true, Here = Pretend.Not, Confidence = Confidence.Medium };
+            var outcome = pc.Run();
+            Assert.AreEqual(Ending.LeftOut, outcome.Ending);
+            Assert.IsFalse(outcome.MayWorkLater);
+            Assert.AreEqual(0, pc.Asked.Count);
+            Assert.AreEqual(0, pc.Started.Count);
         }
     }
 }

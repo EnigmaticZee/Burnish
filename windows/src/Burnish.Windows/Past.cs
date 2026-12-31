@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Burnish.Core;
@@ -39,6 +40,17 @@ namespace Burnish.Windows
 
         public static bool IsKept(string checksum) => FileOf(checksum) != null;
 
+        /// <summary>The same answer for many at once, from one look in the folder.</summary>
+        public static Func<string, bool> WhatIsKept()
+        {
+            try
+            {
+                var kept = new HashSet<string>(Directory.Exists(Installers) ? Directory.GetFiles(Installers).Where(f => !f.EndsWith(".part")).Select(Path.GetFileNameWithoutExtension) : new string[0]);
+                return kept.Contains;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return checksum => false; }
+        }
+
         internal static Stream Open(string checksum)
         {
             try { return FileOf(checksum) is string file ? File.OpenRead(file) : null; }
@@ -56,20 +68,47 @@ namespace Burnish.Windows
                 File.Move(next, file);
                 return file;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                try { File.Delete(next); } // half of it would only fill a full disk
+                catch (Exception f) when (f is IOException || f is UnauthorizedAccessException) { /* Tidy gets it */ }
+                return null;
+            }
+        }
+
+        static string Reminder => Path.Combine(Checker.DataFolder, "unfinished.txt");
+
+        /// <summary>What Burnish was in the middle of when it or the PC stopped, or null.</summary>
+        public static string Unfinished
+        {
+            get
+            {
+                try { return File.Exists(Reminder) ? File.ReadAllText(Reminder) : null; }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
+            }
+            set
+            {
+                try
+                {
+                    if (value == null) File.Delete(Reminder);
+                    else File.WriteAllText(Reminder, value);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { /* only the reminder is lost */ }
+            }
         }
 
         /// <summary>Removes what is older than 30 days, and the oldest when they take too much room.</summary>
         public static void Tidy()
         {
-            try
-            {
-                if (!Directory.Exists(Installers)) return;
-                long taken = 0;
-                foreach (var file in new DirectoryInfo(Installers).GetFiles().OrderByDescending(f => f.LastWriteTimeUtc))
-                    if ((taken += file.Length) > Room || DateTime.UtcNow - file.LastWriteTimeUtc > KeepFor) file.Delete();
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { /* the next check tries again */ }
+            if (!Directory.Exists(Installers)) return;
+            long taken = 0;
+            foreach (var file in new DirectoryInfo(Installers).GetFiles().OrderByDescending(f => f.LastWriteTimeUtc))
+                try
+                {
+                    var age = DateTime.UtcNow - file.LastWriteTimeUtc;
+                    if (file.Extension == ".part" ? age > TimeSpan.FromDays(1) : (taken += file.Length) > Room || age > KeepFor) file.Delete();
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { /* the next check tries again */ }
         }
 
         /// <summary>For when the person doesn't want installers kept any more.</summary>

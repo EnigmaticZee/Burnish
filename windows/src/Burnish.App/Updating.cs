@@ -33,7 +33,7 @@ namespace Burnish.App
                     item.End(Stage.Skipped, "You stopped before its turn.", "");
                     continue;
                 }
-                if (run.Selected?.Stage != Stage.Asking) run.Selected = item;
+                if (run.Selected?.IsAsking != true) run.Selected = item;
                 going.Add(One(run, item, runInstallers, turn));
             }
             await Task.WhenAll(going);
@@ -49,7 +49,7 @@ namespace Burnish.App
                     try
                     {
                         var follow = new Follow(this, run, item, turn);
-                        var done = item.Back == null ? updater.Run(item.App.Result, runInstallers, follow) : updater.GoBack(item.App.Result, item.Back, runInstallers, follow);
+                        var done = run.IsUnasked ? updater.RunUnasked(item.App.Result, follow) : item.Back == null ? updater.Run(item.App.Result, runInstallers, follow) : updater.GoBack(item.App.Result, item.Back, runInstallers, follow);
                         Past.Note(item.App.Result, done);
                         return done;
                     }
@@ -58,6 +58,7 @@ namespace Burnish.App
             }
             // Whatever goes wrong with one app must not stop the others.
             catch (Exception e) { outcome = new Outcome { Ending = Ending.Refused, Why = "Something went wrong: " + e.Message }; }
+            item.IsFinal = !outcome.MayWorkLater;
             item.End(outcome.Ending == Ending.Refused ? Stage.Refused : outcome.Ending == Ending.LeftOut ? Stage.Skipped : Stage.Updated, outcome.Why, outcome.Page);
         }
 
@@ -89,19 +90,19 @@ namespace Burnish.App
                 shown = percent;
                 Show(() =>
                 {
-                    item.App.Megabytes = (int)Math.Ceiling(size / 1048576.0);
+                    item.Megabytes = (int)Math.Ceiling(size / 1048576.0);
                     item.Stage = Stage.Downloading;
                     item.Part = percent / 100.0;
                 });
             }
 
             public void Checking() => Show(() => { item.Part = 1; item.Stage = Stage.Checking; });
-            public void Installing() => Show(() => item.Stage = Stage.Installing);
+            public void Installing() => Show(() => { item.IsUnderWay = true; item.Stage = Stage.Installing; });
 
             public bool Ask(string question, string yes)
             {
                 var answer = new TaskCompletionSource<bool>();
-                Show(() => { if (run.Stopping) answer.TrySetResult(false); else { item.Ask(question, yes, answer); run.Selected = item; run.Wonder(item); } });
+                Show(() => { if (run.Stopping && !item.IsUnderWay) answer.TrySetResult(false); else { item.Ask(question, yes, answer); run.Selected = item; run.Wonder(item); } });
                 turn.Release();
                 try { return answer.Task.Result; }
                 finally { turn.Wait(); }

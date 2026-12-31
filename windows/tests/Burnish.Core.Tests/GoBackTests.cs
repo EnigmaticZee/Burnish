@@ -25,7 +25,8 @@ namespace Burnish.Core.Tests
             public byte[] Sent = Real, OnThisPC;
             public Offer Offer;
             public Func<string, bool> Answer = question => true;
-            public bool NoRoom, NotFound, RemovalFails;
+            public int RemovalCode;
+            public bool MovedOn, NoRoom, NotFound, RemovalFails;
             public int InstallFails; // how many times
             public string FileAfter = "1.0.0.0";
             public readonly List<string> Asked = new List<string>(), Started = new List<string>(), Sources = new List<string>();
@@ -73,7 +74,8 @@ namespace Burnish.Core.Tests
                 if (command.Arguments.StartsWith("/x"))
                 {
                     removed = !RemovalFails;
-                    return RemovalFails ? 1603 : 0;
+                    Assert.IsNotNull(Note, "a power cut now has to leave a note");
+                    return RemovalFails ? 1603 : RemovalCode;
                 }
                 if (InstallFails-- > 0) return 1603;
                 back = true;
@@ -81,11 +83,13 @@ namespace Burnish.Core.Tests
             }
             public List<InstalledApp> Apps()
             {
-                var app = new InstalledApp { Name = App.Name, Publisher = App.Publisher, ForEveryone = App.ForEveryone, Setup = App.Setup, ProductCode = App.ProductCode, ListedVersion = "2.0", FileVersion = "2.0.0.0" };
+                var app = new InstalledApp { Name = App.Name, Publisher = App.Publisher, ForEveryone = App.ForEveryone, Setup = App.Setup, ProductCode = App.ProductCode, ListedVersion = MovedOn ? "2.1" : "2.0", FileVersion = "2.0.0.0" };
                 if (removed) app.ProductCode = "{99999999-2222-3333-4444-555555555555}";
                 if (back) { app.ListedVersion = "1.0"; app.FileVersion = FileAfter; }
                 return removed && !back ? new List<InstalledApp>() : new List<InstalledApp> { app };
             }
+            public string Note;
+            public void Unfinished(string note) => Note = note;
             public void Wait(TimeSpan time) { }
             public void Found(string source, string company) => Sources.Add(source);
             public void Downloading(long done, long size) { }
@@ -98,6 +102,7 @@ namespace Burnish.Core.Tests
         {
             var outcome = pc.Run();
             Assert.AreEqual(Ending.Updated, outcome.Ending, outcome.Why);
+            Assert.IsNull(pc.Note, "it is over");
             Assert.AreEqual("2.0", outcome.Before.Version);
             Assert.AreEqual("1.0", outcome.Now.Version);
             Assert.IsFalse(Directory.Exists(pc.Folder));
@@ -149,7 +154,26 @@ namespace Burnish.Core.Tests
             var pc = new Pretend { RemovalFails = true }.Msi();
             StringAssert.Contains(pc.Run().Why, "couldn't remove 2.0");
             Assert.AreEqual(1, pc.Started.Count);
+            Assert.IsNull(pc.Note);
         }
+
+        [TestMethod]
+        public void Windows_not_knowing_the_app_any_more_is_no_removal()
+        {
+            var pc = new Pretend { RemovalCode = 1605 }.Msi();
+            StringAssert.Contains(pc.Run().Why, "couldn't remove 2.0");
+            Assert.AreEqual(1, pc.Started.Count);
+        }
+
+        [TestMethod]
+        public void A_removal_that_wants_a_restart_says_so()
+        {
+            var outcome = new Pretend { RemovalCode = 3010 }.Msi().Run();
+            Assert.AreEqual(Ending.Updated, outcome.Ending, outcome.Why);
+            StringAssert.Contains(outcome.Why, "Restart the PC");
+        }
+
+        [TestMethod] public void What_moved_on_by_itself_is_not_taken_back() => Refused(new Pretend { MovedOn = true }.Msi(), "changed since the last check", Ending.LeftOut);
 
         [TestMethod]
         public void After_a_removal_it_keeps_offering_to_try_again()
