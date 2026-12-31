@@ -97,14 +97,14 @@ foreach ($light in 1, 0) {
   $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
   Check "${theme}: the window fits a $($b.Width) x $($b.Height) screen" ($r.Left -ge $b.Left -and $r.Top -ge $b.Top -and $r.Right -le $b.Right -and $r.Bottom -le $b.Bottom)
   Start-Sleep 2; Shot "window-$theme"
-  (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+  Press (Find $p 'Close')
   Check "${theme}: closing hides the window" (Wait-Until { -not (Window-Of $p) })
   Check "${theme}: Burnish keeps running in the tray" (-not $p.HasExited)
   $second = Start-Process $App -PassThru
   Check "${theme}: starting it again shows the same copy's window" (Wait-Until { Window-Of $p })
   Check "${theme}: the second copy closes itself" ($second.WaitForExit(10000))
   if ($light -eq 0) {
-    (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep 5
+    Press (Find $p 'Close'); Start-Sleep 5
     $p.Refresh(); $cpu = $p.TotalProcessorTime; Start-Sleep 10; $p.Refresh()
     $used = ($p.TotalProcessorTime - $cpu).TotalSeconds; $mb = [math]::Round($p.WorkingSet64 / 1MB); $own = [math]::Round($p.PrivateMemorySize64 / 1MB)
     Write-Host "Idle for 10 s in the tray: $([math]::Round($used, 2)) s of CPU, $mb MB of memory, $own MB of it its own"
@@ -175,10 +175,9 @@ Check 'pages: the check finishes' (Checked $p)
 Check 'pages: the old VLC is under Updates' ([bool](Find-Row $p 'VLC media player'))
 Choose (Find-Row $p 'VLC media player'); Shot 'updates'
 $update = (Window-Of $p).FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
-  Where-Object { $_.Current.Name -match '^Update( \d+ apps?)?$' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
+  Where-Object { $_.Current.Name -match '^Update( all| \d+)?$' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
 Check 'pages: Update is off, because this build cannot install' ($update -and -not $update.Current.IsEnabled)
-$skip = (Names $p) -match '^Skip \S+$' | Select-Object -First 1
-Press (Find $p $skip)
+Press (Find $p 'Skip this one')
 Check 'pages: a skipped update leaves Updates' (-not (Find-Row $p 'VLC media player'))
 Choose (Find $p 'Skipped'); Shot 'skipped'
 Check 'pages: and waits under Skipped' ([bool](Find-Row $p 'VLC media player'))
@@ -188,6 +187,20 @@ Check 'pages: the unsure Obsidian is a question' ([bool](Find-Row $p 'Obsidian')
 Choose (Find-Row $p 'Obsidian'); Choose (Find $p 'No'); Press (Find $p 'Save answer'); [void](Checked $p); Start-Sleep 1
 Check 'pages: an answered question goes away' (-not (Find-Row $p 'Obsidian'))
 Choose (Find $p 'Settings'); Shot 'settings'
+# The glass switch makes a new window in the old one's place.
+$glass = Find $p 'Glass effect'
+Check 'pages: glass is offered on this Windows' ($glass -and $glass.Current.IsEnabled)
+$glass.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 3
+Check 'pages: the window is still there with glass on' ([bool](Find $p 'Glass effect'))
+Shot 'glass-settings'; Choose (Find $p 'Updates'); Shot 'glass-updates'
+Choose (Find $p 'Settings'); (Find $p 'Glass effect').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); Start-Sleep 3
+Check 'pages: and with glass off again' ((Find $p 'Glass effect').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq 'Off')
+# Maximised, it stops at the taskbar.
+$size = (Window-Of $p).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern)
+$size.SetWindowVisualState('Maximized'); Start-Sleep 2; Shot 'maximised'
+$r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
+Check "pages: maximised is $($r.Width) x $($r.Height), the free part of the screen" ($r.Width -eq $b.Width -and $r.Height -eq $b.Height)
+$size.SetWindowVisualState('Normal'); Start-Sleep 1
 Choose (Find $p 'Installing'); Choose (Find $p 'Show me each installer'); Start-Sleep 1; Shot 'settings-installing'
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()
 Set-ItemProperty $themes AppsUseLightTheme 0 -Type DWord

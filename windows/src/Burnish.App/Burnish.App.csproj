@@ -17,5 +17,8 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\Burnish.ico" />
+    <!-- Hanken Grotesk, under the SIL Open Font License. The licence travels with the app. -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <None Include="Assets\Fonts\OFL.txt" Link="Hanken Grotesk licence.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

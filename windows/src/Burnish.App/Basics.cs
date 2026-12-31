@@ -2,8 +2,10 @@ using System;
 using System.Collections;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 
@@ -47,5 +49,40 @@ namespace Burnish.App
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
+    /// <summary>How round a button, tab or row is.</summary>
+    public static class Round
+    {
+        public static readonly DependencyProperty CornerProperty = DependencyProperty.RegisterAttached("Corner", typeof(CornerRadius), typeof(Round), new PropertyMetadata(new CornerRadius(22)));
+        public static CornerRadius GetCorner(DependencyObject o) => (CornerRadius)o.GetValue(CornerProperty);
+        public static void SetCorner(DependencyObject o, CornerRadius value) => o.SetValue(CornerProperty, value);
+    }
+
+    /// <summary>The top of the big box: a large name, whatever goes under it, and the app's icon.</summary>
+    public sealed class Hero : ContentControl
+    {
+        const double Room = 400; // beside the icon, in the window's normal size
+
+        public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(nameof(Title), typeof(string), typeof(Hero), new PropertyMetadata("", Fit));
+        public static readonly DependencyProperty LargestProperty = DependencyProperty.Register(nameof(Largest), typeof(double), typeof(Hero), new PropertyMetadata(54.0, Fit));
+        public static readonly DependencyProperty TitleSizeProperty = DependencyProperty.Register(nameof(TitleSize), typeof(double), typeof(Hero), new PropertyMetadata(54.0));
+        public static readonly DependencyProperty TitleLineProperty = DependencyProperty.Register(nameof(TitleLine), typeof(double), typeof(Hero), new PropertyMetadata(57.0));
+
+        public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
+        public double Largest { get => (double)GetValue(LargestProperty); set => SetValue(LargestProperty, value); }
+        public double TitleSize { get => (double)GetValue(TitleSizeProperty); set => SetValue(TitleSizeProperty, value); }
+        public double TitleLine { get => (double)GetValue(TitleLineProperty); set => SetValue(TitleLineProperty, value); }
+
+        /// <summary>As large as fits: the longest word on one line, and all of it on about two.</summary>
+        static void Fit(DependencyObject o, DependencyPropertyChangedEventArgs e)
+        {
+            var hero = (Hero)o;
+            string title = hero.Title ?? "";
+            const double wide = 0.56; // of the size, for an average letter
+            double word = Math.Max(1, title.Split(' ').Max(w => w.Length)), all = Math.Max(1, title.Length);
+            hero.TitleSize = Math.Round(Math.Max(26, Math.Min(hero.Largest, Math.Min(Room / (word * wide), Room * 1.8 / (all * wide)))));
+            hero.TitleLine = Math.Round(hero.TitleSize * 1.06);
+        }
     }
 }

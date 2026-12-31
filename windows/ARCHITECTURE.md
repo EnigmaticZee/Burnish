@@ -194,7 +194,7 @@ Memory: Paws Off measured 84 MB on GitHub's Windows machine (18 November 2026, t
 Burnish should stay under 100 MB by that measure with its window closed. The Mac's 60 MB target counts
 memory differently, so the two don't compare directly.
 
-No third-party code in the app. The catalogue's database is read with the SQLite that ships with
+No third-party code in the app; the font, Hanken Grotesk, is the one thing made by others. The catalogue's database is read with the SQLite that ships with
 Windows.
 
 Supported: Windows 11 and Windows 10 22H2, on Intel/AMD (x64) and Arm.

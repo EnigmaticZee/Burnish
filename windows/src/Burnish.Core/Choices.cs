@@ -26,6 +26,8 @@ namespace Burnish.Core
         [DataMember] public int CheckEveryHours { get; set; }
         [DataMember] public bool Notify { get; set; }
         [DataMember] public Look Look { get; set; }
+        /// <summary>Lets the desktop show softly through the window, on Windows 11.</summary>
+        [DataMember] public bool Glass { get; set; }
         [DataMember] public bool KeepBurnishUpdated { get; set; }
         /// <summary>Burnish runs verified installers itself, or opens each one. Null until it has been asked.</summary>
         [DataMember] public bool? RunInstallers { get; set; }

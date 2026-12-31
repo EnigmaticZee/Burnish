@@ -46,8 +46,10 @@ namespace Burnish.App
     sealed class AppItem : Observable
     {
         readonly Model model;
-        ImageSource icon;
-        bool ticked;
+        ImageSource icon, large;
+        double? hue;
+        int real;
+        bool ticked, readingLarge;
 
         public AppItem(Model model, CheckResult result)
         {
@@ -68,8 +70,35 @@ namespace Burnish.App
         public string Name => Result.Match.CanRaiseAlert && Result.Match.Package.Name.Length > 0 ? NameCleaner.Display(Result.Match.Package.Name) : App.Name;
         public string Version => App.Version ?? "";
         public string NewVersion => Result.NewVersion;
-        public string Title => Name + " " + NewVersion;
-        public ImageSource Icon { get => icon; set => Set(ref icon, value); }
+        public ImageSource Icon
+        {
+            get => icon;
+            set { icon = value; hue = Icons.HueOf(value); Changed(); }
+        }
+        /// <summary>Keeps the pictures from the check before, so nothing flickers.</summary>
+        public void KeepIcon(AppItem old) { icon = old.icon; hue = old.hue; large = old.large; real = old.real; }
+
+        /// <summary>The icon for the big box. It is read when first shown, as few apps ever are.</summary>
+        public ImageSource LargeIcon
+        {
+            get
+            {
+                if (large == null && !readingLarge && App.IconPath + App.ProgramPath != "")
+                {
+                    readingLarge = true;
+                    Task.Run(() => { large = Icons.LargeFor(App, out real); Changed(); });
+                }
+                return large ?? icon;
+            }
+        }
+        /// <summary>A small picture stays small: stretched to full size it would be a blur.</summary>
+        public double LargeSize => large == null ? (icon == null || App.IconPath + App.ProgramPath != "" ? 168 : 96) : real >= 128 ? 168 : 96;
+        /// <summary>For the pictures: one drawing for both sizes.</summary>
+        public void UsePicture(ImageSource picture) { large = picture; real = 256; Icon = picture; }
+
+        public Brush Box => Theme.Box(hue);
+        public Brush Row => Theme.Row(hue);
+        public Brush Chip => Theme.Chip(hue);
         public bool Ticked { get => ticked; set { Set(ref ticked, value); model.TicksChanged(); } }
 
         // What only some updates have; the window leaves out what is missing.
@@ -81,16 +110,17 @@ namespace Burnish.App
         public List<PastUpdate> Past { get; set; } = new List<PastUpdate>();
         public string SkippedOn { get; set; }
 
-        public string YouHave => $"You have {(Version.Length > 0 ? Version : "an unknown version")}."
-            + (Released == null ? "" : $" Released {Released}{(Megabytes > 0 ? $", {Megabytes} MB" : "")}.");
+        public string OldVersion => Version.Length > 0 ? Version : "Unknown version";
+        public string ReleasedLine => Released == null ? "" : $"Released {Released}{(Megabytes > 0 ? $", {Megabytes} MB" : "")}";
         public string Major => Result.IsMajorUpgrade ? "This is a major upgrade, which may cost money. Burnish leaves it unticked." : "";
-        public string SafetyTitle => Safety != null ? "Is it safe?" : "Where it comes from";
-        public string SafetyText => Safety ?? $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}.";
-        public string SkipText => "Skip " + NewVersion;
+        public string SafetyTitle => Safety != null ? "Safe to install." : "Where it comes from.";
+        public string SafetyText => Safety ?? $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}."
+            + (model.Updater == null ? " This early build only checks. It can't install yet." : "");
+        public string NotesTitle => "What's new in " + NewVersion;
 
         // Skipped
         public bool IsMuted => model.Choices.PolicyOf(App) == Policy.Never;
-        public string SkippedLine => $"You have {Version}." + (IsMuted ? " You asked never to be told." : SkippedOn == null ? " You skipped this one." : $" Skipped on {SkippedOn}.");
+        public string SkippedLine => $"You have {Version}." + (IsMuted ? " You asked never to be told about it." : $" You skipped {NewVersion}{(SkippedOn == null ? "" : " on " + SkippedOn)}.");
         public string NextText => IsMuted ? $"Burnish stays quiet about every update to {Name} until you bring it back."
             : $"Burnish stays quiet about {NewVersion}. When something newer comes out, it shows up in Updates again.";
 
@@ -165,9 +195,12 @@ namespace Burnish.App
 
         public bool IsDone => stage == Stage.Updated;
         string Size => App.Megabytes > 0 ? $"{(int)(part * App.Megabytes)} of {App.Megabytes} MB" : $"{(int)(part * 100)}%";
-        public string Line => stage == Stage.Waiting ? "Waiting" : stage == Stage.Downloading ? "Downloading, " + Size : stage == Stage.Checking ? "Checking"
+        public string Line => stage == Stage.Waiting ? "Waiting" : stage == Stage.Downloading ? "Downloading" : stage == Stage.Checking ? "Checking"
             : stage == Stage.Installing ? "Installing" : stage == Stage.Updated ? "Updated" : stage == Stage.Skipped ? "Left out" : "Not installed";
         public string Where => stage == Stage.Refused ? problem : From.Length > 0 ? "From " + From : "";
+        public string Label => stage == Stage.Downloading ? $"{(int)(part * 100)}%" : "";
+        public Brush Row => App.Row;
+        public void Refresh() => Changed();
         public string SizeLine => stage < Stage.Downloading ? "" : Size;
         public List<Step> Steps => new List<Step>
         {
@@ -278,7 +311,7 @@ namespace Burnish.App
         public string Search
         {
             get => search;
-            set { search = value ?? ""; FilterInstalled(); Changed(nameof(Search)); Changed(nameof(Installed)); Changed(nameof(InstalledApp)); }
+            set { search = value ?? ""; FilterInstalled(); Changed(nameof(Search)); Changed(nameof(Installed)); Changed(nameof(InstalledApp)); Changed(nameof(NoneTitle)); Changed(nameof(NoneText)); }
         }
 
         void FilterInstalled()
@@ -296,25 +329,28 @@ namespace Burnish.App
         public string EmptyTitle => checking ? "Looking for updates" : checkedAt == null ? "Not checked yet" : "Everything is up to date";
         public string EmptyText => problem.Length > 0 ? problem : checking ? "This takes a few seconds." : checkedAt == null ? "Press Check again to look for updates."
             : all.Any(a => a.Place == Place.CantCheck) ? $"{Count(all.Count(a => a.Place == Place.CantCheck), "app")} can't be checked. Installed shows which." : "Burnish will tell you when something new comes out.";
+        public string NoneTitle => search.Trim().Length > 0 ? "No app by that name" : checking ? "Looking for apps" : EmptyTitle;
+        public string NoneText => search.Trim().Length > 0 ? "Try fewer letters." : EmptyText;
         public bool CanInstall => Updater != null && run == null;
         int TickedCount => Updates.Count(u => u.Ticked);
         public bool CanUpdateTicked => CanInstall && TickedCount > 0;
-        public string UpdateButton => TickedCount == 0 ? "Update" : "Update " + Count(TickedCount, "app");
-        public string TickedText
+        public string UpdateButton => TickedCount == 0 || Updates.Count == 1 ? "Update" : TickedCount == Updates.Count ? "Update all" : "Update " + TickedCount;
+        public string TickedText => Updates.Count == 0 ? (checking ? "Looking for updates" : "Nothing to update") : TickedCount == 0 ? "Nothing selected" : TickedCount + " selected";
+        /// <summary>The size when it's known, and otherwise how fresh the list is.</summary>
+        public string TickedMore
         {
             get
             {
-                if (TickedCount == 0) return "Nothing selected";
                 int size = Updates.Where(u => u.Ticked).Sum(u => u.Megabytes);
-                return $"{TickedCount} selected{(size > 0 ? $", {size} MB" : "")}" + (Updater == null ? ". This early build only checks. It can't install yet." : "");
+                return size > 0 ? size + " MB" : CheckedText;
             }
         }
-        public string SkippedText => Skipped.Count + " skipped";
+        public string UpToDateText => all.Count(a => a.Place == Place.UpToDate) + " up to date";
         public string InstalledSummary
         {
             get
             {
-                var parts = new List<string> { all.Count(a => a.Place == Place.UpToDate) + " up to date" };
+                var parts = new List<string>();
                 if (Updates.Count > 0) parts.Add(Count(Updates.Count, "update"));
                 if (Questions.Count > 0) parts.Add(Count(Questions.Count, "question"));
                 if (Skipped.Count > 0) parts.Add(Skipped.Count + " skipped");
@@ -334,9 +370,15 @@ namespace Burnish.App
         /// <summary>Called when a tick changes and as time passes.</summary>
         public void TicksChanged()
         {
-            foreach (var name in new[] { nameof(CanUpdateTicked), nameof(UpdateButton), nameof(TickedText) }) Changed(name);
+            foreach (var name in new[] { nameof(CanUpdateTicked), nameof(UpdateButton), nameof(TickedText), nameof(TickedMore) }) Changed(name);
         }
-        public void TimePassed() => Changed(nameof(CheckedText));
+        public void TimePassed() { Changed(nameof(CheckedText)); Changed(nameof(TickedMore)); }
+        /// <summary>The colours changed, and each app's tint with them.</summary>
+        public void Repaint()
+        {
+            foreach (var a in all) a.Refresh();
+            if (run != null) foreach (var i in run.Items) i.Refresh();
+        }
 
         // ---- Checking ----
         public async Task CheckAsync()
@@ -388,7 +430,7 @@ namespace Burnish.App
             foreach (var item in items)
             {
                 if (!before.TryGetValue(Choices.KeyOf(item.App), out var old)) continue;
-                item.Icon = old.Icon;
+                item.KeepIcon(old);
                 if (old.NewVersion == item.NewVersion) item.Ticked = old.Ticked;
             }
             Show(items, when);
@@ -481,7 +523,7 @@ namespace Burnish.App
             text.AppendLine($"Burnish {SettingsModel.VersionNumber}, {Environment.OSVersion}, {(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}");
             text.AppendLine($"Checked: {(checkedAt == null ? "never" : checkedAt.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC")}");
             if (problem.Length > 0) text.AppendLine(problem);
-            text.AppendLine(InstalledSummary).AppendLine();
+            text.AppendLine(UpToDateText + ", " + InstalledSummary).AppendLine();
             foreach (var a in all)
                 text.AppendLine($"{a.Place}: {a.App.Name} | listed {a.App.ListedVersion} | file {a.App.FileVersion} | new {a.NewVersion} | {a.Result.Match.Confidence} {a.Result.Match.Package?.Id} | {a.Result.Match.Reason} | {a.Result.Reason}");
             return text.ToString();
@@ -512,6 +554,8 @@ namespace Burnish.App
         public int CheckEvery { get => Choices.CheckEveryHours; set => Keep(() => Choices.CheckEveryHours = value); }
         public bool Notify { get => Choices.Notify; set => Keep(() => Choices.Notify = value); }
         public Look Look { get => Choices.Look; set => Keep(() => { Choices.Look = value; Theme.Use(value); }); }
+        public bool Glass { get => Choices.Glass && CanGlass; set => Keep(() => { Choices.Glass = value; Theme.UseGlass(value); }); }
+        public bool CanGlass => Theme.CanGlass;
         public bool KeepBurnishUpdated { get => Choices.KeepBurnishUpdated; set => Keep(() => Choices.KeepBurnishUpdated = value); }
         // Two answers to one question, neither chosen until the person has been asked.
         public bool RunThem => Choices.RunInstallers == true;

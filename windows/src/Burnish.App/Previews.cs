@@ -22,7 +22,7 @@ namespace Burnish.App
             try
             {
                 Directory.CreateDirectory(folder);
-                Theme.Follow(Application.Current, Look.Pale);
+                Theme.Follow(Application.Current, Look.Pale, false);
                 foreach (var look in new[] { Look.Pale, Look.Dark })
                 {
                     Theme.Use(look);
@@ -83,9 +83,10 @@ namespace Burnish.App
             var content = (FrameworkElement)window.Content;
             if (window is MainWindow)
             {
-                // The size the design was drawn at, however small this screen is.
-                content.Measure(new Size(1120, 720));
-                content.Arrange(new Rect(0, 0, 1120, 720));
+                // The size the design was drawn at, with its shadow, however small this screen is.
+                content.Margin = new Thickness(28);
+                content.Measure(new Size(1176, 776));
+                content.Arrange(new Rect(0, 0, 1176, 776));
                 content.UpdateLayout();
             }
             var edge = content.Margin;
@@ -121,9 +122,28 @@ namespace Burnish.App
                 new PastUpdate { When = "Yesterday", Version = "152.0.7961", InUse = true },
                 new PastUpdate { When = "9 December", Version = "151.0.7922" },
             };
-            foreach (var item in items) item.Icon = Icons.For(item.App);
+            string[] colours = { "#E8762C", "#2F6FDE", "#7A4FD8", "#D6455D", "#1E9E8A", "#E0A100", "#4C5BD4", "#C2447F", "#6B6B6B", "#D9822B" };
+            for (int i = 0; i < items.Count; i++) items[i].UsePicture(Picture(items[i].Name, colours[i % colours.Length]));
             model.Show(items, DateTime.UtcNow.AddMinutes(-7));
             return model;
+        }
+
+        /// <summary>An icon in one colour with a letter on it.</summary>
+        static ImageSource Picture(string name, string colour)
+        {
+            var visual = new DrawingVisual();
+            using (var draw = visual.RenderOpen())
+            {
+                var back = (Color)ColorConverter.ConvertFromString(colour);
+                draw.DrawRoundedRectangle(new LinearGradientBrush(Color.Add(back, Color.FromRgb(30, 30, 30)), back, 90), null, new Rect(4, 4, 248, 248), 58, 58);
+                var letter = new FormattedText(name.Substring(0, 1), System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    new Typeface((FontFamily)Application.Current.Resources["AppFont"], FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), 150, Brushes.White, 1);
+                draw.DrawText(letter, new Point(128 - letter.Width / 2, 128 - letter.Height / 2));
+            }
+            var picture = new RenderTargetBitmap(256, 256, 96, 96, PixelFormats.Pbgra32);
+            picture.Render(visual);
+            picture.Freeze();
+            return picture;
         }
 
         static InstalledApp App(string name, string version) => new InstalledApp { Name = name, Publisher = name + " Ltd", ListedVersion = version };
@@ -133,8 +153,7 @@ namespace Burnish.App
         static AppItem Item(Model model, string name, string version, string next, int size, string released, params string[] notes) =>
             new AppItem(model, new CheckResult { App = App(name, version), Status = Status.UpdateAvailable, Match = Sure(name), NewVersion = next, IsMajorUpgrade = version[0] != next[0] })
             {
-                Megabytes = size, Released = released, Notes = notes.ToList(), NotesAddress = "https://example.com/",
-                Safety = $"It comes from the maker's own site. Before installing, Burnish makes sure it's signed by {name} Ltd, like the copy you have, and that nobody changed the file on the way.",
+                Megabytes = size, Released = released, Notes = notes.ToList(), Safety = $"Straight from the maker's own site and signed by {name} Ltd, like the copy you have.",
             };
 
         static AppItem Unsure(Model model)

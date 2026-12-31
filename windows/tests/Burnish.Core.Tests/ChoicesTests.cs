@@ -146,7 +146,7 @@ namespace Burnish.Core.Tests
         [TestMethod]
         public void ChoicesSurviveSavingTwice() => InAFolder(path =>
         {
-            var choices = new Choices { Look = Look.Dark, RunInstallers = false, Notify = false, WaitDays = 7 };
+            var choices = new Choices { Look = Look.Dark, Glass = true, RunInstallers = false, Notify = false, WaitDays = 7 };
             choices.Save(path);
             choices.Skip(Update("1.1"));
             choices.SetPolicy(App("Another"), Policy.Install);
@@ -155,6 +155,7 @@ namespace Burnish.Core.Tests
 
             var back = Choices.Load(path);
             Assert.AreEqual(Look.Dark, back.Look);
+            Assert.IsTrue(back.Glass);
             Assert.AreEqual(new Choices().LastAnnounced, back.LastAnnounced.ToUniversalTime());
             Assert.AreEqual(false, back.RunInstallers);
             Assert.IsFalse(back.Notify);

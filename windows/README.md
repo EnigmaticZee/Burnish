@@ -7,7 +7,8 @@ What exists so far:
 - **The check command**, `burnish-cli check`: lists the apps on a PC and which are out of date, using
   Microsoft's WinGet catalogue. It only reads; it changes nothing.
 - **The app:** the bell by the clock with its pop-up, and a window with Updates, Installed, Questions,
-  Skipped and Settings, in pale and dark. It checks for updates. **It can't install them yet**, so the
+  Skipped and Settings, in pale and dark, with a glass effect on Windows 11. The big box takes a light tint
+  of the picked app's icon. It checks for updates. **It can't install them yet**, so the
   Update buttons are off, and the settings about installing, community fixes and Burnish's own updates
   are saved but do nothing until those parts exist.
 
@@ -25,6 +26,11 @@ The list of installed apps never leaves the PC.
 
 In `%LOCALAPPDATA%\Burnish`: the saved catalogue and `choices.json` (settings, skipped updates and
 answers). Turning on "Start with Windows" adds Burnish to this user's list of startup apps.
+
+## The font
+
+Hanken Grotesk, © 2021 The Hanken Grotesk Project Authors, comes with the app under the
+[SIL Open Font License](src/Burnish.App/Assets/Fonts/OFL.txt). It is the only thing in it made by others.
 
 ## Tests
 

@@ -1,24 +1,24 @@
 <Window x:Class="Burnish.App.AskWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="How should updates install?" Width="600" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize"
+        xmlns:local="clr-namespace:Burnish.App"
+        Title="How should updates install?" Width="716" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="Transparent" Foreground="{DynamicResource Ink}"
         FontFamily="{StaticResource AppFont}" UseLayoutRounding="True">
-    <Border Margin="10" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Sheet}">
-        <StackPanel Margin="32,30">
-            <Viewbox Width="34" Height="34" HorizontalAlignment="Left">
-                <Canvas Width="24" Height="24">
-                    <Path Data="{StaticResource Bell}" Stroke="{DynamicResource Accent}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                </Canvas>
-            </Viewbox>
-            <TextBlock Text="How should updates install?" Style="{StaticResource AppTitle}" FontSize="28" Margin="0,12,0,6" />
-            <TextBlock Text="Either way, every download is checked before anything runs. You can change this in Settings." Style="{StaticResource Quiet}" FontSize="16" Margin="0,0,0,22" />
-            <RadioButton x:Name="RunThem" IsChecked="True" GroupName="Install" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." Style="{StaticResource Answer}" />
-            <RadioButton GroupName="Install" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." Style="{StaticResource Answer}" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-                <Button Content="Not now" IsCancel="True" Style="{StaticResource Secondary}" Margin="0,0,8,0" />
-                <Button Content="Continue" IsDefault="True" Click="Continue" Style="{StaticResource PrimaryButton}" />
+    <Grid Margin="28">
+        <Border CornerRadius="28" Background="{DynamicResource Win}"><Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.3" Color="#1E1206" /></Border.Effect></Border>
+        <Border CornerRadius="28" BorderThickness="1" BorderBrush="{DynamicResource Edge}" Background="{DynamicResource Win}">
+            <StackPanel Margin="43,37,43,33">
+                <Image x:Name="Bell" Width="84" Height="84" HorizontalAlignment="Left" Margin="-2,0,0,14" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="How should updates install?" Style="{StaticResource Title}" FontSize="38" />
+                <TextBlock Text="Either way, every download is checked before anything runs. You can change this in Settings." Style="{StaticResource Body}" Foreground="{DynamicResource Muted}" Margin="0,12,0,24" />
+                <RadioButton x:Name="RunThem" IsChecked="True" GroupName="Install" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
+                <RadioButton GroupName="Install" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                    <Button Content="Not now" IsCancel="True" Style="{StaticResource Soft}" Height="48" local:Round.Corner="24" Margin="0,0,12,0" />
+                    <Button Content="Continue" IsDefault="True" Click="Continue" Style="{StaticResource AmberButton}" />
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
-    </Border>
+        </Border>
+    </Grid>
 </Window>

@@ -1,10 +1,8 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Windows;
 using Microsoft.Win32;
 using System.Windows.Controls;
-using System.Windows.Media.Imaging;
 
 namespace Burnish.App
 {
@@ -13,9 +11,7 @@ namespace Burnish.App
         public SettingsPage()
         {
             InitializeComponent();
-            // An .ico holds several sizes; take the largest instead of the first.
-            var sizes = BitmapDecoder.Create(new Uri("pack://application:,,,/Assets/Burnish.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames;
-            Bell.Source = sizes.OrderByDescending(f => f.PixelWidth).First();
+            Bell.Source = Icons.Logo;
         }
 
         /// <summary>For the pictures: which group is open.</summary>

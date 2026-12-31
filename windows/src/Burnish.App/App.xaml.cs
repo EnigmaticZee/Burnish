@@ -46,8 +46,11 @@ namespace Burnish.App
 
             string path = Path.Combine(Checker.DataFolder, "choices.json");
             var choices = Choices.Load(path);
-            Theme.Follow(this, choices.Look);
+            Theme.Follow(this, choices.Look, choices.Glass);
             model = new Model(choices, path) { AskHowToInstall = AskHowToInstall };
+            Theme.Changed += model.Repaint;
+            // Once the click on the switch is over: the window it is in goes away.
+            Theme.GlassSwitched += () => Dispatcher.BeginInvoke(new Action(ChangeWindow));
             tray = new TrayIcon(() => (popup ?? (popup = new TrayPopup(model, ShowWindow))).Toggle(), ShowWindow, () => _ = model.CheckAsync(), Quit);
             model.News += tray.Announce;
             model.PropertyChanged += (s, args) => { if (string.IsNullOrEmpty(args.PropertyName)) tray.Say("Burnish: " + model.PopupTitle); };
@@ -75,23 +78,40 @@ namespace Burnish.App
             return true;
         }
 
-        void ShowWindow()
+        void ShowWindow() => ShowWindow(null);
+
+        void ShowWindow(Action<MainWindow> prepare)
         {
             if (window == null)
             {
                 window = new MainWindow(model);
-                if (size.Width > 0) { window.Width = size.Width; window.Height = size.Height; }
+                if (size.Width > 0) window.InnerSize = size;
+                var mine = window;
                 window.Closed += (s, e) =>
                 {
-                    if (window.WindowState == WindowState.Normal) size = new Size(window.ActualWidth, window.ActualHeight);
-                    window = null;
+                    if (mine.WindowState == WindowState.Normal) size = mine.InnerSize;
+                    if (window == mine) window = null; // otherwise another has taken its place
                     // Hand the window's memory back once it has really gone.
                     Dispatcher.BeginInvoke(new Action(() => { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }), DispatcherPriority.ApplicationIdle);
                 };
+                prepare?.Invoke(window);
             }
             window.Show();
             if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
             window.Activate();
+        }
+
+        /// <summary>Glass needs another kind of window, so a new one takes the old one's place.</summary>
+        void ChangeWindow()
+        {
+            if (window == null || window.IsGlass == Theme.WantsGlass) return;
+            var old = window;
+            if (old.WindowState == WindowState.Normal) size = old.InnerSize;
+            window = null;
+            var place = old.InnerPlace;
+            var state = old.WindowState;
+            ShowWindow(w => { w.InnerPlace = place; w.WindowState = state; });
+            old.Close();
         }
 
         void Quit() => Shutdown(0);

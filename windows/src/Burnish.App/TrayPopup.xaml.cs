@@ -32,8 +32,9 @@ namespace Burnish.App
         void Place()
         {
             var area = SystemParameters.WorkArea; // the screen without the taskbar, wherever that is
-            Left = area.Left > 0 ? area.Left + 12 : area.Right - ActualWidth - 12;
-            Top = area.Top > 0 ? area.Top + 12 : area.Bottom - ActualHeight - 12;
+            // The room for its shadow is also the gap to the edge.
+            Left = area.Left > 0 ? area.Left : area.Right - ActualWidth;
+            Top = area.Top > 0 ? area.Top : area.Bottom - ActualHeight;
         }
     }
 }
