@@ -22,6 +22,8 @@ REPO = "https://github.com/EnigmaticZee/Burnish"
 DOWNLOAD = f"{REPO}/releases/latest/download/Burnish.dmg"
 # The newest installer for Windows, kept on that version's own branch.
 WINDOWS_DOWNLOAD = f"{REPO}/raw/burnish-windows/windows/download/Burnish-Setup.exe"
+WINDOWS_VERSION = "1.0.0"
+WINDOWS_COMMAND = rf"irm {WINDOWS_DOWNLOAD} -OutFile $env:TEMP\Burnish-Setup.exe; & $env:TEMP\Burnish-Setup.exe"
 
 # The same Markdown handling as the update window's notes (scripts/release-notes-html.py).
 spec = importlib.util.spec_from_file_location("notes", ROOT / "scripts" / "release-notes-html.py")
@@ -70,14 +72,14 @@ def short_block(short):
 def ledger_block(path):
     """The truth set's numbers from the release's own build, or the plain sentence without them."""
     if not path or not Path(path).exists():
-        return '          <p class="ledger">Zero false alerts on our 50-app test, checked on every build.</p>'
+        return '          <p class="ledger mac">Zero false alerts on our 50-app test, checked on every build.</p>'
     d = json.loads(Path(path).read_text(encoding="utf-8"))
 
     def day(iso):
         when = date.fromisoformat(iso[:10])
         return f"{when.day} {when.strftime('%B %Y')}"
 
-    return (f'          <p class="ledger">Checked on every build: <b>{d["apps"]} apps</b>, <b>{d["falseAlerts"]} false alerts</b>, '
+    return (f'          <p class="ledger mac">Checked on every build: <b>{d["apps"]} apps</b>, <b>{d["falseAlerts"]} false alerts</b>, '
             f'{d["updatesFound"]} of {d["updatesExpected"]} real updates found. Last run {day(d["date"])}, against '
             f'Homebrew\'s list from {day(d["homebrewSnapshot"])}.</p>')
 
@@ -99,6 +101,8 @@ def build(version, out, ledger=None):
         "RELEASE_EXTRA": "\n".join(f'        <p class="release-extra">{notes.inline(p)}</p>' for p in extra),
         "DOWNLOAD_URL": DOWNLOAD,
         "WINDOWS_DOWNLOAD_URL": WINDOWS_DOWNLOAD,
+        "WINDOWS_VERSION": WINDOWS_VERSION,
+        "WINDOWS_COMMAND": html.escape(WINDOWS_COMMAND),
         "LEDGER": ledger_block(ledger),
     }
     page = (SITE / "index.html").read_text(encoding="utf-8")

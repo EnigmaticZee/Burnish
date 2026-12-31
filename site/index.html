@@ -1,22 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-os="mac">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Burnish: every app on your Mac, kept current</title>
-  <meta name="description" content="A free menu bar app that finds updates for every app on your Mac, from the App Store, Homebrew, Sparkle and more, and installs them carefully.">
+  <title>Burnish: every app you have, kept current</title>
+  <meta name="description" content="A free app for Mac and Windows that finds updates for the apps you already have, wherever you got them, and installs them carefully.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#fbf3e6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#16110d" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Burnish: every app on your Mac, kept current">
-  <meta property="og:description" content="Free. Finds updates for apps from anywhere and installs them carefully, from your menu bar.">
+  <meta property="og:title" content="Burnish: every app you have, kept current">
+  <meta property="og:description" content="Free, for Mac and Windows. Finds updates for the apps you already have and installs them carefully.">
   <meta property="og:image" content="https://www.getburnish.app/assets/social-preview.jpg">
   <meta name="author" content="Polite Owl">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/icon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/icon-256.png">
   <link rel="stylesheet" href="style.css">
+  <!-- Shows the page for the computer it is read on, before anything is drawn. Nothing is sent or kept. -->
+  <script>if (location.hash === "#windows" || (/Windows/.test(navigator.userAgent) && location.hash !== "#mac")) document.documentElement.dataset.os = "win";</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -28,77 +30,108 @@
       <a href="#whats-new">What's new</a>
       <a href="#install">Install</a>
     </nav>
+    <div class="os-switch" role="group" aria-label="Show this page for"><button type="button" data-os="mac" aria-pressed="true">Mac</button><button type="button" data-os="win" aria-pressed="false">Windows</button></div>
   </header>
 
   <main id="main">
     <!-- Hero -->
     <section class="hero">
       <div class="hero-copy">
-        <a class="new-pill reveal" href="#whats-new">
+        <a class="new-pill reveal mac" href="#whats-new">
           <span class="new-dot" aria-hidden="true"></span>
           New in {{VERSION}}: {{RELEASE_HEADLINE_PLAIN}}
           <span aria-hidden="true">→</span>
         </a>
-        <h1 class="reveal">Every app on your Mac, <span class="shine">kept current.</span></h1>
-        <p class="lede reveal">Burnish finds updates for apps from anywhere (direct downloads, the App Store, Homebrew) and installs them carefully, right from your menu bar. Free.</p>
+        <a class="new-pill reveal win" href="#whats-new">
+          <span class="new-dot" aria-hidden="true"></span>
+          New: the bell now rings on Windows
+          <span aria-hidden="true">→</span>
+        </a>
+        <h1 class="reveal">Every app you have, <span class="shine">kept current.</span></h1>
+        <p class="lede reveal">Burnish finds updates for the apps already on your Mac or PC, wherever you got them, and installs them only when every check passes. Free.</p>
         <div class="cta reveal">
-          <a class="btn btn-primary" href="{{DOWNLOAD_URL}}">
+          <a class="btn btn-mac" href="{{DOWNLOAD_URL}}">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12" /></svg>
             Download for Mac
           </a>
-          <a class="btn btn-second" href="{{WINDOWS_DOWNLOAD_URL}}">
+          <a class="btn btn-win" href="{{WINDOWS_DOWNLOAD_URL}}">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12" /></svg>
             Download for Windows
           </a>
         </div>
         <div class="hero-brew reveal">
-          <span>Or on a Mac with Homebrew</span>
-          <div class="code"><code id="brew">brew install --cask enigmaticzee/tap/burnish</code><button type="button" class="copy" data-copy="#brew">Copy</button></div>
+          <div class="mac">
+            <span>Or with Homebrew, in Terminal</span>
+            <div class="code"><code id="brew">brew install --cask enigmaticzee/tap/burnish</code><button type="button" class="copy" data-copy="#brew">Copy</button></div>
+          </div>
+          <div class="win">
+            <span>Or in PowerShell</span>
+            <div class="code"><code id="powershell">{{WINDOWS_COMMAND}}</code><button type="button" class="copy" data-copy="#powershell">Copy</button></div>
+          </div>
         </div>
-        <p class="seal-line reveal"><svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.1 1.6 2.6-.3 1 2.4 2.4 1-.3 2.6L21.4 12l-1.6 2.1.3 2.6-2.4 1-1 2.4-2.6-.3L12 21.4l-2.1-1.6-2.6.3-1-2.4-2.4-1 .3-2.6L2.6 12l1.6-2.1-.3-2.6 2.4-1 1-2.4 2.6.3z" /><path class="tick" d="M8.5 12.2l2.4 2.4 4.6-5" /></svg>The Mac app is signed with a Developer ID and notarised by Apple.</p>
-        <p class="fineprint reveal">Mac: version {{VERSION}} · macOS 14 or later · Apple silicon and Intel<br>Windows: Windows 10 and 11 · <a href="#windows">how to install it</a></p>
+        <p class="seal-line reveal mac"><svg class="seal" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.1 1.6 2.6-.3 1 2.4 2.4 1-.3 2.6L21.4 12l-1.6 2.1.3 2.6-2.4 1-1 2.4-2.6-.3L12 21.4l-2.1-1.6-2.6.3-1-2.4-2.4-1 .3-2.6L2.6 12l1.6-2.1-.3-2.6 2.4-1 1-2.4 2.6.3z" /><path class="tick" d="M8.5 12.2l2.4 2.4 4.6-5" /></svg>Signed with a Developer ID and notarised by Apple.</p>
+        <p class="seal-line reveal win"><span>Windows will ask first, because Burnish has no paid certificate. <a href="#install">How to open it</a></span></p>
+        <p class="fineprint reveal mac">Version {{VERSION}} · macOS 14 or later · Apple silicon and Intel · Free</p>
+        <p class="fineprint reveal win">Version {{WINDOWS_VERSION}} · Windows 10 (1809 or later) and 11 · No admin rights · Free</p>
       </div>
 
+      <!-- Each version's own pop-up, drawn as the app draws it -->
       <div class="hero-stage reveal" aria-hidden="true">
-        <div class="desktop">
+        <div class="desktop scene mac" data-scene="mac">
           <div class="menubar">
             <span class="mb-left"><i></i><b>Finder</b><span>File</span><span>Edit</span><span>View</span></span>
-            <span class="mb-right">
-              <span class="mb-bell" id="bell">
-                <svg viewBox="0 0 18 16">
+            <span class="mb-right"><span class="mb-bell"><svg viewBox="0 0 18 16">
                   <path class="ring ring-in" d="M15.28 6.48 A7.4 7.4 0 0 0 12.92 4.12 M5.08 4.12 A7.4 7.4 0 0 0 2.72 6.48" />
                   <path class="ring ring-out" d="M16.8 5.52 A9.2 9.2 0 0 0 13.88 2.6 M4.12 2.6 A9.2 9.2 0 0 0 1.2 5.52" />
                   <rect x="2" y="12.5" width="14" height="2" rx="1" />
                   <path d="M3.6 11.6 A5.4 5.4 0 0 1 14.4 11.6 Z" />
                   <rect x="8.4" y="5" width="1.2" height="1.6" />
                   <ellipse cx="9" cy="4.55" rx="1.9" ry="0.85" />
-                </svg>
-                <span class="mb-count" id="count">4</span>
-              </span>
-              <span class="mb-clock">9:41</span>
-            </span>
+                </svg><span class="mb-count">4</span></span><span class="mb-clock">9:41</span></span>
           </div>
-
-          <div class="popover" id="popover">
+          <div class="popover">
             <div class="pop-head">
-              <div>
-                <strong id="pop-title">4 updates</strong>
-                <small id="pop-sub">Checked just now</small>
-              </div>
-              <span class="pop-more">•••</span>
+              <div><strong class="pop-title">4 updates</strong><small class="pop-sub">Checked just now</small></div>
+              <span class="pop-tools"><svg class="round" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" /><path d="M18.9 14.6a5 5 0 1 1-1.5-4.2" /><path d="M17.9 7.6v3.1h-3.1" /></svg><svg class="round" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" /><path d="M9.5 14h.01M14 14h.01M18.5 14h.01" class="dots" /></svg></span>
             </div>
-            <div class="pop-progress"><span id="progress"></span></div>
-            <ul class="pop-rows" id="rows">
-              <li style="--tile: #e8590c"><span class="tile">F</span><div class="row-text"><b>Firefox <em>Homebrew</em></b><small>157.0.2 → 158.0.1</small></div><span class="pill">Update</span></li>
-              <li style="--tile: #5865f2"><span class="tile">D</span><div class="row-text"><b>Discord <em>Homebrew</em></b><small>0.0.416 → 0.0.419</small></div><span class="pill">Update</span></li>
-              <li style="--tile: #8e5cf7"><span class="tile">F</span><div class="row-text"><b>Figma <em>Developer feed</em></b><small>126.9.16 → 126.10.11</small></div><span class="pill">Update</span></li>
-              <li style="--tile: #f08c00"><span class="tile">V</span><div class="row-text"><b>VLC <em>Developer feed</em></b><small>3.0.21 → 3.0.24</small></div><span class="pill">Update</span></li>
+            <div class="pop-progress"><span></span></div>
+            <p class="pop-group">Ready to install <span>4</span></p>
+            <ul class="pop-rows">
+              <li><img src="assets/apps/mac-adguard.png" alt="" width="41" height="41"><div class="row-text"><b>Adguard</b><small>2.20.2</small></div><div class="row-end"><span class="pill">Update</span></div></li>
+              <li><img src="assets/apps/mac-discord.png" alt="" width="41" height="41"><div class="row-text"><b>Discord</b><small>0.0.419</small></div><div class="row-end"><span class="pill">Update</span></div></li>
+              <li><img src="assets/apps/mac-figma.png" alt="" width="41" height="41"><div class="row-text"><b>Figma</b><small>126.10.11</small></div><div class="row-end"><span class="pill">Update</span></div></li>
+              <li><img src="assets/apps/mac-firefox.png" alt="" width="41" height="41"><div class="row-text"><b>Firefox</b><small>158.0.1</small></div><div class="row-end"><span class="pill">Update</span></div></li>
             </ul>
-            <div class="pop-done" id="done">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
-              <span>Everything's up to date</span>
+            <div class="pop-done"><svg class="pop-bell" viewBox="0 0 18 16"><rect x="2" y="12.5" width="14" height="2" rx="1" /><path d="M3.6 11.6 A5.4 5.4 0 0 1 14.4 11.6 Z" /><rect x="8.4" y="5" width="1.2" height="1.6" /><ellipse cx="9" cy="4.55" rx="1.9" ry="0.85" /></svg><span>Everything's up to date</span></div>
+            <div class="pop-foot"><span class="pop-btn">Open Burnish</span><span class="pop-btn pop-btn-main">Update All</span></div>
+          </div>
+        </div>
+        <div class="desktop scene win" data-scene="win">
+          <div class="popover">
+            <div class="pop-head">
+              <div><strong class="pop-title">4 updates</strong><small class="pop-sub">Checked just now</small></div>
+              <span class="pop-tools"><svg class="round" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" /><path d="M18.9 14.6a5 5 0 1 1-1.5-4.2" /><path d="M17.9 7.6v3.1h-3.1" /></svg></span>
             </div>
-            <div class="pop-foot"><span class="pill pill-strong" id="update-all">Update All</span><span class="pill">Open Burnish</span></div>
+            <div class="pop-progress"><span></span></div>
+            <ul class="pop-rows">
+              <li><img src="assets/apps/win-chrome.png" alt="" width="41" height="41"><div class="row-text"><b>Google Chrome</b><small>159.0.8154.113</small></div><div class="row-end"><span class="pill">Update</span></div></li>
+              <li><img src="assets/apps/win-firefox.png" alt="" width="41" height="41"><div class="row-text"><b>Mozilla Firefox</b><small>162.0.2</small></div><div class="row-end"><span class="pill">Update</span></div></li>
+              <li><img src="assets/apps/win-notepad.png" alt="" width="41" height="41"><div class="row-text"><b>Notepad++</b><small>8.9.9.1</small></div><div class="row-end"><span class="pill">Update</span></div></li>
+              <li><img src="assets/apps/win-obsidian.png" alt="" width="41" height="41"><div class="row-text"><b>Obsidian</b><small>1.16.2</small></div><div class="row-end"><span class="pill">Update</span></div></li>
+            </ul>
+            <div class="pop-done"><svg class="pop-bell" viewBox="0 0 18 16"><rect x="2" y="12.5" width="14" height="2" rx="1" /><path d="M3.6 11.6 A5.4 5.4 0 0 1 14.4 11.6 Z" /><rect x="8.4" y="5" width="1.2" height="1.6" /><ellipse cx="9" cy="4.55" rx="1.9" ry="0.85" /></svg><span>Burnish will tell you when something new comes out.</span></div>
+            <div class="pop-foot"><span class="pop-btn">Open Burnish</span><span class="pop-btn pop-btn-main">Update all</span></div>
+          </div>
+          <div class="taskbar">
+            <span class="tb-apps"><svg viewBox="0 0 16 16"><path d="M1 1h6.5v6.5H1zM8.5 1H15v6.5H8.5zM1 8.5h6.5V15H1zM8.5 8.5H15V15H8.5z" /></svg><i></i><i></i><i></i></span>
+            <span class="tb-right"><span class="mb-bell"><svg viewBox="0 0 18 16">
+                  <path class="ring ring-in" d="M15.28 6.48 A7.4 7.4 0 0 0 12.92 4.12 M5.08 4.12 A7.4 7.4 0 0 0 2.72 6.48" />
+                  <path class="ring ring-out" d="M16.8 5.52 A9.2 9.2 0 0 0 13.88 2.6 M4.12 2.6 A9.2 9.2 0 0 0 1.2 5.52" />
+                  <rect x="2" y="12.5" width="14" height="2" rx="1" />
+                  <path d="M3.6 11.6 A5.4 5.4 0 0 1 14.4 11.6 Z" />
+                  <rect x="8.4" y="5" width="1.2" height="1.6" />
+                  <ellipse cx="9" cy="4.55" rx="1.9" ry="0.85" />
+                </svg></span><span class="tb-clock">9:41<br>31/12/2026</span></span>
           </div>
         </div>
       </div>
@@ -107,7 +140,7 @@
     <!-- Sources -->
     <section class="sources" aria-label="Where Burnish finds updates">
       <p class="sources-title">Finds updates from</p>
-      <div class="marquee">
+      <div class="marquee mac">
         <ul class="marquee-track">
           <li><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5h14l-1.1 11.5H6.1z" /><path d="M9 8.5a3 3 0 016 0" /></svg>Mac App Store</li>
           <li><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="17.5" r="1.4" /><path d="M5 11.5a7.5 7.5 0 017.5 7.5" /><path d="M5 5.5A13.5 13.5 0 0118.5 19" /></svg>Sparkle feeds</li>
@@ -121,25 +154,36 @@
           <li><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="10.5" rx="2" /><path d="M9 9V6.5h6V9" /><path d="M3.5 13.5h17" /></svg>JetBrains Toolbox</li>
         </ul>
       </div>
+      <ul class="source-list win">
+        <li><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4-8 4z" /><path d="M4 8v8l8 4 8-4V8" /><path d="M12 12v8" /></svg>Microsoft's WinGet catalogue</li>
+        <li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.0111 0c-.85 0-1.5392.6891-1.5392 1.5392 0 .8501.6891 1.5393 1.5392 1.5393.595 0 1.11-.338 1.3662-.832 2.2208 1.2675 3.847 5.4728 3.847 10.3623 0 2.0715-.2891 4.056-.825 5.7685a.3215.3215 0 0 0 .2107.403.322.322 0 0 0 .4033-.2111c.5558-1.7763.8542-3.8251.8542-5.9604 0-5.1927-1.7717-9.686-4.3206-11.0027.001-.0223.0035-.0443.0035-.0669 0-.85-.6891-1.5392-1.5393-1.5392zm0 .6432a.896.896 0 1 1 0 1.792.896.896 0 1 1 0-1.792zm-5.486 4.3052c-2.067.0074-3.6473.6646-4.3885 1.9485-.7375 1.2774-.5267 2.971.5113 4.7813a.3217.3217 0 0 0 .558-.32C2.271 9.7274 2.089 8.266 2.6938 7.2185c.821-1.422 3.033-1.9552 5.9321-1.4271a.3216.3216 0 0 0 .1153-.6329c-.784-.1428-1.5271-.2125-2.216-.21zm11.0522.0176a.3216.3216 0 0 0-.0084.6432c1.8337.0239 3.1556.5956 3.7502 1.6256.8192 1.419.1798 3.5947-1.7182 5.837a.322.322 0 0 0 .0377.4535.3215.3215 0 0 0 .4532-.0377c2.0535-2.426 2.7708-4.8661 1.7845-6.5744-.7257-1.257-2.26-1.9207-4.299-1.9472zm-2.6984.2924a.3225.3225 0 0 0-.0647.0072c-1.8568.3979-3.8333 1.1755-5.7314 2.2714-4.5699 2.6384-7.5924 6.4948-7.3601 9.3717-.4726.2628-.7928.7664-.7928 1.3455 0 .85.6892 1.5392 1.5393 1.5392.85 0 1.5392-.6891 1.5392-1.5392 0-.8501-.6891-1.5393-1.5392-1.5393-.038 0-.0754.003-.1128.0057-.1002-2.5597 2.7434-6.1412 7.048-8.6265 1.8413-1.063 3.7551-1.8163 5.5445-2.1997a.3217.3217 0 0 0-.07-.636zm-2.8787 6.2364a1.1192 1.1192 0 0 0-.2243.0255c-.6012.1301-.983.7225-.8533 1.3238.1302.6012.7226.9832 1.3238.8533.6012-.1302.9832-.7226.8533-1.3238-.1139-.526-.5816-.8844-1.0995-.8788zM4.532 13.341a.321.321 0 0 0-.2318.0835.3214.3214 0 0 0-.0214.4542c1.2682 1.3936 2.9157 2.701 4.7946 3.7857 4.4146 2.5489 9.1056 3.2849 11.5608 1.8392a1.53 1.53 0 0 0 .8966.2899c.8501 0 1.5392-.6891 1.5392-1.5392 0-.8501-.689-1.5393-1.5392-1.5393-.85 0-1.5392.6892-1.5392 1.5393 0 .276.0737.5344.201.7584-2.2448 1.214-6.631.5002-10.7976-1.9054-1.8228-1.0524-3.418-2.3181-4.6404-3.6614a.3206.3206 0 0 0-.2226-.1049zm-2.0628 4.0172a.896.896 0 1 1 0 1.792.896.896 0 1 1 0-1.792zm19.0616 0a.896.896 0 1 1 0 1.792.891.891 0 0 1-.5864-.2194c-.0025-.004-.0039-.0083-.0066-.0123a.3195.3195 0 0 0-.0957-.0914.896.896 0 0 1 .6887-1.4689zm-14.0045 1.368a.3215.3215 0 0 0-.3207.4296C8.2793 22.154 10.036 24 12.0111 24c1.4406 0 2.7735-.9822 3.8128-2.711a.3215.3215 0 0 0-.11-.4413.3219.3219 0 0 0-.4415.11c-.934 1.5537-2.0812 2.399-3.2613 2.399-1.6407 0-3.2075-1.6465-4.2-4.4179a.3216.3216 0 0 0-.2848-.2126z" /></svg>Electron</li>
+        <li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.912 0a8.72 8.72 0 0 0-8.308 6.139c1.05-.515 2.18-.845 3.342-.976 2.415-3.363 7.4-3.412 9.88-.097 2.48 3.315 1.025 8.084-2.883 9.45a6.131 6.131 0 0 1-.3 2.762 8.72 8.72 0 0 0 3.01-1.225A8.72 8.72 0 0 0 13.913 0zm.082 6.451a2.284 2.284 0 1 0-.15 4.566 2.284 2.284 0 0 0 .15-4.566zm-5.629.27a8.72 8.72 0 0 0-3.031 1.235 8.72 8.72 0 1 0 13.06 9.9131 10.173 10.174 0 0 1-3.343.965 6.125 6.125 0 1 1-7.028-9.343 6.114 6.115 0 0 1 .342-2.772zm1.713 6.27a2.284 2.284 0 0 0-2.284 2.283 2.284 2.284 0 0 0 2.284 2.284 2.284 2.284 0 0 0 2.284-2.284 2.284 2.284 0 0 0-2.284-2.284z" /></svg>Tauri</li>
+        <li><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg>GitHub Releases</li>
+      </ul>
     </section>
 
     <!-- Screenshot -->
     <section class="showcase reveal">
-      <picture>
+      <picture class="mac">
         <source srcset="assets/showcase-dark.jpg" media="(prefers-color-scheme: dark)">
         <img src="assets/showcase.jpg" alt="The Burnish menu bar popover listing six updates in front of the main window, which shows AdGuard's details." width="1600" height="1018" loading="lazy">
+      </picture>
+      <picture class="win">
+        <source srcset="assets/showcase-windows-dark.jpg" media="(prefers-color-scheme: dark)">
+        <img src="assets/showcase-windows.jpg" alt="Burnish on Windows: the main window with Firefox's update picked, next to the pop-up by the clock listing 13 updates." width="1500" height="860" loading="lazy">
       </picture>
     </section>
 
     <!-- Features -->
     <section class="features" id="features">
       <h2 class="reveal">Careful by design</h2>
-      <p class="section-lede reveal">An updater replaces other apps on your Mac, so it should be the most careful app you own.</p>
+      <p class="section-lede reveal">An updater replaces other apps, so it should be the most careful app you own.</p>
       <div class="grid">
         <article class="card reveal">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
           <h3>Finds updates anywhere</h3>
-          <p>Each app is checked against the best source it has: its developer's own feed first, the App Store, then Homebrew's catalogue, however you installed it.</p>
+          <p class="mac">Each app is checked against the best source it has: its developer's own feed first, the App Store, then Homebrew's catalogue, however you installed it.</p>
+          <p class="win">Each app is looked up in Microsoft's catalogue, its own update feed and GitHub, however you installed it. Microsoft Store apps are left to the Store.</p>
         </article>
         <article class="card reveal">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
@@ -149,18 +193,24 @@
         </article>
         <article class="card reveal">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 018 0v3" /></svg>
-          <h3>Hallmarks on every update</h3>
-          <p>See where each update comes from and the checks it must pass: the developer's signature, the checksum, the same team as your copy, Gatekeeper. One fails, nothing changes.</p>
+          <h3 class="mac">Hallmarks on every update</h3>
+          <h3 class="win">Checks on every update</h3>
+          <p class="mac">See where each update comes from and the checks it must pass: the developer's signature, the checksum, the same team as your copy, Gatekeeper. One fails, nothing changes.</p>
+          <p class="win">See where each update comes from and the checks it must pass: the published checksum, the same company as your copy, your PC's virus scan. One fails, nothing changes.</p>
         </article>
         <article class="card reveal">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4.5 11.5 9 16" /><path d="M5 11.5h9a5.5 5.5 0 010 11h-2" transform="translate(0 -3)" /></svg>
-          <h3>Put Back, anytime</h3>
-          <p>Every old version goes to the Trash, never deleted, or waits 30 days in Burnish's own folder if you like. Changed your mind? One click brings it back.</p>
+          <h3 class="mac">Put Back, anytime</h3>
+          <h3 class="win">Go back when you need to</h3>
+          <p class="mac">Every old version goes to the Trash, never deleted, or waits 30 days in Burnish's own folder if you like. Changed your mind? One click brings it back.</p>
+          <p class="win">Burnish remembers what an app was updated from and can often put it back. Some apps lose settings or refuse, and it says so before it starts.</p>
         </article>
         <article class="card reveal">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5h17" /><path d="M6 18.5a6 6 0 0112 0" /><path d="M12 12.5v-2" /><path d="M10 10.5h4" /></svg>
-          <h3>Quiet in your menu bar</h3>
-          <p>One check a day, at most one notification. Minor updates can install themselves after a wait you choose; major ones always wait for you.</p>
+          <h3 class="mac">Quiet in your menu bar</h3>
+          <h3 class="win">Quiet by the clock</h3>
+          <p class="mac">One check a day, at most one notification. Minor updates can install themselves after a wait you choose; major ones always wait for you.</p>
+          <p class="win">One check a day. Minor updates can install themselves after a wait you choose; major ones, and apps you have open, always wait for you.</p>
         </article>
         <article class="card reveal">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M6 18L18 6" /></svg>
@@ -173,8 +223,9 @@
     <!-- Promises -->
     <section class="promises" id="promises">
       <h2 class="reveal">Eight promises</h2>
-      <p class="section-lede reveal">Every install keeps all eight, or it doesn't happen and you get the developer's download page instead.</p>
-      <ol class="promise-list">
+      <p class="section-lede reveal mac">Every install keeps all eight, or it doesn't happen and you get the developer's download page instead.</p>
+      <p class="section-lede reveal win">Every install keeps all eight, or it doesn't happen and Burnish tells you why.</p>
+      <ol class="promise-list mac">
         <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>Only trusted sources.</b> The app's own feed or Homebrew's data, over HTTPS.</span></li>
         <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>The developer's signature.</b> If the app pins a signing key, the update must be signed with it.</span></li>
         <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>The published checksum.</b> The download must match it exactly.</span></li>
@@ -184,12 +235,22 @@
         <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>Nothing deleted.</b> The old version goes to the Trash, and Put Back returns it.</span></li>
         <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>Your password stays yours.</b> When admin rights are needed, macOS asks you itself.</span></li>
       </ol>
+      <ol class="promise-list win">
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>Only secure addresses.</b> From Microsoft's catalogue, the app's own feed or its GitHub releases.</span></li>
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>The published checksum.</b> The download must match it exactly. No checksum, no installation.</span></li>
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>The same company.</b> A signed app is only replaced by one signed by the same company. An unsigned one must come from the same place as before, or Burnish asks you first.</span></li>
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>Your PC's virus scan.</b> It looks at every download before anything changes.</span></li>
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>The same kind of copy.</b> The same chip, the same type of installer, for the same people.</span></li>
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>Never over something newer.</b> An app that changed since the last check is left alone.</span></li>
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>No forcing.</b> Burnish never forces an app to close and never restarts your PC.</span></li>
+        <li class="reveal"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span><b>Your password stays yours.</b> When admin rights are needed, Windows asks you itself.</span></li>
+      </ol>
     </section>
 
     <!-- What's new: filled from docs/HISTORY.md for the published release -->
     <section class="whats-new" id="whats-new">
       <h2 class="reveal">What's new</h2>
-      <article class="release reveal">
+      <article class="release reveal mac">
         <div class="release-meta">
           <span class="release-version">{{VERSION}}</span>
           <time datetime="{{RELEASE_DATE_ISO}}">{{RELEASE_DATE}}</time>
@@ -204,12 +265,26 @@
 {{RELEASE_EXTRA}}
         </details>
       </article>
+      <article class="release reveal win">
+        <div class="release-meta"><span class="release-version">{{WINDOWS_VERSION}}</span><span>The first version for Windows</span></div>
+        <p class="release-headline"><svg class="ding" viewBox="0 0 18 16" aria-hidden="true"><path class="ring" d="M15.28 6.48 A7.4 7.4 0 0 0 12.92 4.12 M5.08 4.12 A7.4 7.4 0 0 0 2.72 6.48" /><rect x="2" y="12.5" width="14" height="2" rx="1" /><path d="M3.6 11.6 A5.4 5.4 0 0 1 14.4 11.6 Z" /><rect x="8.4" y="5" width="1.2" height="1.6" /><ellipse cx="9" cy="4.55" rx="1.9" ry="0.85" /></svg> The bell now rings on Windows.</p>
+        <div class="short">
+          <span class="short-badge">The short version</span>
+          <ul>
+            <li>Burnish finds updates for the apps you already have, and installs them once every check passes.</li>
+            <li>Changed your mind? It can often go back to the version you had before.</li>
+            <li>It asks when it isn't sure. It would rather say "can't check" than guess.</li>
+            <li>Burnish tells you when there's a new Burnish. You choose when to install it.</li>
+          </ul>
+        </div>
+      </article>
     </section>
 
     <!-- Install -->
     <section class="install" id="install">
       <h2 class="reveal">Install in a minute</h2>
-      <ol class="steps">
+      <div class="os-switch os-middle" role="group" aria-label="Show this page for"><button type="button" data-os="mac" aria-pressed="true">Mac</button><button type="button" data-os="win" aria-pressed="false">Windows</button></div>
+      <ol class="steps mac">
         <li class="reveal">
           <span class="step-n">1</span>
           <h3>Download and drag</h3>
@@ -226,23 +301,40 @@
           <p>Turn on <b>App Management</b> when Burnish asks. Finding updates works without it; installing needs it.</p>
         </li>
       </ol>
-      <div class="on-windows reveal" id="windows">
-        <h3>On Windows 10 or 11</h3>
-        <p><a href="{{WINDOWS_DOWNLOAD_URL}}">Download Burnish-Setup.exe</a> and open it, then look for the bell by the clock. It needs no admin rights. If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>: Burnish has no paid certificate, so Windows doesn't know its maker.</p>
-        <p>The Windows app is a version of its own, new and tested on fewer computers. The pictures, promises and details on this page are the Mac app's.</p>
-      </div>
+      <ol class="steps win" id="windows">
+        <li class="reveal">
+          <span class="step-n">1</span>
+          <h3>Download and open</h3>
+          <p><a href="{{WINDOWS_DOWNLOAD_URL}}">Download Burnish-Setup.exe</a> and open it. You need Windows 10 (version 1809 or later) or Windows 11.</p>
+        </li>
+        <li class="reveal">
+          <span class="step-n">2</span>
+          <h3>If Windows asks</h3>
+          <p>When it says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>. Burnish is free and has no paid certificate, so Windows doesn't know its maker.</p>
+        </li>
+        <li class="reveal">
+          <span class="step-n">3</span>
+          <h3>Look for the bell</h3>
+          <p>It sits by the clock. Burnish installs for you only and needs no admin rights.</p>
+        </li>
+      </ol>
     </section>
 
     <!-- Privacy -->
     <section class="privacy">
       <h2 class="reveal">Where your data goes</h2>
       <p class="section-lede reveal">Nowhere it doesn't have to. These are the only places Burnish talks to:</p>
-      <ul class="privacy-list">
+      <ul class="privacy-list mac">
         <li class="reveal"><b>Homebrew's app list</b><span>At most once a day. Nothing about your apps.</span></li>
         <li class="reveal"><b>Apple's App Store lookup</b><span>Your App Store apps' bundle IDs. You can turn it off.</span></li>
         <li class="reveal"><b>Each app's own update feed</b><span>And the download itself, when you update.</span></li>
         <li class="reveal"><b>GitHub</b><span>For apps whose downloads live there, community match fixes and feeds, and Burnish's own updates.</span></li>
-        <li class="reveal"><b>On Windows: Microsoft's WinGet catalogue</b><span>Instead of Homebrew and the App Store. Asking for details shows Microsoft which of its listed apps you have.</span></li>
+      </ul>
+      <ul class="privacy-list win">
+        <li class="reveal"><b>Microsoft's WinGet catalogue</b><span>The list at most once a day, then details of each new version. Microsoft can see which of its listed apps you have.</span></li>
+        <li class="reveal"><b>Each app's own update feed</b><span>And the download itself, when you update or go back.</span></li>
+        <li class="reveal"><b>GitHub</b><span>For apps whose downloads live there, community fixes and Burnish's own updates. It can see which of those apps you have.</span></li>
+        <li class="reveal"><b>Windows itself</b><span>It may check a download's certificate with its maker, and your virus scanner may use its own online service.</span></li>
       </ul>
     </section>
 
@@ -251,23 +343,42 @@
       <h2 class="reveal">Questions</h2>
       <details class="reveal">
         <summary>Is it safe to let an app replace other apps?</summary>
-        <p>That's what the eight promises are for. Every check runs before your app is touched, each one has an automated test that feeds it a bad file and proves the install is refused, and the old version always goes to the Trash.</p>
+        <p class="mac">That's what the eight promises are for. Every check runs before your app is touched, each one has an automated test that feeds it a bad file and proves the install is refused, and the old version always goes to the Trash.</p>
+          <p class="win">That's what the eight promises are for. Every check runs before your app is touched. If one fails, the file is thrown away and Burnish tells you why.</p>
       </details>
-      <details class="reveal">
+      <details class="reveal win">
+        <summary>Why does Windows say it protected my PC?</summary>
+        <p>Windows says that about apps whose maker hasn't bought a certificate. Burnish is free and hasn't. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
+      </details>
+      <details class="reveal mac">
         <summary>Will it fight with Homebrew?</summary>
         <p>No. Apps you installed with Homebrew are shown but left to <code>brew upgrade</code>, unless you ask Burnish to run it for you.</p>
       </details>
-      <details class="reveal">
+      <details class="reveal win">
+        <summary>What about Microsoft Store apps?</summary>
+        <p>They're left to the Store, which updates them itself.</p>
+      </details>
+      <details class="reveal win">
+        <summary>Can every app go back to an older version?</summary>
+        <p>No. Some installers refuse older versions, and some old versions can't be downloaded any more. Burnish offers it only when it has a way, and says what you may lose before it starts.</p>
+      </details>
+      <details class="reveal mac">
         <summary>What about App Store apps?</summary>
         <p>Burnish finds their updates and hands them to the App Store: several at once open the Updates page, where Apple's Update All does them together.</p>
       </details>
       <details class="reveal">
         <summary>Can it update apps without asking?</summary>
-        <p>If you turn it on. Minor updates for apps that aren't open install once they've been out a few days, security fixes right away. Major upgrades, which may be paid, always wait for you, and each app can have its own rule.</p>
+        <p class="mac">If you turn it on. Minor updates for apps that aren't open install once they've been out a few days, security fixes right away. Major upgrades, which may be paid, always wait for you, and each app can have its own rule.</p>
+          <p class="win">If you turn it on, for every app or just one. Burnish waits until an update has been out for three days, or as long as you choose. Open apps, major upgrades and anything that needs an answer wait for you.</p>
       </details>
       <details class="reveal">
         <summary>Why does it say "Can't check" for some apps?</summary>
-        <p>Some apps have no public update source. Burnish says so rather than guessing, and tells you when a developer's own updater looks after the app instead.</p>
+        <p class="mac">Some apps have no public update source. Burnish says so rather than guessing, and tells you when a developer's own updater looks after the app instead.</p>
+          <p class="win">Some apps have no public update source Burnish can read. It says so rather than guessing.</p>
+      </details>
+      <details class="reveal">
+        <summary>Are the Mac and Windows versions the same?</summary>
+        <p>The same idea and the same care, built separately for each. The Windows one is the newer of the two. Use the switch at the top to see either.</p>
       </details>
       <details class="reveal">
         <summary>Does it cost anything?</summary>
@@ -275,7 +386,8 @@
       </details>
       <details class="reveal">
         <summary>Who's behind it, and is there support?</summary>
-        <p>Polite Owl, part of Observant Systems, which is to say one person in their spare time. Burnish tells you when a new version is out, and bug reports are read in batches rather than answered quickly. Settings → Privacy → Save Diagnostics writes a file with everything a report needs, and nothing leaves your Mac unless you attach it.</p>
+        <p class="mac">Polite Owl, part of Observant Systems, which is to say one person in their spare time. Burnish tells you when a new version is out, and bug reports are read in batches rather than answered quickly. Settings → Privacy → Save Diagnostics writes a file with everything a report needs, and nothing leaves your Mac unless you attach it.</p>
+          <p class="win">Polite Owl, part of Observant Systems, which is to say one person in their spare time. Burnish tells you when a new version is out, and bug reports are read in batches rather than answered quickly.</p>
       </details>
     </section>
 
@@ -285,8 +397,8 @@
       <h2>Ring the bell.</h2>
       <p>Your apps, kept current, without the dozen update windows.</p>
       <div class="cta cta-final">
-        <a class="btn btn-primary" href="{{DOWNLOAD_URL}}">Download for Mac</a>
-        <a class="btn btn-second" href="{{WINDOWS_DOWNLOAD_URL}}">Download for Windows</a>
+        <a class="btn btn-mac" href="{{DOWNLOAD_URL}}">Download for Mac</a>
+        <a class="btn btn-win" href="{{WINDOWS_DOWNLOAD_URL}}">Download for Windows</a>
       </div>
     </section>
   </main>

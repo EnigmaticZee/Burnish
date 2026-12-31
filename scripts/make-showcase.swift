@@ -90,7 +90,7 @@ func drawHeader(on canvas: NSSize, dark: Bool) {
     name.draw(at: NSPoint(x: 150, y: canvas.height - 560))
     let paragraph = NSMutableParagraphStyle()
     paragraph.lineHeightMultiple = 1.08
-    let line = NSAttributedString(string: "Every app on your Mac,\nkept current.", attributes: [
+    let line = NSAttributedString(string: "Every app you have,\nkept current.", attributes: [
         .font: NSFont.systemFont(ofSize: 58, weight: .medium), .foregroundColor: soft, .paragraphStyle: paragraph])
     line.draw(in: NSRect(x: 156, y: canvas.height - 760, width: 700, height: 180))
 }
@@ -126,9 +126,9 @@ func renderSocialPreview() -> NSBitmapImageRep {
     let soft = NSColor(srgbRed: 0.36, green: 0.27, blue: 0.18, alpha: 1)
     NSAttributedString(string: "Burnish", attributes: [.font: NSFont.systemFont(ofSize: 112, weight: .bold), .foregroundColor: ink, .kern: -2])
         .draw(at: NSPoint(x: 500, y: 330))
-    NSAttributedString(string: "Every app on your Mac, kept current.", attributes: [
+    NSAttributedString(string: "Every app you have, kept current.", attributes: [
         .font: NSFont.systemFont(ofSize: 38, weight: .medium), .foregroundColor: soft]).draw(at: NSPoint(x: 506, y: 270))
-    NSAttributedString(string: "Free · open source · App Store, Sparkle, Homebrew and more", attributes: [
+    NSAttributedString(string: "Free, for Mac and Windows", attributes: [
         .font: NSFont.systemFont(ofSize: 24, weight: .regular), .foregroundColor: soft.withAlphaComponent(0.8)]).draw(at: NSPoint(x: 508, y: 222))
     NSGraphicsContext.restoreGraphicsState()
     return rep

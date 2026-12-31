@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/showcase-dark.png">
-    <img src="docs/images/showcase.png" alt="Burnish: every app on your Mac, kept current. The menu bar popover listing updates next to the main window." width="100%">
+    <img src="docs/images/showcase.png" alt="Burnish: every app you have, kept current. The menu bar popover listing updates next to the main window." width="100%">
   </picture>
 </p>
 
