@@ -1,6 +1,10 @@
 # Burnish for Windows
 
-Not released yet. How it works inside is in [ARCHITECTURE.md](ARCHITECTURE.md), and what changed in each version
+**[Download Burnish-Setup.exe](https://github.com/EnigmaticZee/Burnish/raw/burnish-windows/windows/download/Burnish-Setup.exe)** for Windows 10
+(version 1809 or later) and Windows 11. Windows may say it protected your PC, because Burnish has no paid certificate:
+choose **More info**, then **Run anyway**.
+
+How it works inside is in [ARCHITECTURE.md](ARCHITECTURE.md), and what changed in each version
 in [HISTORY.md](HISTORY.md).
 
 What there is:

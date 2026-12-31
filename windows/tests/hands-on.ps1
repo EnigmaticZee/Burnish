@@ -665,6 +665,21 @@ Stop-Process -Id $p.Id -Force
 }
 
 if ($Part -in 'all', 'self') {
+# ---- The installer people download from the branch ----
+$there = "$env:LOCALAPPDATA\Programs\Burnish\Burnish.exe"
+function Running-Copy { Get-Process Burnish -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $there } | Select-Object -First 1 }
+$setup = Start-Process 'download\Burnish-Setup.exe' -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru
+Check 'download: the installer on the branch installs' ($setup.WaitForExit(60000) -and $setup.ExitCode -eq 0 -and (Test-Path $there))
+Check 'download: it is the version in VERSION' ((Test-Path $there) -and (Get-Item $there).VersionInfo.ProductVersion -match "^$([regex]::Escape((Get-Content VERSION).Trim()))")
+Check 'download: Burnish runs' (Wait-Until { Running-Copy })
+$p = Running-Copy; Start-Process $there
+Check 'download: its window opens' (Wait-Until { Window-Of $p })
+Choose (Find $p 'Settings'); Choose (Find $p 'About'); Press (Find $p 'Look for a new version')
+Check 'download: it has the update key, and finds nothing newer' (Wait-Until { (Names $p) -match 'This is the newest version' } 120)
+Shot 'download'
+$remove = Start-Process "$env:LOCALAPPDATA\Programs\Burnish\unins000.exe" -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru; [void]$remove.WaitForExit(60000)
+Check 'download: and it can be removed' (Wait-Until { -not (Test-Path $there) } 120)
+
 # ---- Installing Burnish, updating it and removing it, with two copies built with a key made up here and a server on this machine ----
 $openssl = "$env:ProgramFiles\Git\usr\bin\openssl.exe"; $serve = "$PWD\out\server"; $new = "$serve\windows-v1.1.0"
 New-Item -ItemType Directory -Force $new | Out-Null
