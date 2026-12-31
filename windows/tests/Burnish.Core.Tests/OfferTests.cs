@@ -73,6 +73,10 @@ namespace Burnish.Core.Tests
             Assert.IsNull(TauriFeed.Read(Bytes("{\"version\":\"2.0\",\"platforms\":{\"darwin-aarch64\":{}}}"), "https://u.test/latest.json", "x64"), "only for the Mac");
         }
 
+        [TestMethod]
+        public void Notes_are_plain_words() => CollectionAssert.AreEqual(new[] { "Fixed a hole (feedback)", "Faster [beta]" },
+            ElectronFeed.Read("version: 1.0\nreleaseNotes: |-\n  <ul><li>Fixed a **hole** ([feedback](https://a.test/x))</li><li>Faster [beta]</li></ul>", "https://a.test/latest.yml").Notes);
+
         // ---- GitHub ----
 
         static PackageDetails Known(string version = "1.2.0", string address = "https://github.com/kite/paper/releases/download/v1.2.0/Paper-1.2.0-x64.exe") => new PackageDetails

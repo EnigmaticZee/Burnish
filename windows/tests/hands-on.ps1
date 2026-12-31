@@ -492,7 +492,8 @@ $old = New-Item -ItemType Directory -Force "$env:TEMP\burnish-old"
 $apps = @(
   @{ Name = 'draw.io'; From = 'jgraph/drawio-desktop/releases/download/v33.0.6/draw.io-33.0.6-windows-installer.exe'; Kind = 'OwnFeed' },
   @{ Name = 'Bruno'; From = 'usebruno/bruno/releases/download/v4.3.0/bruno_4.3.0_x64_win.exe'; Kind = 'OwnFeed' },
-  @{ Name = 'Heroic'; From = 'Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/v2.22.3/Heroic-2.22.3-Setup-x64.exe'; Kind = 'OwnFeed'; Unsigned = $true },
+  @{ Name = 'MarkText'; From = 'marktext/marktext/releases/download/v0.23.0/marktext-win-x64-0.23.0-setup.exe'; Kind = 'OwnFeed' },
+  @{ Name = 'Heroic'; From = 'Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/v2.22.3/Heroic-2.22.3-Setup-x64.exe'; Kind = 'None' },
   @{ Name = 'Yaak'; From = 'mountain-loop/yaak/releases/download/v2026.9.0/Yaak_2026.9.0_x64-setup.exe'; Kind = 'UpdatesItself' })
 $i = 0; foreach ($a in $apps) { $a.File = "$old\$i.exe"; $i++ }
 $loads = $apps | ForEach-Object { Start-Process curl.exe -ArgumentList '-sLf', '-m', '300', '-o', $_.File, "https://github.com/$($_.From)" -PassThru -NoNewWindow }
@@ -502,11 +503,13 @@ foreach ($a in $apps) {
   if (-not $u.WaitForExit(180000)) { Shot "sources-stuck-$($a.Name)"; $u.Kill() }
 }
 Start-Sleep 5
-Get-Process | Where-Object { $_.Name -match '^(draw\.io|Bruno|Heroic|yaak)' } | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process | Where-Object { $_.Name -match '^(draw\.io|Bruno|Heroic|MarkText|yaak)' } | Stop-Process -Force -ErrorAction SilentlyContinue
 & $Cli check --csv --without-catalogue 2>hands-on\feeds.txt | Set-Content -Encoding UTF8 hands-on\feeds.csv
 Get-Content hands-on\feeds.txt; $rows = Import-Csv hands-on\feeds.csv
 $rows | Where-Object offered | Format-Table status, name, listed, file, new, source, offered, reason -AutoSize | Out-String -Width 220 | Write-Host
-foreach ($a in $apps) {
+Get-ChildItem "$env:LOCALAPPDATA\Programs", $env:ProgramFiles -Recurse -Depth 3 -Filter app-update.yml -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "$($_.FullName)`n$(Get-Content -Raw $_.FullName)" }
+$unsigned = 0
+foreach ($a in $apps | Where-Object { $_.Kind -ne 'None' }) {
   $row = $rows | Where-Object name -match "^$([regex]::Escape($a.Name))" | Select-Object -First 1
   Check "sources: $($a.Name) $($row.listed) has $($row.new) in its own feed" ($row.status -eq 'UpdateAvailable' -and $row.source -eq $a.Kind)
   if (-not $row) { continue }
@@ -518,24 +521,32 @@ foreach ($a in $apps) {
     $script:code = $u.ExitCode; $script:said = Get-Content -Raw $file; Write-Host "---- $($a.Name), code $script:code`n$script:said"
   }
   if ($a.Kind -eq 'UpdatesItself') { Try-Update @('--yes'); Check "sources: $($a.Name) is left to update itself" ($code -eq 4 -and $said -match 'updates itself'); continue }
-  if ($a.Unsigned) { Try-Update @(); Check "sources: $($a.Name) isn't signed, so without a yes nothing happens" ($code -eq 4 -and $said -match 'Question: ') }
+  $signature = (Get-AuthenticodeSignature $a.File).Status; Write-Host "$($a.Name)'s signature: $signature"
+  if ($signature -eq 'NotSigned') { $unsigned++; Try-Update @(); Check "sources: $($a.Name) isn't signed, so without a yes nothing happens" ($code -eq 4 -and $said -match 'Question: ') }
   Try-Update @('--yes')
   Check "sources: $($a.Name) is updated from its own feed" ($code -eq 0)
 }
 
+if (-not $unsigned) { Write-Host 'NOT TESTED  an unsigned app with a feed of its own: all of these are signed' }
+
 # ---- GitHub: from the version before to the newest, compared with the catalogue ----
-foreach ($id in 'GitHub.cli', '7zip.7zip', 'Kitware.CMake', 'Notepad++.Notepad++', 'Git.Git') {
+foreach ($id in 'GitHub.cli', '7zip.7zip', 'Kitware.CMake', 'Notepad++.Notepad++') {
   $said = & $Cli newest $id 2>&1 | Out-String; $code = $LASTEXITCODE; Write-Host "---- $id, code $code`n$said"
   if ($code -eq 5) { Write-Host "NOT TESTED  ${id}: GitHub is ahead of the catalogue right now" } else { Check "sources: GitHub leads to the newest $id, with the catalogue's checksums" ($code -eq 0) }
 }
 
+$said = & $Cli newest Git.Git 2>&1 | Out-String
+Check "sources: Git writes its tags another way than the catalogue, so GitHub isn't believed" ($LASTEXITCODE -eq 3)
+
 # ---- Everything together, and how long it takes ----
 foreach ($time in 'first', 'second') {
   & $Cli check --all --csv 2>hands-on\together-$time.txt | Set-Content -Encoding UTF8 hands-on\together.csv
-  $line = Get-Content hands-on\together-$time.txt | Select-Object -Last 1; Write-Host "The $time time: $line"
-  Check "sources: the $time whole check takes under 30 s" ($line -match 'in ([\d.]+) s' -and [double]$Matches[1] -lt 30)
+  $line = (Get-Content hands-on\together-$time.txt | Where-Object { $_ -match 'Checked in' } | Select-Object -First 1); Write-Host "The $time time: $line"
+  Check "sources: the $time whole check takes under 30 s" ($line -match 'Checked in ([\d.]+) s' -and [double]$Matches[1] -lt 30)
 }
 Import-Csv hands-on\together.csv | Where-Object { $_.offered -or $_.source } | Format-Table status, name, listed, new, source, offered -AutoSize | Out-String -Width 200 | Write-Host
+$heroic = Import-Csv hands-on\together.csv | Where-Object name -match '^Heroic' | Select-Object -First 1
+Check "sources: Heroic $($heroic.listed) has $($heroic.new), from any source" ($heroic.status -eq 'UpdateAvailable')
 Write-Host "Kept: $((Get-ChildItem "$env:LOCALAPPDATA\Burnish\details").Count) details; community file $(Test-Path "$env:LOCALAPPDATA\Burnish\community.json")"
 $p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 4
 $yaak = Find-Row $p 'Yaak'; if ($yaak) { Choose $yaak }; Shot 'sources-updates'

@@ -104,13 +104,15 @@ namespace Burnish.Core
 
         static readonly Regex Bullet = new Regex(@"^\s*(?:[-*+•]|\d+[.)])\s+", RegexOptions.CultureInvariant);
 
+        // "[the words](https://address)" is only its words here, where nobody can click it.
+        static readonly Regex Link = new Regex(@"!?\[([^\[\]]*)\]\(https?://[^\s()]*\)", RegexOptions.CultureInvariant);
         static readonly Regex Comment = new Regex("<!--.*?(?:-->|$)", RegexOptions.Singleline | RegexOptions.CultureInvariant),
             Item = new Regex(@"\s*<li[^<>]*>\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), Tag = new Regex(@"</?[A-Za-z][^<>]*>", RegexOptions.CultureInvariant);
 
         /// <summary>The points in a set of release notes, without their dashes. A handful is enough: there is a page with the rest.</summary>
         internal static List<string> NotesIn(string text)
         {
-            text = Tag.Replace(Item.Replace(Comment.Replace(text, ""), "\n- "), "");
+            text = Link.Replace(Tag.Replace(Item.Replace(Comment.Replace(text, ""), "\n- "), ""), "$1").Replace("**", "");
             var lines = text.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Trim().Length > 0).ToList();
             var points = lines.Where(l => Bullet.IsMatch(l)).ToList();
             return (points.Count > 0 ? points : lines).Select(l => Bullet.Replace(l, "").Trim()).Select(l => l.Length > 240 ? l.Substring(0, 239).TrimEnd() + "…" : l)
