@@ -104,6 +104,8 @@ namespace Burnish.Core.Tests
                 return Folder;
             }
             public void Remove(string folder) => Directory.Delete(folder, true);
+            public string Noted;
+            public string SignerNoted(CheckResult result) => Noted;
             public SignatureFacts SignatureOf(string file) => file == App.ProgramPath ? Here : file == App.PackagePath ? FromPackage : Arrived;
             public string VirusIn(string file, string address) => Virus;
             public bool IsOpen(InstalledApp app) => open;
@@ -235,6 +237,74 @@ namespace Burnish.Core.Tests
             var pc = new Pretend { Arrived = Pretend.Not };
             pc.App.ProgramPath = null;
             Refused(pc, "left it out", Ending.LeftOut);
+        }
+
+        /// <summary>Windows says where the app is, but not which program it is, so there is no signature to read.</summary>
+        static Pretend Unknown(string arrived)
+        {
+            var pc = new Pretend { Arrived = Pretend.Signed(arrived) };
+            pc.App.ProgramPath = null;
+            pc.App.Folder = @"C:\Kite";
+            return pc;
+        }
+
+        [TestMethod]
+        public void A_signed_update_of_a_copy_without_a_known_program_names_its_signer_and_needs_a_yes()
+        {
+            // The match is certain and the address is the same place as before: only the signer is in doubt.
+            var pc = Unknown("Evil Ltd");
+            Refused(pc, "left it out", Ending.LeftOut);
+            StringAssert.Contains(pc.Asked.Single(), "can't tell who signed your copy. This one is signed by Evil Ltd.");
+            pc = Unknown(null);
+            Refused(pc, "left it out", Ending.LeftOut);
+            StringAssert.Contains(pc.Asked.Single(), "signed by somebody unnamed");
+            pc = Unknown("Kite Ltd");
+            pc.Answer = true;
+            Assert.AreEqual(1, Went(pc).Asked.Count);
+        }
+
+        [TestMethod]
+        public void Unasked_leaves_a_copy_without_a_known_program_for_an_answer()
+        {
+            foreach (string company in new[] { "Evil Ltd", "Kite Ltd" })
+            {
+                var pc = Unknown(company);
+                pc.Unasked = pc.Answer = true;
+                Refused(pc, "needs an answer first. Burnish can't tell who signed your copy", Ending.LeftOut);
+                Assert.AreEqual(0, pc.Asked.Count);
+                Assert.IsNull(pc.Folder, "nothing was downloaded");
+            }
+        }
+
+        [TestMethod]
+        public void The_signer_noted_at_an_earlier_update_spares_the_question()
+        {
+            foreach (bool unasked in new[] { false, true })
+            {
+                var pc = Unknown("Kite Ltd");
+                pc.Noted = "Kite Ltd";
+                pc.Unasked = unasked;
+                Assert.AreEqual(0, Went(pc).Asked.Count);
+                pc = Unknown("Evil Ltd");
+                pc.Noted = "Kite Ltd";
+                pc.Unasked = unasked;
+                pc.Answer = true;
+                Refused(pc, "signed by Kite Ltd, and this one by Evil Ltd");
+                pc = Unknown("Kite Ltd");
+                pc.Noted = "Kite Ltd";
+                pc.Unasked = unasked;
+                pc.Arrived = Pretend.Not;
+                Refused(pc, "isn't signed at all");
+            }
+        }
+
+        [TestMethod]
+        public void A_note_never_stands_in_for_a_signature_that_is_there()
+        {
+            var broken = new Pretend { Here = Pretend.Broken, Noted = "Kite Ltd" };
+            Refused(broken, "left it out", Ending.LeftOut);
+            StringAssert.Contains(broken.Asked.Single(), "This one is signed by Kite Ltd.");
+            Refused(new Pretend { Noted = "Evil Ltd", Arrived = Pretend.Signed("Evil Ltd") }, "signed by Kite Ltd, and this one by Evil Ltd");
         }
 
         static Pretend WithoutProgram(SignatureFacts kept, SignatureFacts arrived)

@@ -61,6 +61,13 @@ namespace Burnish.Core
         /// <summary>Newest first.</summary>
         public List<PastVersion> Of(CheckResult result) => Apps.TryGetValue(KeyOf(result), out var versions) ? Enumerable.Reverse(versions).ToList() : new List<PastVersion>();
 
+        /// <summary>Who signed the installer Burnish itself put the copy that's here in with, or null when it didn't or nobody had.</summary>
+        public string SignerOf(CheckResult result)
+        {
+            var last = Of(result).FirstOrDefault();
+            return last?.Since != null && last.IsSame(result.App.Version) ? last.Company : null;
+        }
+
         /// <summary>Notes what an update, or going back, replaced and put there.</summary>
         public void Add(CheckResult result, Outcome outcome, DateTime when)
         {

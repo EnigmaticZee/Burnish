@@ -110,6 +110,8 @@ namespace Burnish.Windows
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { /* still in use; the next update clears it */ }
         }
 
+        public string SignerNoted(CheckResult result) => Past.Read().SignerOf(result);
+
         /// <summary>For a new download Windows also asks whether the certificate has been withdrawn.</summary>
         public SignatureFacts SignatureOf(string file) => Signature.Read(file, file.StartsWith(Updates, StringComparison.OrdinalIgnoreCase));
 

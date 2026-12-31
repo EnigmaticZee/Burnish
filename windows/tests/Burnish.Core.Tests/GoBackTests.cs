@@ -63,6 +63,8 @@ namespace Burnish.Core.Tests
             }
             public string NewFolder() => Folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "burnish-test-" + Guid.NewGuid().ToString("N"))).FullName;
             public void Remove(string folder) => Directory.Delete(folder, true);
+            public string Noted;
+            public string SignerNoted(CheckResult result) => Noted;
             public SignatureFacts SignatureOf(string file) => file == App.ProgramPath ? Here : Arrived;
             public string VirusIn(string file, string address) => null;
             public bool IsOpen(InstalledApp app) => false;
@@ -219,6 +221,48 @@ namespace Burnish.Core.Tests
             Refused(pc, "left it out", Ending.LeftOut);
         }
 
+        static Pretend Unknown(string arrived, string before = null)
+        {
+            var pc = new Pretend { Arrived = By(arrived), Answer = q => !q.Contains("signed") };
+            pc.App.ProgramPath = null;
+            pc.Past.Company = before;
+            return pc;
+        }
+
+        [TestMethod]
+        public void When_nobody_knows_who_signed_either_copy_it_names_the_signer_and_needs_a_yes()
+        {
+            var pc = Unknown("Evil Ltd").Msi();
+            Refused(pc, "left it out", Ending.LeftOut);
+            StringAssert.Contains(pc.Asked.Last(), "can't tell who signed your copy. 1.0 is signed by Evil Ltd.");
+            pc = Unknown(null);
+            Refused(pc, "left it out", Ending.LeftOut);
+            StringAssert.Contains(pc.Asked.Last(), "1.0 isn't signed");
+            pc = new Pretend { Here = new SignatureFacts { State = Signed.Broken }, Arrived = By("Evil Ltd"), Answer = q => !q.Contains("signed") };
+            pc.Past.Company = null;
+            Refused(pc, "left it out", Ending.LeftOut);
+            pc = Unknown("Kite Ltd");
+            pc.Answer = q => true;
+            Assert.AreEqual(2, Went(pc).Asked.Count);
+        }
+
+        [TestMethod]
+        public void A_noted_signer_or_the_very_file_from_back_then_spares_that_question()
+        {
+            Assert.AreEqual(1, Went(Unknown("Kite Ltd", "Kite Ltd")).Asked.Count);
+            Refused(Unknown("Evil Ltd", "Kite Ltd"), "this one by Evil Ltd");
+            var pc = Unknown("Kite Ltd");
+            pc.Noted = "Kite Ltd";
+            Assert.AreEqual(1, Went(pc).Asked.Count);
+            pc = Unknown("Evil Ltd");
+            pc.Noted = "Kite Ltd";
+            Refused(pc, "this one by Evil Ltd");
+            pc = Unknown(null);
+            pc.OnThisPC = Real;
+            pc.Past.Used = pc.Past.Again;
+            Assert.AreEqual(1, Went(pc).Asked.Count, "Burnish put exactly this file in before");
+        }
+
         [TestMethod]
         public void A_maker_who_changed_name_is_still_the_same()
         {
@@ -295,6 +339,23 @@ namespace Burnish.Core.Tests
             File.WriteAllText(path, "nonsense");
             Assert.AreEqual(0, History.Load(path).Apps.Count);
             Directory.Delete(Path.GetDirectoryName(path), true);
+        }
+
+        [TestMethod]
+        public void The_history_knows_who_signed_what_Burnish_put_in_last()
+        {
+            var history = new History();
+            Assert.IsNull(history.SignerOf(On("2.0")));
+            var update = Went("1.0", "2.0");
+            update.Before.Company = "Somebody";
+            update.Now.Company = "Kite Ltd";
+            history.Add(On("1.0"), update, DateTime.UtcNow);
+            Assert.AreEqual("Kite Ltd", history.SignerOf(On("2.0")));
+            Assert.IsNull(history.SignerOf(On("3.0")), "it moved on without Burnish");
+            Assert.IsNull(history.SignerOf(On("1.0")), "somebody else put that one back");
+            var mine = On("2.0");
+            mine.App.ForEveryone = false;
+            Assert.IsNull(history.SignerOf(mine), "another copy");
         }
 
         [TestMethod]

@@ -54,6 +54,8 @@ namespace Burnish.Core
         string NewFolder();
         void Remove(string folder);
         SignatureFacts SignatureOf(string file);
+        /// <summary>Who signed the installer Burnish put this very copy in with, or null when that isn't known.</summary>
+        string SignerNoted(CheckResult result);
         /// <summary>What Windows' virus scan says about a file, or null when it has no objection.</summary>
         string VirusIn(string file, string address);
         bool IsOpen(InstalledApp app);
@@ -191,7 +193,7 @@ namespace Burnish.Core
 
             // ---- What is known about the copy that's here ----
             var old = CopyHere(app);
-            string company = CompanyOf(old);
+            string company = CompanyOf(old, result);
             watcher.Found(source, company);
             var doubts = new List<string>();
             if (company == null)
@@ -203,6 +205,8 @@ namespace Burnish.Core
             }
 
             if (old != null && old.State != Signed.No && company == null) doubts.Add("Burnish can't read who signed your copy.");
+            // With an offer, that is said above.
+            if (old == null && company == null && offer == null) doubts.Add("Burnish can't tell who signed your copy.");
             if (job.IsUnasked && doubts.Count > 0) throw new Stop("It needs an answer first. " + string.Join(" ", doubts), Ending.LeftOut);
 
             // ---- Download and check ----
@@ -214,7 +218,8 @@ namespace Burnish.Core
                 if (company != null && signature.State == Signed.No) throw new Stop($"Your copy is signed by {company}, and this one isn't signed at all. The download was thrown away");
                 if (company != null && !string.Equals(company, signature.Company, StringComparison.OrdinalIgnoreCase))
                     throw new Stop($"Your copy is signed by {company}, and this one by {signature.Company ?? "somebody unnamed"}. The download was thrown away");
-                if (old == null && signature.State == Signed.No) doubts.Add("It isn't signed, and Burnish can't tell whether your copy is.");
+                // A valid signature only says who made the file, so the person hears whose it is.
+                if (company == null && old?.State != Signed.No) doubts.Add(signature.State == Signed.No ? "This one isn't signed." : $"This one is signed by {signature.Company ?? "somebody unnamed"}.");
                 if (doubts.Count > 0 && !watcher.Ask(string.Join(" ", doubts) + " The file matches its published checksum.", "Install it")) throw new Stop("You left it out", Ending.LeftOut);
 
                 // ---- Install ----
@@ -252,7 +257,7 @@ namespace Burnish.Core
             if (first && !Guid.TryParse(app.ProductCode, out _)) throw new Stop("Burnish can't tell how Windows would remove the version you have");
 
             var here = CopyHere(app);
-            string company = CompanyOf(here);
+            string company = CompanyOf(here, result);
             bool isOwn = result.Offer?.Kind == OfferKind.OwnFeed || result.Offer?.Kind == OfferKind.UpdatesItself;
             if (!watcher.Ask((first ? $"Windows removes {app.Version} first, and then {past.Version} goes in. Your own files and settings usually stay, but Burnish can't promise that, and anything you chose while installing is lost."
                 : $"{past.Version} goes in over {app.Version}. Most settings stay, but some apps lose them or refuse to go back.") + " Older versions also miss later security fixes."
@@ -275,6 +280,9 @@ namespace Burnish.Core
                 if (signature.State == Signed.Yes && (company ?? past.Company) != null && !IsBy(signature, company) && !IsBy(signature, past.Company))
                     throw new Stop($"Your copy is signed by {company ?? past.Company}, and this one by {signature.Company ?? "somebody unnamed"}. It was thrown away");
                 if (signature.State == Signed.No && company != null && !watcher.Ask($"{past.Version} isn't signed, though the copy you have is, by {company}. The file matches its checksum.", "Install it")) throw new Stop("You left it out", Ending.LeftOut);
+                // Nobody's name to compare with, neither today's nor the one from back then. The very file Burnish used then needs no second yes.
+                if (company == null && past.Company == null && here?.State != Signed.No && way != past.Used
+                    && !watcher.Ask($"Burnish can't tell who signed your copy. {past.Version} {(signature.State == Signed.No ? "isn't signed" : "is signed by " + (signature.Company ?? "somebody unnamed"))}. The file matches its checksum.", "Install it")) throw new Stop("You left it out", Ending.LeftOut);
 
                 bool wasOpen = Closed(app, watcher);
                 var before = Unchanged(app, wasOpen && quietly);
@@ -370,7 +378,8 @@ namespace Burnish.Core
             return old?.State != Signed.Yes && !string.IsNullOrEmpty(app.PackagePath) && pc.SignatureOf(app.PackagePath) is SignatureFacts kept && kept.State == Signed.Yes ? kept : old;
         }
 
-        static string CompanyOf(SignatureFacts copy) => copy?.State == Signed.Yes ? copy.Company : null;
+        /// <summary>Who signed the copy here, or null. Only without anything to read does Burnish go by what it noted when it put that copy in.</summary>
+        string CompanyOf(SignatureFacts copy, CheckResult result) => copy == null ? pc.SignerNoted(result) : copy.State == Signed.Yes ? copy.Company : null;
         static PastVersion Here(InstalledApp app, string company) => new PastVersion { Version = app.Version, Listed = app.ListedVersion, File = app.FileVersion, Company = company };
 
         string NewFile(Job job, Installer installer)

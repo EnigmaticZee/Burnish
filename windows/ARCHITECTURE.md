@@ -132,7 +132,7 @@ change the system. Three promises have to be reworded for that.
 | 1 | Trusted source over HTTPS | The same: the app's own feed or WinGet's catalogue |
 | 2 | Sparkle signature when the app pins a key | Tauri apps are left to their own updater, which checks its key; Burnish shows the update and says to open the app |
 | 3 | Published checksum must match | The same: SHA-256 (WinGet) or SHA-512 (Electron) |
-| 4 | Same developer, passes Gatekeeper, right chip | **Changed:** signed apps need a valid Windows signature from the same publisher as the installed copy; unsigned apps go through the checks below. Always the right chip and Windows version |
+| 4 | Same developer, passes Gatekeeper, right chip | **Changed:** signed apps need a valid Windows signature from the same publisher as the installed copy; unsigned apps go through the checks below. When Burnish can't tell who signed the installed copy, it names the new signer and asks. The chip and Windows version have to fit, as far as the listing gives them |
 | 5 | `.pkg` files never run on their own | **Changed:** the person chooses in Settings. Burnish can run a fully verified installer quietly, using only the options its source lists, or open every installer for them to click through |
 | 6 | Never force-quit | The same: ask the app to close, wait, then let the person decide |
 | 7 | Old version goes to the Trash | **Changed:** Burnish keeps each installer it used, and notes the catalogue's own installer of the version it replaces, so that one can be put back |
@@ -149,7 +149,17 @@ change the system. Three promises have to be reworded for that.
     changed as well. Installers made with WiX Burn refuse older versions, so there it isn't offered.
   - The version left behind is skipped, so it isn't offered again the next minute.
 - **After installing,** Burnish reads the version again. It says "updated" only if it really changed.
-- **Restarts:** Burnish never restarts the PC. If an installer asks for one, it tells the person.
+- **Restarts:** Burnish never restarts the PC, and tells MSI, Inno Setup and WiX Burn installers it runs quietly not to. Other
+  kinds have no such option that Burnish could count on. If an installer asks for one, it tells the person.
+
+### When the signer isn't known
+
+Some apps don't tell Windows which program is theirs, so there is no signature to read. Burnish then looks at
+the installer Windows kept, and after that at its own note of who signed the installer it put this very version
+in with. A company found that way counts like one read from the program. Without one, no update goes in
+silently, signed or not: a valid signature only says who made the file, not that it's the maker of the copy
+here. Burnish names the new signer and asks; an update without asking is left out before anything is
+downloaded. Going back asks as well, unless the file is the very one Burnish used for that version before.
 
 ### Unsigned apps
 
@@ -164,7 +174,7 @@ no signature to compare, all of these must pass instead:
    Burnish asks first.
 4. **Nothing was lost:** if the installed copy is signed and the new one isn't, Burnish refuses. That
    is what a tampered release looks like.
-5. **Windows' virus scan** finds nothing.
+5. **Windows' virus scan** has no objection. Burnish hands it the file, but can't tell whether a scanner is switched on.
 
 If any of them fails, or the source gives no checksum, Burnish opens the download page. The app's
 details say "Not signed by its developer" and list the checks it passed instead.
@@ -198,7 +208,7 @@ Windows may also contact Microsoft when it checks a downloaded file.
 ## App toolkit
 
 C# and WPF on .NET Framework 4.8, as in the Windows version of Paws Off. It is already part of
-Windows 10 and 11, so the app is one small file with nothing else to install. Paws Off already has
+Windows 10 since version 1903, the oldest Burnish installs on, and of Windows 11, so the app is one small file with nothing else to install. Paws Off already has
 working code for the parts that are hard in WinUI: the tray icon and its panel, light and dark themes,
 an installer that needs no admin rights, and updates checked with our own Ed25519 key.
 
