@@ -190,7 +190,9 @@ Check 'pages: an answered question goes away' (-not (Find-Row $p 'Obsidian'))
 Choose (Find $p 'Settings'); Shot 'settings'
 Choose (Find $p 'Installing'); Choose (Find $p 'Show me each installer'); Start-Sleep 1; Shot 'settings-installing'
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()
-$p = Start-Process $App -PassThru; [void](Checked $p)
+Set-ItemProperty $themes AppsUseLightTheme 0 -Type DWord
+$p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 2; Shot 'updates-dark'
+Choose (Find $p 'Installed'); Shot 'installed-dark'; Choose (Find $p 'Updates')
 Check 'pages: the installer choice is saved' ((Get-Content -Raw "$env:LOCALAPPDATA\Burnish\choices.json") -match '"RunInstallers":false')
 Check 'pages: a skipped update is still skipped after a restart' (-not (Find-Row $p 'VLC media player'))
 Choose (Find $p 'Skipped'); Press (Find $p 'Bring it back'); Choose (Find $p 'Updates')

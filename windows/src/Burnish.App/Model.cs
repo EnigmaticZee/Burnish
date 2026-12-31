@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Runtime;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using Burnish.Core;
@@ -350,7 +351,13 @@ namespace Burnish.App
                 var results = await Task.Run(() => Checker.RunAsync(notes.Add, Choices));
                 Show(results, DateTime.UtcNow);
                 var items = all;
-                _ = Task.Run(() => { foreach (var item in items) item.Icon = Icons.For(item.App); });
+                _ = Task.Run(() =>
+                {
+                    foreach (var item in items) item.Icon = Icons.For(item.App);
+                    // A check reads a lot that nothing needs afterwards, and it may be a day until the next one.
+                    GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                    GC.Collect();
+                });
                 var news = Choices.TakeNews(Updates.Select(u => u.Result), DateTime.UtcNow);
                 if (news.Count > 0)
                 {
