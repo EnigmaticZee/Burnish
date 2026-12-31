@@ -51,6 +51,7 @@ namespace Burnish.Core
             // A maker who offers one chip only often labels the installer, not the app: "x86" for a 64-bit app.
             else if (chips.Count > 1 || (app.Chip != null && chips.Count == 1 && chips[0] != "x86")) return null;
 
+            left = Prefer(left, i => i.Chip == app.Chip);
             left = Prefer(left, i => app.ProductCode != null && i.Codes.Contains(app.ProductCode, StringComparer.OrdinalIgnoreCase));
             if (left.Select(i => i.Language).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
                 foreach (var language in new[] { NameCleaner.LanguageOf(app.Name), pc.Language, "en-US" })

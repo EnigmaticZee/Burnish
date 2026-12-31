@@ -9,8 +9,8 @@ What exists so far:
 - **The app:** the bell by the clock with its pop-up, and a window with Updates, Installed, Questions,
   Skipped and Settings, in pale and dark, with a glass effect on Windows 11. The big box takes a light tint
   of the picked app's icon. It checks for updates and installs them: quietly, or by opening each installer.
-  The settings about updating without asking, waiting after a release, keeping older versions, community
-  fixes and Burnish's own updates are saved but do nothing until those parts exist.
+  The settings about updating without asking, waiting after a release, keeping older versions and
+  Burnish's own updates are saved but do nothing until those parts exist.
 
 ## What it connects to
 
@@ -19,22 +19,28 @@ No account, no telemetry, no server of our own. This is every request it makes:
 | Request | When |
 | --- | --- |
 | WinGet's catalogue, `cdn.winget.microsoft.com` | At most once a day, on a check. Again only if that failed, or if the saved copy is damaged |
-| Details of the updates it found, same address | After a check, for each new update, and again when installing it. **This shows Microsoft's server which apps have an update waiting** |
-| The update itself, from the address in those details | Only when you update an app |
+| Details of the apps it knows, same address | On a check, once for each new version of each app; then a saved copy is used. **This shows Microsoft's server which of its packages you have** |
+| Apps' own update feeds, at the address inside the app | On each check, for apps made with Electron or Tauri. It is the request the app makes itself; some include the version you have |
+| Newest releases, `github.com` | On each check, for apps whose download is there. **This shows GitHub which of those you have** |
+| One release's list of files, `api.github.com` | When that finds something newer than the catalogue has |
+| Community fixes, `raw.githubusercontent.com` | At most once a day, unless switched off in Settings |
+| The update itself, from the address in the catalogue, the feed or the release | Only when you update an app |
 
-The list of installed apps never leaves the PC. When a download arrives, Windows may ask the company behind
+The list of installed apps is never sent anywhere; the notes in bold are what a server can piece together from being asked. When a download arrives, Windows may ask the company behind
 its certificate whether that was withdrawn, and your virus scanner may use its own online service.
 
 ## Before anything is installed
 
-The details and the download must match their checksums, all the way from the catalogue Microsoft signed. A
+The details and the download must match their checksums, all the way from the catalogue Microsoft signed, or
+the one in the app's own feed or on GitHub when the version is too new for the catalogue. A
 signed app is only replaced by one signed by the same company. An unsigned one must come from the same place as
-the version before it. Windows' virus scan looks at every download. If a check fails, the file is thrown away
+the version before it, and Burnish asks first when the catalogue doesn't list it yet. Windows' virus scan looks at every download. If a check fails, the file is thrown away
 and Burnish says why; if it isn't sure, it asks. It never forces an app to close and never restarts the PC.
 
 ## Files it keeps
 
-In `%LOCALAPPDATA%\Burnish`: the saved catalogue and `choices.json` (settings, skipped updates and
+In `%LOCALAPPDATA%\Burnish`: the saved catalogue, `details` and `community.json` (copies of what it
+fetched) and `choices.json` (settings, skipped updates and
 answers). A download is kept in `updates` until its installer
 has finished. Turning on "Start with Windows" adds Burnish to this user's list of startup apps.
 

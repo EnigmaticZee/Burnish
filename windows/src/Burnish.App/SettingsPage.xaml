@@ -77,6 +77,12 @@
                                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Each app's own update address" Style="{StaticResource Name}" /><TextBlock Text="Asks the app's maker directly" Style="{StaticResource Quiet}" /></StackPanel>
                             </DockPanel>
                         </Border>
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="Always on" Style="{StaticResource Quiet}" VerticalAlignment="Center" />
+                                <StackPanel VerticalAlignment="Center"><TextBlock Text="GitHub" Style="{StaticResource Name}" /><TextBlock Text="New releases, before the catalogue has them" Style="{StaticResource Quiet}" /></StackPanel>
+                            </DockPanel>
+                        </Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Community fixes" Tag="Corrections from Burnish's GitHub page, once a day" IsChecked="{Binding Community}" Style="{StaticResource Switch}" /></Border>
                         <TextBlock Text="What leaves this PC" Style="{StaticResource Heading}" Margin="0,26,0,6" />
                         <TextBlock Text="Only what it takes to ask for updates. No account, no analytics, no crash reports. Logs stay on this PC." Style="{StaticResource Body}" />

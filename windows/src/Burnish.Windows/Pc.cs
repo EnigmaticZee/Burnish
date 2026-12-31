@@ -33,6 +33,9 @@ namespace Burnish.Windows
             }
         }
 
+        /// <summary>Where a server sends an address on to, or null.</summary>
+        public static string Forward(string address) => Web.Forward(address);
+
         public Arriving Download(string address)
         {
             var response = Web.Open(address);
@@ -52,6 +55,37 @@ namespace Burnish.Windows
                 return bytes;
             }
             finally { CloseDecompressor(unpacker); }
+        }
+
+        // ---- Details kept from before, so the same file is never asked for twice ----
+
+        static string Details => Path.Combine(Checker.DataFolder, "details");
+        static int tidied;
+
+        public byte[] Saved(string sha256)
+        {
+            string file = Path.Combine(Details, sha256);
+            try
+            {
+                if (!File.Exists(file)) return null;
+                var bytes = File.ReadAllBytes(file);
+                if (DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromDays(7)) File.SetLastWriteTimeUtc(file, DateTime.UtcNow); // still in use
+                return bytes;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
+        }
+
+        public void Save(string sha256, byte[] bytes)
+        {
+            try
+            {
+                Directory.CreateDirectory(Details);
+                if (Interlocked.Exchange(ref tidied, 1) == 0)
+                    foreach (var old in new DirectoryInfo(Details).GetFiles())
+                        if (DateTime.UtcNow - old.LastWriteTimeUtc > TimeSpan.FromDays(30)) old.Delete();
+                File.WriteAllBytes(Path.Combine(Details, sha256), bytes);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { /* it is asked for again next time */ }
         }
 
         // ---- The downloaded file ----

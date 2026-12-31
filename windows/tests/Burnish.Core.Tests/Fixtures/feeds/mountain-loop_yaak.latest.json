@@ -1,0 +1,71 @@
+{
+  "version": "2026.9.1",
+  "notes": "<!-- generated-by-yaak-releases -->",
+  "pub_date": "2026-10-31T07:44:52.307Z",
+  "platforms": {
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzFrZFhWa01VN0o0eU9xclNHUGNpYlQ3OE12dGh1U3Zpejd3bmR0UE1HVHBhR2hzd1plVThXR2NpdFVQWU5lUGFNNXlTK0toMUMxeGxla1BnTkJTeVFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMwNzMxCWZpbGU6WWFhay5hcHAudGFyLmd6CmVDUTFzSDFxRkExUG91UzVVcGViMC85V2tPeUh5ZmFCcEE4VVVjaG4yS2I0Z3JSTkwySWZ6UmtMSUtxOVB6RGgraW1EZFFxZnZBS29GeHJNL0hzSURnPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_x64.app.tar.gz"
+    },
+    "darwin-x86_64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzFrZFhWa01VN0o0eU9xclNHUGNpYlQ3OE12dGh1U3Zpejd3bmR0UE1HVHBhR2hzd1plVThXR2NpdFVQWU5lUGFNNXlTK0toMUMxeGxla1BnTkJTeVFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMwNzMxCWZpbGU6WWFhay5hcHAudGFyLmd6CmVDUTFzSDFxRkExUG91UzVVcGViMC85V2tPeUh5ZmFCcEE4VVVjaG4yS2I0Z3JSTkwySWZ6UmtMSUtxOVB6RGgraW1EZFFxZnZBS29GeHJNL0hzSURnPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_x64.app.tar.gz"
+    },
+    "linux-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2N3d2UnB4c3J5THJJZm5VUklkZCtZTFBteitjREVnT2xvaThMa1JQZEJYdkxwTTlZSVlvZFY5eE1BMWtObmgyOStJNnMwSnJCUWk4V3F4QjJXVmx0OFFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxMzQ3CWZpbGU6eWFha18yMDI2LjkuMV9hYXJjaDY0LkFwcEltYWdlCm1XU0x1V28zVHlnVzAzZ0RuNnZkWkpRNnNrN3hERzFsV1F3SVNMaGNqRFUxem9GNFM5S3dVbVoxZVZwY2ZtbURtTGp1MjdrR2MxbTVWUmFYbUZIbEJnPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak_2026.9.1_aarch64.AppImage"
+    },
+    "linux-aarch64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2N3d2UnB4c3J5THJJZm5VUklkZCtZTFBteitjREVnT2xvaThMa1JQZEJYdkxwTTlZSVlvZFY5eE1BMWtObmgyOStJNnMwSnJCUWk4V3F4QjJXVmx0OFFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxMzQ3CWZpbGU6eWFha18yMDI2LjkuMV9hYXJjaDY0LkFwcEltYWdlCm1XU0x1V28zVHlnVzAzZ0RuNnZkWkpRNnNrN3hERzFsV1F3SVNMaGNqRFUxem9GNFM5S3dVbVoxZVZwY2ZtbURtTGp1MjdrR2MxbTVWUmFYbUZIbEJnPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak_2026.9.1_aarch64.AppImage"
+    },
+    "linux-aarch64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzR5OEhSMUx2b0lReCs2VkhYa0tUejJXNmltbU9TSUxCNVBPc0ZCTXRjSm1OaVNMc05aT1EyUThWZTd1K1ozTExjeVByU0U4SnBDeWVob0tkT004dHdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxMzQ3CWZpbGU6eWFha18yMDI2LjkuMV9hcm02NC5kZWIKcmxjem1BSzc3QVlQVERnVkFCTEdWWGwvdU9MZjNtOGk1TktNNEVLaUNNS0UzTjczckw2MzNLcVRSbm9hcDJhRXV3Z3RXalowRmlzUWk2czlCQlFSQXc9PQo=",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak_2026.9.1_arm64.deb"
+    },
+    "linux-aarch64-rpm": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2Nzc4UFBrRE95V2FTWTdCWjRRRlV4bDlSOG9KbEEzOFJueUhaRDRaWXpsT003dm1Fb2ozeGlEVUxJZUlJSGUreFNyeldwVVdhWjU0OUtUTzFoa1lvTVFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxMzQ3CWZpbGU6eWFhay0yMDI2LjkuMS0xLmFhcmNoNjQucnBtClJkN1VuWXcvVUQ1YWpPZVJqUjBkaWFzbkdBVkdDVEpHdk13UXB5dG1nQWZFS2ZPOTFUODUzQmlMb3M5TnhMc2lBdEpXMjJBYXYvMi83R1FjWHdZaERRPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak-2026.9.1-1.aarch64.rpm"
+    },
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzJyZmYxaXhkLzRydnZZVU5mMk1tdEZYMFU0ZFdNUDZ1Y3pzbEZzUU04R2FnWERBUWpXVXBLby84YVh3MFk0UDQwZ0swaDFacitXVmh4RllIcXAyV2dnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxNDU5CWZpbGU6WWFhay5hcHAudGFyLmd6CkFQdXZRbC9iZXYrVkUwMGl5WG9GVEREZUdoeXhZNXU5dnhKbFpBNCtWNFZYdTB0MG5zelMvTUFZMTdMamlrRmt4RWsrZHpyaTNIWS9qQVZ0ZkwrRUFnPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_aarch64.app.tar.gz"
+    },
+    "darwin-aarch64-app": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzJyZmYxaXhkLzRydnZZVU5mMk1tdEZYMFU0ZFdNUDZ1Y3pzbEZzUU04R2FnWERBUWpXVXBLby84YVh3MFk0UDQwZ0swaDFacitXVmh4RllIcXAyV2dnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxNDU5CWZpbGU6WWFhay5hcHAudGFyLmd6CkFQdXZRbC9iZXYrVkUwMGl5WG9GVEREZUdoeXhZNXU5dnhKbFpBNCtWNFZYdTB0MG5zelMvTUFZMTdMamlrRmt4RWsrZHpyaTNIWS9qQVZ0ZkwrRUFnPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_aarch64.app.tar.gz"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2N3hZWFowTGxZZlFQenRBZWFxM2xtTHpyeCtPY1E4dktLeEp4UDY0V3JwYVdxMVN0TlpYVjh0emRPWUQ1bGd3d1NvYS9BMy91ZjNQT09ONzIwVlE3TFE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxNTQxCWZpbGU6WWFha18yMDI2LjkuMV94NjQtc2V0dXAuZXhlCkVmNTZ4NCtQRmx1ME96bFBTb2JGQ0EyYnp5dmI2YnJKaS9DZFJnL1FuQkhkc0k1N0Q0L2VOcmZqV2FjSmpFM1pmc1BEV0huVE8xREJaMmUvTFJLZERBPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_2026.9.1_x64-setup.exe"
+    },
+    "windows-x86_64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2N3hZWFowTGxZZlFQenRBZWFxM2xtTHpyeCtPY1E4dktLeEp4UDY0V3JwYVdxMVN0TlpYVjh0emRPWUQ1bGd3d1NvYS9BMy91ZjNQT09ONzIwVlE3TFE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMxNTQxCWZpbGU6WWFha18yMDI2LjkuMV94NjQtc2V0dXAuZXhlCkVmNTZ4NCtQRmx1ME96bFBTb2JGQ0EyYnp5dmI2YnJKaS9DZFJnL1FuQkhkc0k1N0Q0L2VOcmZqV2FjSmpFM1pmc1BEV0huVE8xREJaMmUvTFJLZERBPT0K",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_2026.9.1_x64-setup.exe"
+    },
+    "windows-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzdzQ0xqejRNR2h4WGM3WXA3aHRwa1RSZkpUYnVsMEphc0gxVUJRcWxacm5tYmZEaWZMT1A4V0VzVmJsVGZNZm9wSkd3KzZ3ZmE3ajdzZlg3WWp3QkFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMyMzgxCWZpbGU6WWFha18yMDI2LjkuMV9hcm02NC1zZXR1cC5leGUKRTM5STV2Q2hsb1FJS01yeGhJYnF1d0pPK2ovS0RpaHF0YzNTU0RNUXljWVBDd1VnZFg4TlNYMFppeEN6YnM5ejlrV1NNY1J3dVB5Y3IxblYzYmtLRGc9PQo=",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_2026.9.1_arm64-setup.exe"
+    },
+    "windows-aarch64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzdzQ0xqejRNR2h4WGM3WXA3aHRwa1RSZkpUYnVsMEphc0gxVUJRcWxacm5tYmZEaWZMT1A4V0VzVmJsVGZNZm9wSkd3KzZ3ZmE3ajdzZlg3WWp3QkFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMyMzgxCWZpbGU6WWFha18yMDI2LjkuMV9hcm02NC1zZXR1cC5leGUKRTM5STV2Q2hsb1FJS01yeGhJYnF1d0pPK2ovS0RpaHF0YzNTU0RNUXljWVBDd1VnZFg4TlNYMFppeEN6YnM5ejlrV1NNY1J3dVB5Y3IxblYzYmtLRGc9PQo=",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_2026.9.1_arm64-setup.exe"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzlsbDdPTUtpcGFQK25zTDV1YjV6ckM5cHQ4TWQxRFRoMFdRY25jREU2MldORE1MUlNHbHlIb2F0VXBvYnlSdEFubGJqY3hORXZDN0p6bVYycHNEVmdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMyNjc4CWZpbGU6eWFha18yMDI2LjkuMV9hbWQ2NC5BcHBJbWFnZQp6RGVBejRZeUp0d0dRdmhEMHltZ2VrVERmODJmNjk1WTdmT2txSXQwTTREK2I1WW5SVEhGeWtaN2duS1NUdnlyL3N2ektqTXNSbEk5NFR4RlFqZnlEZz09Cg==",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak_2026.9.1_amd64.AppImage"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzlsbDdPTUtpcGFQK25zTDV1YjV6ckM5cHQ4TWQxRFRoMFdRY25jREU2MldORE1MUlNHbHlIb2F0VXBvYnlSdEFubGJqY3hORXZDN0p6bVYycHNEVmdjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMyNjc4CWZpbGU6eWFha18yMDI2LjkuMV9hbWQ2NC5BcHBJbWFnZQp6RGVBejRZeUp0d0dRdmhEMHltZ2VrVERmODJmNjk1WTdmT2txSXQwTTREK2I1WW5SVEhGeWtaN2duS1NUdnlyL3N2ektqTXNSbEk5NFR4RlFqZnlEZz09Cg==",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak_2026.9.1_amd64.AppImage"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzNRYzNwem9YODF1Lzd4VGp0OEdmQnN0RVViTktiMW9qRmhSQkpWNUNQM1V2NFJoSDc5VFc0MEpTVWVMNzNZbUhUSDhNa2ZtSDN2RERkRFg0STZ0THdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMyNjc4CWZpbGU6eWFha18yMDI2LjkuMV9hbWQ2NC5kZWIKdlRRSlBSV0JSaWgzTGtxbjhISlBvQ2gvS0tRdERpQ0c2MHY0QithRUxuN1BmcXZINlZYR3dLQzJ2UU56VlNRU3NkMko3STdEbWhqL09SeEVOMmVhQXc9PQo=",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak_2026.9.1_amd64.deb"
+    },
+    "linux-x86_64-rpm": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRd1I5bnNRZkw2NzNWZzVyQWc0RlpuM0tSWHdFV0JieVFGdHBBYkVQRmZXK0psRkw3VmZtZ3JLSElTNmJidVgvVGZsMTEweHZTNmdET2krZXRCNjdJRld4OVVQVi82RGdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNDMyNjc4CWZpbGU6eWFhay0yMDI2LjkuMS0xLng4Nl82NC5ycG0KRHFzMDR0cDRya0Y3TTdTdENPaERubzBjMGE0aGYrZHFkT3BKQmFXTWxrOXd3R3Q3NWpTL0pXTkZaQ2o1ZldRMjVRNkttM0dEYnNyTnp2bWFHbktGQUE9PQo=",
+      "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/yaak-2026.9.1-1.x86_64.rpm"
+    }
+  }
+}

@@ -36,12 +36,23 @@ namespace Burnish.Core
         /// <summary>msi, wix, inno, nullsoft, burn, exe; or one Burnish doesn't install, such as zip or msix.</summary>
         public string Type = "";
         public string Chip = "", Scope = "", Language = "", Address = "", Sha256 = "";
+        /// <summary>In apps' own feeds, instead of the other one.</summary>
+        public string Sha512 = "";
         /// <summary>The options its maker listed for installing quietly, and any extra ones it always needs.</summary>
         public string Quiet = "", Extra = "";
         public string Elevation = "", Upgrade = "", MinimumWindows = "";
         public List<string> Codes = new List<string>();
         public HashSet<int> GoodCodes = new HashSet<int>();
         public Dictionary<int, string> KnownCodes = new Dictionary<int, string>();
+        /// <summary>The same installer of a later version. Windows Installer's codes change with every version.</summary>
+        public Installer MovedTo(string address, string sha256)
+        {
+            var next = (Installer)MemberwiseClone();
+            next.Address = address;
+            next.Sha256 = sha256;
+            next.Codes = Codes.Where(c => !c.StartsWith("{", StringComparison.Ordinal)).ToList();
+            return next;
+        }
         public bool IsMsi => Type == "msi" || Type == "wix";
     }
 
@@ -93,9 +104,13 @@ namespace Burnish.Core
 
         static readonly Regex Bullet = new Regex(@"^\s*(?:[-*+•]|\d+[.)])\s+", RegexOptions.CultureInvariant);
 
+        static readonly Regex Comment = new Regex("<!--.*?(?:-->|$)", RegexOptions.Singleline | RegexOptions.CultureInvariant),
+            Item = new Regex(@"\s*<li[^<>]*>\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), Tag = new Regex(@"</?[A-Za-z][^<>]*>", RegexOptions.CultureInvariant);
+
         /// <summary>The points in a set of release notes, without their dashes. A handful is enough: there is a page with the rest.</summary>
-        static List<string> NotesIn(string text)
+        internal static List<string> NotesIn(string text)
         {
+            text = Tag.Replace(Item.Replace(Comment.Replace(text, ""), "\n- "), "");
             var lines = text.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Trim().Length > 0).ToList();
             var points = lines.Where(l => Bullet.IsMatch(l)).ToList();
             return (points.Count > 0 ? points : lines).Select(l => Bullet.Replace(l, "").Trim()).Select(l => l.Length > 240 ? l.Substring(0, 239).TrimEnd() + "…" : l)

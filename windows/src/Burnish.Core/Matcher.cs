@@ -14,6 +14,7 @@ namespace Burnish.Core
         public string Reason = "";
         /// <summary>When Burnish isn't sure: the packages worth asking about, likeliest first.</summary>
         public IReadOnlyList<Package> Candidates = new Package[0];
+        public bool IsFromCommunity;
         public bool CanRaiseAlert => Confidence >= Confidence.Medium;
         public static readonly Match None = new Match { Reason = "Not in WinGet's catalogue" };
     }

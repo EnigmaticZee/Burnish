@@ -103,6 +103,7 @@ namespace Burnish.Windows
             }
         }
 
+        public Package ById(string id) => database.Query("select rowid from packages where id=? collate nocase", id).Select(r => Load((long)r[0])).FirstOrDefault();
         public IReadOnlyList<Package> ByProductCode(string code) => Find("productcodes2", "productcode", code);
         public IReadOnlyList<Package> ByUpgradeCode(string code) => Find("upgradecodes2", "upgradecode", code);
         public IReadOnlyList<Package> ByFamilyName(string family) => Find("pfns2", "pfn", family);

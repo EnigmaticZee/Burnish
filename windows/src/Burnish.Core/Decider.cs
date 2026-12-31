@@ -14,6 +14,10 @@ namespace Burnish.Core
         public string NewVersion;
         public bool IsMajorUpgrade;
         public string Reason = "";
+        /// <summary>What the app's own feed, GitHub or the community file said, if anything.</summary>
+        public Offer Offer;
+        /// <summary>The new version is the offer's, not the catalogue's.</summary>
+        public bool UsesOffer;
         /// <summary>Command-line tools, code packages and runtimes: left out of the list.</summary>
         public bool IsTool;
     }
@@ -24,7 +28,34 @@ namespace Burnish.Core
     /// </summary>
     public static class Decider
     {
-        public static CheckResult Decide(InstalledApp app, Match match)
+        /// <summary>
+        /// An offer only ever adds to what the catalogue says: a version newer than the catalogue's, or an
+        /// answer for an app the catalogue doesn't have. A feed nobody keeps up any more changes nothing.
+        /// </summary>
+        public static CheckResult Decide(InstalledApp app, Match match, Offer offer = null)
+        {
+            var result = FromCatalogue(app, match);
+            result.Offer = offer;
+            if (offer == null || app.Kind != InstallKind.Desktop) return result;
+            string version = offer.Details.Version;
+            if (AppVersion.Parse(version)?.IsEarly != false && AppVersion.Parse(app.Version)?.IsEarly != true) return result;
+            if (result.Status == Status.UpdateAvailable && !UpdateComparator.IsNewer(UpdateComparator.Compare(result.NewVersion, version))) return result;
+
+            Verdict listed = UpdateComparator.Compare(app.ListedVersion, version), file = UpdateComparator.Compare(app.FileVersion, version);
+            bool isNew = (UpdateComparator.IsNewer(listed) || UpdateComparator.IsNewer(file))
+                && (UpdateComparator.IsNewer(listed) || listed == Verdict.CantCompare) && (UpdateComparator.IsNewer(file) || file == Verdict.CantCompare);
+            if (isNew)
+            {
+                result.NewVersion = version;
+                result.UsesOffer = true;
+                result.IsMajorUpgrade = listed == Verdict.NewerMajor || file == Verdict.NewerMajor;
+                return Say(result, Status.UpdateAvailable, result.IsMajorUpgrade ? "A major upgrade, which may be paid" : "");
+            }
+            bool isSame = listed == Verdict.Same || file == Verdict.Same;
+            return isSame && (result.Status == Status.CantCheck || result.Status == Status.NeedsConfirmation) ? Say(result, Status.UpToDate, "") : result;
+        }
+
+        static CheckResult FromCatalogue(InstalledApp app, Match match)
         {
             var result = new CheckResult { App = app, Match = match };
             if (app.Kind == InstallKind.StoreApp)

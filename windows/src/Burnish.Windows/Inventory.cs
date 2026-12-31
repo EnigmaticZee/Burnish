@@ -87,6 +87,7 @@ namespace Burnish.Windows
                 FileVersion = FileVersion(program),
                 ProgramPath = program,
                 PackagePath = setup == SetupKind.Msi ? InstallerSays(code, "LocalPackage") : null,
+                Folder = Text("InstallLocation")?.Trim('"') is string place && place.Length > 0 ? place : null,
                 IconPath = iconPath,
                 IconIndex = iconIndex,
                 ProductCode = code,

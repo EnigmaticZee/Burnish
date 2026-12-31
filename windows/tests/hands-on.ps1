@@ -1,8 +1,8 @@
 # Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install or install-app.
-# The last two really update apps on this machine.
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app or sources.
+# The last three really update apps on this machine.
 param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
@@ -483,6 +483,63 @@ foreach ($w in $wanted) {
 }
 Check 'install: the app is still running' (-not $p.HasExited)
 Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+}
+
+if ($Part -in 'all', 'sources') {
+$ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'
+# ---- The apps' own places, with real apps in the version before their newest ----
+$old = New-Item -ItemType Directory -Force "$env:TEMP\burnish-old"
+$apps = @(
+  @{ Name = 'draw.io'; From = 'jgraph/drawio-desktop/releases/download/v33.0.6/draw.io-33.0.6-windows-installer.exe'; Kind = 'OwnFeed' },
+  @{ Name = 'Bruno'; From = 'usebruno/bruno/releases/download/v4.3.0/bruno_4.3.0_x64_win.exe'; Kind = 'OwnFeed' },
+  @{ Name = 'Heroic'; From = 'Heroic-Games-Launcher/HeroicGamesLauncher/releases/download/v2.22.3/Heroic-2.22.3-Setup-x64.exe'; Kind = 'OwnFeed'; Unsigned = $true },
+  @{ Name = 'Yaak'; From = 'mountain-loop/yaak/releases/download/v2026.9.0/Yaak_2026.9.0_x64-setup.exe'; Kind = 'UpdatesItself' })
+$i = 0; foreach ($a in $apps) { $a.File = "$old\$i.exe"; $i++ }
+$loads = $apps | ForEach-Object { Start-Process curl.exe -ArgumentList '-sLf', '-m', '300', '-o', $_.File, "https://github.com/$($_.From)" -PassThru -NoNewWindow }
+$loads | ForEach-Object { $_.WaitForExit() }
+foreach ($a in $apps) {
+  $u = Start-Process $a.File -ArgumentList '/S' -PassThru
+  if (-not $u.WaitForExit(180000)) { Shot "sources-stuck-$($a.Name)"; $u.Kill() }
+}
+Start-Sleep 5
+Get-Process | Where-Object { $_.Name -match '^(draw\.io|Bruno|Heroic|yaak)' } | Stop-Process -Force -ErrorAction SilentlyContinue
+& $Cli check --csv --without-catalogue 2>hands-on\feeds.txt | Set-Content -Encoding UTF8 hands-on\feeds.csv
+Get-Content hands-on\feeds.txt; $rows = Import-Csv hands-on\feeds.csv
+$rows | Where-Object offered | Format-Table status, name, listed, file, new, source, offered, reason -AutoSize | Out-String -Width 220 | Write-Host
+foreach ($a in $apps) {
+  $row = $rows | Where-Object name -match "^$([regex]::Escape($a.Name))" | Select-Object -First 1
+  Check "sources: $($a.Name) $($row.listed) has $($row.new) in its own feed" ($row.status -eq 'UpdateAvailable' -and $row.source -eq $a.Kind)
+  if (-not $row) { continue }
+  function Try-Update($answer) {
+    $file = "hands-on\sources-$($a.Name)-$(if ($answer) { 'yes' } else { 'no' }).txt"
+    $u = Start-Process $Cli -ArgumentList (@('update', "`"$($row.name)`"", '--without-catalogue') + $answer) -PassThru -NoNewWindow -RedirectStandardOutput $file
+    [void]$u.Handle
+    if (-not $u.WaitForExit(240000)) { Shot "sources-stuck-$($a.Name)"; & taskkill /pid $u.Id /t /f | Out-Null }
+    $script:code = $u.ExitCode; $script:said = Get-Content -Raw $file; Write-Host "---- $($a.Name), code $script:code`n$script:said"
+  }
+  if ($a.Kind -eq 'UpdatesItself') { Try-Update @('--yes'); Check "sources: $($a.Name) is left to update itself" ($code -eq 4 -and $said -match 'updates itself'); continue }
+  if ($a.Unsigned) { Try-Update @(); Check "sources: $($a.Name) isn't signed, so without a yes nothing happens" ($code -eq 4 -and $said -match 'Question: ') }
+  Try-Update @('--yes')
+  Check "sources: $($a.Name) is updated from its own feed" ($code -eq 0)
+}
+
+# ---- GitHub: from the version before to the newest, compared with the catalogue ----
+foreach ($id in 'GitHub.cli', '7zip.7zip', 'Kitware.CMake', 'Notepad++.Notepad++', 'Git.Git') {
+  $said = & $Cli newest $id 2>&1 | Out-String; $code = $LASTEXITCODE; Write-Host "---- $id, code $code`n$said"
+  if ($code -eq 5) { Write-Host "NOT TESTED  ${id}: GitHub is ahead of the catalogue right now" } else { Check "sources: GitHub leads to the newest $id, with the catalogue's checksums" ($code -eq 0) }
+}
+
+# ---- Everything together, and how long it takes ----
+foreach ($time in 'first', 'second') {
+  & $Cli check --all --csv 2>hands-on\together-$time.txt | Set-Content -Encoding UTF8 hands-on\together.csv
+  $line = Get-Content hands-on\together-$time.txt | Select-Object -Last 1; Write-Host "The $time time: $line"
+  Check "sources: the $time whole check takes under 30 s" ($line -match 'in ([\d.]+) s' -and [double]$Matches[1] -lt 30)
+}
+Import-Csv hands-on\together.csv | Where-Object { $_.offered -or $_.source } | Format-Table status, name, listed, new, source, offered -AutoSize | Out-String -Width 200 | Write-Host
+Write-Host "Kept: $((Get-ChildItem "$env:LOCALAPPDATA\Burnish\details").Count) details; community file $(Test-Path "$env:LOCALAPPDATA\Burnish\community.json")"
+$p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 4
+$yaak = Find-Row $p 'Yaak'; if ($yaak) { Choose $yaak }; Shot 'sources-updates'
+Stop-Process -Id $p.Id -Force
 }
 
 Remove-Item hands-on\good.msix, hands-on\bad.msix, hands-on\good.db, hands-on\bad.db -ErrorAction SilentlyContinue

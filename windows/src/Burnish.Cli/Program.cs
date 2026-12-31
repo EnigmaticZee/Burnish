@@ -10,12 +10,14 @@ namespace Burnish.Cli
     /// <summary>The checker without a window, for testing. Only "update" changes anything.</summary>
     static class Program
     {
-        const string Help = @"burnish-cli check [--all] [--csv]   list installed apps and what's out of date
+        const string Help = @"burnish-cli check [--all] [--csv] [--without-catalogue]   list installed apps and what's out of date
     --all   include command-line tools and runtimes
     --csv   every column, for a spreadsheet
-burnish-cli update <package> [--show] [--yes]   check, then update one app, such as 7zip.7zip
+    --without-catalogue   only the apps' own feeds and the community file, to try those
+burnish-cli update <package> [--show] [--yes]   check, then update one app, such as 7zip.7zip, or by its name when the catalogue doesn't have it
     --show  open the installer instead of running it quietly
     --yes   go on when Burnish has a question
+burnish-cli newest <package>   work out a package's newest release on GitHub from the version before it, and compare
 burnish-cli inspect <file>   what Windows says about a file's signature, and its virus scan
 burnish-cli unpack <file> <database>   take the database out of a WinGet catalogue file, if Microsoft signed it";
 
@@ -24,8 +26,9 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             Console.OutputEncoding = new UTF8Encoding(false);
             try
             {
-                if (args.Length > 0 && args[0] == "check") return Check(args.Contains("--all"), args.Contains("--csv"));
-                if (args.Length > 1 && args[0] == "update") return Update(args[1], !args.Contains("--show"), args.Contains("--yes"));
+                if (args.Length > 0 && args[0] == "check") return Check(args.Contains("--all"), args.Contains("--csv"), !args.Contains("--without-catalogue"));
+                if (args.Length == 2 && args[0] == "newest") return Newest(args[1]);
+                if (args.Length > 1 && args[0] == "update") return Update(args[1], !args.Contains("--show"), args.Contains("--yes"), !args.Contains("--without-catalogue"));
                 if (args.Length == 2 && args[0] == "inspect")
                 {
                     var pc = new Pc();
@@ -51,20 +54,23 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             }
         }
 
-        static int Check(bool all, bool csv)
+        static int Check(bool all, bool csv, bool catalogue)
         {
-            var report = Checker.Run();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var report = Checker.Run(true, catalogue);
+            Console.Error.WriteLine($"Checked in {clock.Elapsed.TotalSeconds:0.0} s, {report.Results.Count(r => r.Offer != null)} answers from apps' own places, {report.Late} too late");
             report.Notes.ForEach(Console.Error.WriteLine);
             var results = report.Results;
             var shown = results.Where(r => all || !r.IsTool).ToList();
             if (csv)
             {
-                Console.WriteLine("status,name,listed,file,new,major,confidence,package,why,reason,publisher,code");
+                Console.WriteLine("status,name,listed,file,new,major,confidence,package,why,reason,publisher,code,source,offered");
                 foreach (var r in shown)
                     Console.WriteLine(string.Join(",", new[]
                     {
                         r.Status.ToString(), r.App.Name, r.App.ListedVersion, r.App.FileVersion, r.NewVersion, r.IsMajorUpgrade ? "major" : "",
                         r.Match.Confidence.ToString(), r.Match.Package?.Id, r.Match.Reason, r.Reason, r.App.Publisher, r.App.ProductCode ?? r.App.FamilyName,
+                        r.UsesOffer ? r.Offer.Kind.ToString() : r.NewVersion != null ? "Catalogue" : "", r.Offer == null ? "" : r.Offer.Kind + " " + r.Offer.Details.Version,
                     }.Select(Cell)));
                 return 0;
             }
@@ -79,9 +85,10 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             return 0;
         }
 
-        static int Update(string id, bool quietly, bool yes)
+        static int Update(string id, bool quietly, bool yes, bool catalogue)
         {
-            var found = Checker.Run().Results.Where(r => r.Status == Status.UpdateAvailable && r.Match.Package.Id.Equals(id, StringComparison.OrdinalIgnoreCase)).ToList();
+            var found = Checker.Run(true, catalogue).Results.Where(r => r.Status == Status.UpdateAvailable
+                && (r.Match.Package?.Id ?? r.App.Name).Equals(id, StringComparison.OrdinalIgnoreCase)).ToList();
             if (found.Count == 0)
             {
                 Console.WriteLine("No update for " + id);
@@ -91,6 +98,41 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             var outcome = new Updater(new Pc()).Run(found[0], quietly, new Follow { Yes = yes });
             Console.WriteLine($"{outcome.Ending}. {outcome.Why}");
             return outcome.Ending == Ending.Updated || outcome.Ending == Ending.NeedsRestart ? 0 : 4;
+        }
+
+        /// <summary>
+        /// The catalogue is usually hours behind GitHub, never when it suits a test. So this pretends it still
+        /// has the version before, and sees whether GitHub leads to the same files with the same checksums.
+        /// </summary>
+        static int Newest(string id)
+        {
+            var updater = new Updater(new Pc());
+            Package package;
+            using (var catalogue = WinGetCatalogue.Open(Checker.DataFolder, new Report())) package = catalogue.ById(id) ?? throw new InvalidDataException("No such package");
+            var versions = updater.VersionsOf(package);
+            var before = versions.Select(v => v.Version).Where(v => AppVersion.Parse(v) != null && v != package.LatestVersion).OrderByDescending(AppVersion.Parse).FirstOrDefault() ?? throw new InvalidDataException("Only one version is listed");
+            var known = updater.DetailsOf(package, versions, before);
+            var ask = new Pretend { Known = known };
+            var app = new InstalledApp { Name = package.Name, ListedVersion = before };
+            var older = new Package { Id = package.Id, Name = package.Name, LatestVersion = before };
+            var result = new OfferFinder(ask, Community.None, "x64").Find(Decider.Decide(app, new Match { Package = older, Confidence = Confidence.High }), out _);
+            if (result == null) { Console.WriteLine($"{before}: GitHub has nothing newer for it"); return 3; }
+            Console.WriteLine($"{before} -> {result.Details.Version} on GitHub, {result.Details.Installers.Count} of {known.Installers.Count} files. The catalogue has {package.LatestVersion}");
+            if (result.Details.Version != package.LatestVersion) return 5;
+            var listed = updater.DetailsOf(package, versions, package.LatestVersion).Installers.ToLookup(i => i.Address, i => i.Sha256);
+            int same = result.Details.Installers.Count(i => listed[i.Address].Contains(i.Sha256)), wrong = result.Details.Installers.Count(i => listed.Contains(i.Address) && !listed[i.Address].Contains(i.Sha256));
+            Console.WriteLine($"{same} with the catalogue's checksum, {wrong} with another");
+            return same > 0 && wrong == 0 ? 0 : 4;
+        }
+
+        sealed class Pretend : IAsk
+        {
+            public PackageDetails Known;
+            public byte[] Read(string address) => new Pc().Read(address, 8 * 1024 * 1024);
+            public string Forward(string address) => Pc.Forward(address);
+            public string ElectronConfig(InstalledApp app) => null;
+            public byte[] Program(InstalledApp app) => null;
+            public PackageDetails Newest(Package package) => Known;
         }
 
         sealed class Follow : IWatcher

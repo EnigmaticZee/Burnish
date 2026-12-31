@@ -33,6 +33,7 @@ namespace Burnish.Core.Tests
             }
         }
 
+        public Package ById(string id) => entries.FirstOrDefault(e => e.Package.Id == id)?.Package;
         public Package this[string id] => entries.Single(e => e.Package.Id == id).Package;
         IReadOnlyList<Package> Where(Func<Entry, bool> test) => entries.Where(test).Select(e => e.Package).ToList();
         public IReadOnlyList<Package> ByAll() => Where(e => true);

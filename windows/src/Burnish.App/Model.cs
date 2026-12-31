@@ -55,7 +55,7 @@ namespace Burnish.App
         {
             this.model = model;
             Result = result;
-            ticked = !result.IsMajorUpgrade; // may cost money, so never by default
+            ticked = !result.IsMajorUpgrade && !IsReadOnly; // one may cost money, the other Burnish can't install
             if (result.Status != Status.NeedsConfirmation) return;
             foreach (var p in result.Match.Candidates)
                 Answers.Add(new Answer { Package = p, Text = p.Name, More = $"{p.Id}, newest version {p.LatestVersion}" });
@@ -65,6 +65,9 @@ namespace Burnish.App
         }
 
         public CheckResult Result { get; }
+        Offer Offer => Result.UsesOffer ? Result.Offer : null;
+        /// <summary>Burnish knows about the update and leaves installing it to the person or the app.</summary>
+        public bool IsReadOnly => Offer?.CanInstall == false;
         public InstalledApp App => Result.App;
         public Place Place => model.Choices.PlaceOf(Result);
         /// <summary>The catalogue's tidy name when Burnish is sure which app it is.</summary>
@@ -146,7 +149,11 @@ namespace Burnish.App
         public string ReleasedLine => Released == null ? "" : $"Released {Released}{(Megabytes > 0 ? $", {Megabytes} MB" : "")}";
         public string Major => Result.IsMajorUpgrade ? "This is a major upgrade, which may cost money. Burnish leaves it unticked." : "";
         public string SafetyTitle => Safety != null ? "Safe to install." : "Where it comes from.";
-        public string SafetyText => Safety ?? $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}. Its file is checked before anything runs.";
+        public string SafetyText => Safety ?? (Offer == null ? CatalogueText : Offer.Kind == OfferKind.OwnFeed ? $"The app's own update feed, at {Source.Of(Offer.KnownAddress)}. The file is checked before anything runs."
+            : Offer.Kind == OfferKind.GitHub ? $"Its newest release at {Source.Of(Offer.KnownAddress)}, which Microsoft's app catalogue doesn't list yet. The file is checked before anything runs."
+            : Offer.Kind == OfferKind.UpdatesItself ? "The app's own update feed. It updates itself, with a check only it can do: open it to get this version."
+            : $"Its releases at {Source.Of(Offer.KnownAddress)}, from Burnish's community list. Burnish doesn't install from there.");
+        string CatalogueText => $"Microsoft's app catalogue lists it as {Result.Match.Package?.Id}. {Result.Match.Reason}. Its file is checked before anything runs.";
         public string NotesTitle => "What's new in " + NewVersion;
 
         // Skipped
@@ -478,7 +485,7 @@ namespace Burnish.App
             List<string> notes = null;
             try
             {
-                var report = await Task.Run(() => Checker.Run());
+                var report = await Task.Run(() => Checker.Run(Choices.CommunityFixes));
                 notes = report.Notes;
                 isOld = report.IsOld;
                 found = report.Results;

@@ -55,8 +55,23 @@ namespace Burnish.Core.Tests
             {
                 open = OpenFor > 0;
                 var match = new Match { Package = new Package { Id = "Kite.PaperKite", Name = "Paper Kite", LatestVersion = "2.0", Hash = Sha(VersionList) }, Confidence = Confidence, Reason = "Test" };
-                return new Updater(this).Run(Decider.Decide(App, match), quietly, this);
+                return new Updater(this).Run(Offered == null ? Decider.Decide(App, match) : Decider.Decide(App, InCatalogue ? Older(match) : Match.None, Offered), quietly, this);
             }
+
+            public Offer Offered;
+            public bool InCatalogue;
+            static Match Older(Match match) { match.Package.LatestVersion = "1.0"; return match; }
+
+            /// <summary>The same good update, but told by somebody other than the catalogue.</summary>
+            public Pretend By(OfferKind kind, string sha512 = null, string sha256 = "", string known = Site + "latest.yml")
+            {
+                InCatalogue = kind == OfferKind.GitHub;
+                using (var sha = SHA512.Create()) sha512 = sha512 ?? BitConverter.ToString(sha.ComputeHash(Published)).Replace("-", "").ToLowerInvariant();
+                var installer = new Installer { Type = "nullsoft", Chip = "x64", Address = NewAddress, Sha256 = sha256, Sha512 = sha512 };
+                Offered = new Offer { Kind = kind, KnownAddress = known, Details = new PackageDetails { Version = "2.0", Page = "https://example.com/kite", Installers = { installer } } };
+                return this;
+            }
+            public string PublishedSha256 => Sha(Published);
 
             public PcFacts Facts { get; } = new PcFacts();
             public byte[] Read(string address, int most)
@@ -66,6 +81,9 @@ namespace Burnish.Core.Tests
                 return bytes;
             }
             public byte[] Unpack(byte[] versionList) => versionList;
+            public byte[] SavedBytes;
+            public byte[] Saved(string sha256) => SavedBytes;
+            public void Save(string sha256, byte[] bytes) { }
             public Arriving Download(string address)
             {
                 var bytes = Sent ?? Published;
@@ -208,6 +226,38 @@ namespace Burnish.Core.Tests
 
         [TestMethod] public void A_yes_never_overrules_a_check() => Refused(new Pretend { Here = Pretend.Not, Arrived = Pretend.Not, Confidence = Confidence.Medium, Answer = true, Sent = new byte[] { 1, 2 } }, "isn't the file");
         [TestMethod] public void A_virus() => Refused(new Pretend { Virus = "Windows found something harmful in it" }, "harmful");
+
+        // ---- Versions the catalogue doesn't have yet ----
+        [TestMethod] public void The_apps_own_feed_goes_in() => Assert.AreEqual(0, Went(new Pretend().By(OfferKind.OwnFeed)).Asked.Count);
+
+        [TestMethod]
+        public void A_release_on_GitHub_goes_in()
+        {
+            var pc = new Pretend();
+            Assert.AreEqual(0, Went(pc.By(OfferKind.GitHub, "", pc.PublishedSha256)).Asked.Count);
+        }
+
+        [TestMethod] public void A_feeds_file_that_was_changed() => Refused(new Pretend { Sent = new byte[] { 6, 6, 6 } }.By(OfferKind.OwnFeed), "isn't the file its maker published");
+        [TestMethod] public void A_feed_without_a_checksum() => Refused(new Pretend().By(OfferKind.OwnFeed, ""), "no checksum");
+        [TestMethod] public void GitHub_needs_its_own_kind_of_checksum() => Refused(new Pretend().By(OfferKind.GitHub), "no checksum");
+        [TestMethod] public void A_feed_with_a_file_by_somebody_else() => Refused(new Pretend { Arrived = Pretend.Signed("Evil Ltd") }.By(OfferKind.OwnFeed), "this one by Evil Ltd");
+        [TestMethod] public void A_feed_that_lost_the_signature() => Refused(new Pretend { Arrived = Pretend.Not }.By(OfferKind.OwnFeed), "isn't signed at all");
+        [TestMethod] public void A_feed_that_points_to_an_open_address() => Refused(new Pretend { NewAddress = "http://dl.example.com/kite.exe" }.By(OfferKind.OwnFeed), "secure address");
+        [TestMethod] public void An_app_that_updates_itself_is_left_to_it() => Refused(new Pretend().By(OfferKind.UpdatesItself), "updates itself");
+        [TestMethod] public void The_community_list_never_installs() => Refused(new Pretend().By(OfferKind.Community), "never installs from there");
+
+        [TestMethod]
+        public void An_unsigned_app_newer_than_the_catalogue_always_needs_a_yes()
+        {
+            var pc = new Pretend { Here = Pretend.Not, Arrived = Pretend.Not }.By(OfferKind.OwnFeed);
+            Refused(pc, "left it out", Ending.LeftOut);
+            StringAssert.Contains(pc.Asked[0], "doesn't list this version yet");
+            var moved = new Pretend { Here = Pretend.Not, Arrived = Pretend.Not }.By(OfferKind.OwnFeed, known: "https://elsewhere.test/latest.yml");
+            Refused(moved, "left it out", Ending.LeftOut);
+            StringAssert.Contains(moved.Asked[0], "can't confirm");
+        }
+
+        [TestMethod] public void Saved_details_that_were_changed_are_not_used() => Went(new Pretend { SavedBytes = Encoding.ASCII.GetBytes("evil") });
 
         // ---- 5. The person chooses who runs it ----
         [TestMethod]

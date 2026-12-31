@@ -21,6 +21,8 @@ namespace Burnish.Core
     /// <summary>The questions the matcher asks of the catalogue. Names and publishers are in cleaned form.</summary>
     public interface ICatalogue
     {
+        /// <summary>The package with exactly this ID, or null.</summary>
+        Package ById(string id);
         IReadOnlyList<Package> ByProductCode(string code);
         IReadOnlyList<Package> ByUpgradeCode(string code);
         IReadOnlyList<Package> ByFamilyName(string family);

@@ -1,0 +1,11 @@
+version: 0.24.0
+files:
+- url: marktext-win-arm64-0.24.0-setup.exe
+  sha512: 9VfAqPOfSDewaMmHmI45iO86vgfqcMOzFLhALNS7mK85eNuV7Ld380orIT+oV/NIUcn6TLaHaMaQXbtyNrQm5A==
+  size: 149793100
+- url: marktext-win-x64-0.24.0-setup.exe
+  sha512: l+o9tUmsl+dOswmEAp7sg51mDqH08c94FNeSsVFmoE3q9cWc9s0J1zb6El3sFwV/Yvczzkp2WOoOBiJa0SnCVg==
+  size: 155848059
+path: marktext-win-x64-0.24.0-setup.exe
+sha512: l+o9tUmsl+dOswmEAp7sg51mDqH08c94FNeSsVFmoE3q9cWc9s0J1zb6El3sFwV/Yvczzkp2WOoOBiJa0SnCVg==
+releaseDate: '2026-12-01T17:59:37.680Z'

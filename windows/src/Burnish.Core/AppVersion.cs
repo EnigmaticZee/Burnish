@@ -72,6 +72,9 @@ namespace Burnish.Core
         /// <summary>The first number, for shape checks. A double, so huge date-like numbers don't overflow.</summary>
         public double LeadingNumber => double.Parse(Parts[0].Text, System.Globalization.CultureInfo.InvariantCulture);
 
+        /// <summary>A beta, preview or the like.</summary>
+        public bool IsEarly => Parts.Any(p => p.Rank >= 0);
+
         /// <summary>The first number, when it fits.</summary>
         public long? Major => Parts[0].Text.Length <= 18 ? long.Parse(Parts[0].Text) : (long?)null;
 

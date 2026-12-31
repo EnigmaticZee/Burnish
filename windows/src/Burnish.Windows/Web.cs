@@ -11,17 +11,29 @@ namespace Burnish.Windows
     {
         static readonly string Name = "Burnish-Windows/" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
+        static HttpWebResponse Ask(string address)
+        {
+            if (!Source.IsSecure(address)) throw new InvalidDataException("a server sent Burnish to an address that isn't secure");
+            var request = WebRequest.CreateHttp(address);
+            request.UserAgent = Name;
+            request.AllowAutoRedirect = false; // each step is looked at first
+            request.Timeout = request.ReadWriteTimeout = 30000; // for each step, so a connection that goes quiet can't hold things up for ever
+            return (HttpWebResponse)request.GetResponse();
+        }
+
+        /// <summary>Where a server sends an address on to, or null when it doesn't.</summary>
+        public static string Forward(string address)
+        {
+            using (var response = Ask(address))
+                return (int)response.StatusCode >= 300 && Uri.TryCreate(new Uri(address), response.Headers["Location"], out var to) ? to.AbsoluteUri : null;
+        }
+
         public static HttpWebResponse Open(string address)
         {
             for (int hops = 0; hops < 10; hops++)
             {
-                if (!Source.IsSecure(address)) throw new InvalidDataException("a server sent Burnish to an address that isn't secure");
-                var request = WebRequest.CreateHttp(address);
-                request.UserAgent = Name;
-                request.AllowAutoRedirect = false; // each step is looked at first
-                request.Timeout = request.ReadWriteTimeout = 30000; // for each step, so a connection that goes quiet can't hold things up for ever
-                var response = (HttpWebResponse)request.GetResponse();
-                if (response.StatusCode == HttpStatusCode.OK) return response;
+                var response = Ask(address);
+                if (response.StatusCode == HttpStatusCode.OK || response.StatusCode == HttpStatusCode.NoContent) return response;
                 int code = (int)response.StatusCode;
                 string next = response.Headers["Location"];
                 response.Dispose();

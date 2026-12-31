@@ -1,7 +1,7 @@
 # Burnish for Windows: architecture
 
 Status: draft, 30 December 2026. The checker, the app and installing are built; Put Back, updating without asking,
-and sources other than WinGet's catalogue are not.
+and Burnish's own updates are not.
 
 ## Goal
 
@@ -76,6 +76,11 @@ Burnish. The community file only adds corrections, and is fetched too.
 | 5 | WinGet's catalogue | Matching, below | The catalogue |
 | 6 | GitHub Releases | A WinGet download hosted on GitHub | The newest stable release |
 
+They only ever add to the catalogue: a version counts when it is newer than the catalogue's, or when the
+catalogue doesn't have the app. So a feed its maker stopped using changes nothing. A GitHub release counts
+only when it has the same Windows files as the one before, with checksums, and its tags are written the way
+the catalogue writes versions. Pre-releases are ignored unless the installed copy is one.
+
 Apps installed by Chocolatey or Scoop are shown as managed by them and left alone.
 
 ### Reading WinGet's catalogue
@@ -126,7 +131,7 @@ change the system. Three promises have to be reworded for that.
 | # | On the Mac | On Windows |
 | --- | --- | --- |
 | 1 | Trusted source over HTTPS | The same: the app's own feed or WinGet's catalogue |
-| 2 | Sparkle signature when the app pins a key | Tauri apps are left to their own updater, which checks its key |
+| 2 | Sparkle signature when the app pins a key | Tauri apps are left to their own updater, which checks its key; Burnish shows the update and says to open the app |
 | 3 | Published checksum must match | The same: SHA-256 (WinGet) or SHA-512 (Electron) |
 | 4 | Same developer, passes Gatekeeper, right chip | **Changed:** signed apps need a valid Windows signature from the same publisher as the installed copy; unsigned apps go through the checks below. Always the right chip and Windows version |
 | 5 | `.pkg` files never run on their own | **Changed:** the person chooses in Settings. Burnish can run a fully verified installer quietly, using only the options its source lists, or open every installer for them to click through |
@@ -146,7 +151,8 @@ change the system. Three promises have to be reworded for that.
 Many good free Windows apps aren't signed, so Burnish updates them too, including in Update All. With
 no signature to compare, all of these must pass instead:
 
-1. **A checksum from WinGet's catalogue**, reached through the whole chain, and an exact match.
+1. **A checksum from WinGet's catalogue**, reached through the whole chain, and an exact match. When only
+   the app's own feed or GitHub has the version yet, Burnish asks first.
 2. **The same app:** a confirmed or high-confidence match, not just a similar name.
 3. **The same source:** the download comes from the same website, or the same GitHub account and
    repository, as the version before it. If that changed, or there is no earlier version to compare,
@@ -171,7 +177,7 @@ before any code makes them:
 | Request | When |
 | --- | --- |
 | WinGet's catalogue (`cdn.winget.microsoft.com`) | At most once a day |
-| Version list and details for matched apps (same address) | When something changed; **this shows Microsoft's server which packages were asked for** |
+| Version list and details for matched apps (same address) | When something changed, then kept; **this shows Microsoft's server which packages were asked for** |
 | Each app's own update feed | Each check |
 | GitHub's releases API | Each check, cached |
 | Community match fixes | At most once a day; can be turned off |
@@ -179,7 +185,8 @@ before any code makes them:
 | Burnish's own update feed | About once a day |
 
 The second row is a real difference from the Mac, where Homebrew's list arrives whole. The catalogue
-alone is enough to spot most updates, so details are fetched only for apps that look out of date.
+alone is enough to spot most updates, but it doesn't say which apps are on GitHub, so details are fetched once
+for each version of each matched app.
 
 Windows may also contact Microsoft when it checks a downloaded file.
 

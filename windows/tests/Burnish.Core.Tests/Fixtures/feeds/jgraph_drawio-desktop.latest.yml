@@ -1,0 +1,8 @@
+version: 33.0.9
+files:
+  - url: draw.io-33.0.9-windows-installer.exe
+    sha512: VkdTW9IT0/sVD8D6PbraWV1kYeLx5U2ZcUhScMermS9JCq2gtun5wkg/Ai88UhgxJyuG7op7FcEca/KUJWyRuQ==
+    size: 146514816
+path: draw.io-33.0.9-windows-installer.exe
+sha512: VkdTW9IT0/sVD8D6PbraWV1kYeLx5U2ZcUhScMermS9JCq2gtun5wkg/Ai88UhgxJyuG7op7FcEca/KUJWyRuQ==
+releaseDate: '2026-12-24T00:02:16.562Z'

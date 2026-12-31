@@ -93,13 +93,13 @@ namespace Burnish.Core
         public List<CheckResult> Apply(IEnumerable<CheckResult> found) => Decider.WithoutTwins(found.Select(r =>
         {
             var match = Answer(r.App, r.Match);
-            return match == r.Match ? r : Decider.Decide(r.App, match);
+            return match == r.Match ? r : Decider.Decide(r.App, match, LeftAlone.Contains(KeyOf(r.App)) ? null : r.Offer);
         }).ToList());
 
         /// <summary>Uses the person's answer when Burnish wasn't sure. A sure match is never changed.</summary>
         public Match Answer(InstalledApp app, Match match)
         {
-            if (match.CanRaiseAlert || match.Package == null) return match;
+            if (match.IsFromCommunity ? match.Candidates.Count == 0 : match.CanRaiseAlert || match.Package == null) return match;
             string key = KeyOf(app);
             if (LeftAlone.Contains(key)) return new Match { Reason = "You asked Burnish to leave it alone" };
             if (Confirmed.TryGetValue(key, out var id) && match.Candidates.FirstOrDefault(p => p.Id == id) is Package chosen)

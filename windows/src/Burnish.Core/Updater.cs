@@ -42,6 +42,9 @@ namespace Burnish.Core
         /// <summary>A small file over HTTPS, and never more than this many bytes.</summary>
         byte[] Read(string address, int most);
         byte[] Unpack(byte[] versionList);
+        /// <summary>A file kept from before, by its checksum, or null. It is checked again after reading.</summary>
+        byte[] Saved(string sha256);
+        void Save(string sha256, byte[] bytes);
         Arriving Download(string address);
         /// <summary>A new, empty folder that only this update uses.</summary>
         string NewFolder();
@@ -119,17 +122,21 @@ namespace Burnish.Core
         {
             note = "";
             var app = result.App;
-            if (result.Status != Status.UpdateAvailable || !result.Match.CanRaiseAlert) throw new Stop("Burnish isn't sure enough about this app");
+            var offer = result.UsesOffer ? result.Offer : null;
+            if (result.Status != Status.UpdateAvailable || (offer == null && !result.Match.CanRaiseAlert)) throw new Stop("Burnish isn't sure enough about this app");
 
             // ---- What to download ----
-            var versions = Versions(result.Match.Package);
-            var details = DetailsOf(result.Match.Package, versions, result.NewVersion) ?? throw new Stop($"The catalogue has no details for {result.NewVersion}");
+            page = offer?.Details.Page ?? "";
+            if (offer?.Kind == OfferKind.UpdatesItself) throw new Stop("This app updates itself, with a check of its maker's key that only it can do. Open it to get the new version");
+            if (offer?.Kind == OfferKind.Community) throw new Stop("Burnish knows about this version from its community list, and never installs from there");
+            var versions = offer == null ? VersionsOf(result.Match.Package) : null;
+            var details = offer != null ? offer.Details : DetailsOf(result.Match.Package, versions, result.NewVersion) ?? throw new Stop($"The catalogue has no details for {result.NewVersion}");
             page = details.Page;
             var installer = InstallerChoice.Choose(app, details, pc.Facts, out string why) ?? throw new Stop(why);
             if (installer.Upgrade == "deny" || installer.Upgrade == "uninstallprevious") throw new Stop("The old version has to be removed before the new one goes in, so this one is left to you");
             if (installer.Elevation == "elevationprohibited" && pc.Facts.IsAdmin) throw new Stop("This app can't be installed while Burnish runs as administrator");
             string source = Source.Of(installer.Address) ?? throw new Stop("Its download isn't on a secure address");
-            if (!IsSha256(installer.Sha256)) throw new Stop("There is no checksum for its download, so it can't be checked");
+            if (!IsHex(installer.Sha256, 64) && !(offer?.Kind == OfferKind.OwnFeed && IsHex(installer.Sha512, 128))) throw new Stop("There is no checksum for its download, so it can't be checked");
             var command = CommandFor(installer, app, quietly);
 
             // ---- What is known about the copy that's here ----
@@ -142,8 +149,9 @@ namespace Burnish.Core
             if (company == null)
             {
                 // Nobody's signature to compare with, so the source has to prove itself.
-                if (result.Match.Confidence < Confidence.High) doubts.Add("Burnish knows it by its name and maker only.");
-                if (!CameFromHere(result, versions, installer.Address)) doubts.Add($"This version comes from {source}, and Burnish can't confirm that earlier ones did too.");
+                if (offer?.Kind != OfferKind.OwnFeed && result.Match.Confidence < Confidence.High) doubts.Add("Burnish knows it by its name and maker only.");
+                if (offer != null) doubts.Add("Burnish can't tell who signed your copy, and Microsoft's catalogue doesn't list this version yet.");
+                if (offer != null ? !Source.IsSame(installer.Address, offer.KnownAddress) : !CameFromHere(result, versions, installer.Address)) doubts.Add($"This version comes from {source}, and Burnish can't confirm that earlier ones did too.");
             }
 
             // ---- Download and check ----
@@ -155,7 +163,7 @@ namespace Burnish.Core
             // From here until the installer has finished, nobody can change, replace or delete the file.
             using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                if (Hash(held) != installer.Sha256) throw new Stop("The download isn't the file its maker published. It was thrown away");
+                if (IsHex(installer.Sha256, 64) ? Hash(held, SHA256.Create()) != installer.Sha256 : Hash(held, SHA512.Create()) != installer.Sha512) throw new Stop("The download isn't the file its maker published. It was thrown away");
                 var signature = pc.SignatureOf(file);
                 if (signature.State == Signed.Broken) throw new Stop("Its signature isn't valid. The download was thrown away");
                 if (company != null && signature.State == Signed.No) throw new Stop($"Your copy is signed by {company}, and this one isn't signed at all. The download was thrown away");
@@ -179,13 +187,13 @@ namespace Burnish.Core
 
         // ---- The catalogue: each file has the checksum of the next ----
 
-        List<ListedVersion> Versions(Package package)
+        public List<ListedVersion> VersionsOf(Package package)
         {
             if (!IsSha256(package.Hash)) throw new Stop("The catalogue has no checksum for this app's versions");
             return ListedVersion.ReadAll(Encoding.UTF8.GetString(pc.Unpack(Checked($"packages/{package.Id}/{package.Hash.Substring(0, 8)}/versionData.mszyml", package.Hash))));
         }
 
-        PackageDetails DetailsOf(Package package, List<ListedVersion> versions, string version)
+        public PackageDetails DetailsOf(Package package, List<ListedVersion> versions, string version)
         {
             var listed = versions.FirstOrDefault(v => v.Version == version);
             if (listed == null) return null;
@@ -198,16 +206,27 @@ namespace Burnish.Core
         /// <summary>For the window: the notes and date of an update, or null when the catalogue has none.</summary>
         public PackageDetails DetailsOf(CheckResult result)
         {
-            try { return DetailsOf(result.Match.Package, Versions(result.Match.Package), result.NewVersion); }
+            if (result.UsesOffer) return result.Offer.Details;
+            return DetailsOf(result.Match.Package, result.NewVersion);
+        }
+
+        public PackageDetails DetailsOf(Package package, string version)
+        {
+            try { return DetailsOf(package, VersionsOf(package), version); }
             catch (Stop) { return null; }
         }
 
         byte[] Checked(string path, string sha256)
         {
-            var bytes = pc.Read("https://cdn.winget.microsoft.com/cache/" + path, 8 * 1024 * 1024);
             using (var sha = SHA256.Create())
+            {
+                var saved = pc.Saved(sha256);
+                if (saved != null && Hex(sha.ComputeHash(saved)) == sha256) return saved;
+                var bytes = pc.Read("https://cdn.winget.microsoft.com/cache/" + path, 8 * 1024 * 1024);
                 if (Hex(sha.ComputeHash(bytes)) != sha256) throw new InvalidDataException("The catalogue's details were changed on the way");
-            return bytes;
+                pc.Save(sha256, bytes);
+                return bytes;
+            }
         }
 
         /// <summary>
@@ -249,11 +268,12 @@ namespace Burnish.Core
             }
         }
 
-        static bool IsSha256(string text) => text.Length == 64 && text.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));
+        static bool IsSha256(string text) => IsHex(text, 64);
+        static bool IsHex(string text, int length) => text.Length == length && text.All(c => (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'));
         static string Hex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
-        static string Hash(Stream file)
+        static string Hash(Stream file, HashAlgorithm sha)
         {
-            using (var sha = SHA256.Create()) return Hex(sha.ComputeHash(file));
+            using (sha) return Hex(sha.ComputeHash(file));
         }
 
         // ---- The installer ----
@@ -303,7 +323,7 @@ namespace Burnish.Core
         static bool IsUpdated(CheckResult result, List<InstalledApp> now)
         {
             var was = result.App;
-            bool IsNew(InstalledApp a) => Decider.Decide(a, result.Match).Status == Status.UpToDate;
+            bool IsNew(InstalledApp a) => Decider.Decide(a, result.Match, result.Offer).Status == Status.UpToDate;
             var same = now.FirstOrDefault(a => a.Kind == was.Kind && a.ProductCode == was.ProductCode && a.ForEveryone == was.ForEveryone && a.Name == was.Name);
             if (same != null) return IsNew(same);
             // Many installers list every version under a new code or name. The old entry has to be gone, though.

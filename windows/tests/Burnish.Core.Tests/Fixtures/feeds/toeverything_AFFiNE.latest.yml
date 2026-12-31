@@ -1,0 +1,45 @@
+version: "0.27.5"
+files:
+  - url: "affine-0.27.5-stable-windows-x64.nsis.exe"
+    sha512: "Z2eDiyXm135XHNHbUxFY/Gkx8coIDSVCgowHNFvj+xoHsDJnQ8RH20JOihw68scpQo3pfml6wMOOul9g7fb2Vw=="
+    size: 180108008
+  - url: "affine-0.27.5-stable-windows-x64.exe"
+    sha512: "HgSrNAZ8vk48lawTKAiw2Y5tgePUYuTfDg2mA3Hqxo/16Fpkp5cAsojq5SfSdzktyX67/S6MW5+leeiczo/iPQ=="
+    size: 236170648
+  - url: "affine-0.27.5-stable-macos-x64.zip"
+    sha512: "VEeKOjrpw5iPEFsUpdpY+Yy7Yji9XjcAhlaWRRYg8eB5/BnKnMb4s92nhAY5rVJHy8tQl+YmEp1VSAJd0i2orw=="
+    size: 217168524
+  - url: "affine-0.27.5-stable-macos-x64.dmg"
+    sha512: "akLYUv1WtDeINunuuVIcGmBe3TZV0pbgkuJXuMhKtWpD5YqqHTxPJpsfpmowaYpx1VyGLpOOxkf5uUSNRyQRNg=="
+    size: 182638727
+  - url: "affine-0.27.5-stable-macos-arm64.zip"
+    sha512: "0Rr+usCimSDqsMFbH5Ca4sttxX5oRDA7RKRJjQ4GZt+v7qEktSO9izsHs7Kf6J8t+Wekrks3ylg4zP1spTkH/g=="
+    size: 209450515
+  - url: "affine-0.27.5-stable-macos-arm64.dmg"
+    sha512: "tjQDK52WaXhir5JDq2szwURTxuj1cgRDB+7uDmsvqlaJb3ShgYJPEQUOD4fXFtA3NIm3BrvriRFLCLbpgr9x3Q=="
+    size: 169731141
+  - url: "affine-0.27.5-stable-linux-x64.flatpak"
+    sha512: "P2e7atYowt5qXvFyRkfbJZNoTA0rRdW5DOYL/EymX7w+CI5J7DQkRLQN3Su4BNCzUutf5oh6crH0aKJeI3G+zw=="
+    size: 172837776
+  - url: "affine-0.27.5-stable-linux-x64.deb"
+    sha512: "PkEJdv6S1lVIe+rNLgkN6KfW/HXFSGPmJ3zqFIqXPW+X2k8R2UU+f8bMJuymRVPBeK8OCSSD9zO/RiUWs8NU4A=="
+    size: 176573892
+  - url: "affine-0.27.5-stable-linux-x64.appimage"
+    sha512: "ie4wPdSlY8m0SxtsLpPPwZQjjeKHQrFNl97X5v4CaSEIW2yY5PYOrhcpowaEhKsgjKZVR/Z9U5G8yNJiNwKFkQ=="
+    size: 205883896
+  - url: "affine-0.27.5-stable-linux-arm64.flatpak"
+    sha512: "2Frai5wk1uvuJDba9tSdunX7DfV3pCwUi4B1d/EHc8fgrqVWdXMMgH51KtPwrLzZ8FDPxsIR+i1TqnEkOVYq1Q=="
+    size: 165907104
+  - url: "affine-0.27.5-stable-linux-arm64.deb"
+    sha512: "Zr7zqpkblVG6kzLAYMch+r9RmF+FlU1+42ghp9Hbvj9Bjn3BR6IcpoP8/zJaZxETaOlRuN/7oRigi+DOrdA7Cw=="
+    size: 176198102
+  - url: "affine-0.27.5-stable-linux-arm64.appimage"
+    sha512: "WmBDtKh2bf7CyDtpDJA65/eIVraYJqAMdmeYGisdB6qIECzDOMEjSWQqMu2hBmeFjOytzssT5ffDFOYWZNIlcw=="
+    size: 205806088
+  - url: "affine-0.27.5-stable-windows-arm64.exe"
+    sha512: "+/W6Lk/iPtEF8J7BqFecKat3HuiqvnMuGsuJRLyyC6pJdIJP/DfZ+/8AUqnf9MBdAShM44aCHt77Te2oLvIA1w=="
+    size: 232806296
+  - url: "affine-0.27.5-stable-windows-arm64.nsis.exe"
+    sha512: "+l9X4aff+MHVhifP11cmWPwPOG0ULcVJVS5O3M/8XQEMiQJKHaE6L3IVgz4ntCWRGr6LKXfb1hUGSX3QyKAAaQ=="
+    size: 174007280
+releaseDate: "2026-12-26T15:10:42.415Z"
