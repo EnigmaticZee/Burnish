@@ -123,7 +123,7 @@ namespace Burnish.App
                     window = null;
                     model.DropLargeIcons();
                     // Once the window has really gone.
-                    Dispatcher.BeginInvoke(new Action(Memory.GiveBack), DispatcherPriority.ApplicationIdle);
+                    Dispatcher.BeginInvoke(new Action(Memory.Rest), DispatcherPriority.ApplicationIdle);
                 };
                 prepare?.Invoke(window);
             }

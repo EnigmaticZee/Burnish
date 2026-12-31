@@ -181,25 +181,32 @@ namespace Burnish.Windows
 
         public int? Run(Command command, string file)
         {
-            var start = new ProcessStartInfo
+            var start = new Execute
             {
-                FileName = command.Program == null ? file : Path.Combine(Environment.SystemDirectory, command.Program + ".exe"),
+                Size = Marshal.SizeOf(typeof(Execute)),
+                Flags = 0x40 | 0x100, // gives the process back, and waits until it has started
+                File = command.Program == null ? file : Path.Combine(Environment.SystemDirectory, command.Program + ".exe"),
                 Arguments = command.Arguments.Replace("{file}", file),
-                WorkingDirectory = Path.GetDirectoryName(file),
-                UseShellExecute = true, // so Windows itself asks for permission when the installer needs it
-                Verb = command.AsAdmin && !Facts.IsAdmin ? "runas" : "",
+                Folder = Path.GetDirectoryName(file),
+                Verb = command.AsAdmin && !Facts.IsAdmin ? "runas" : null, // Windows itself asks for permission, also when the installer turns out to need it
+                Show = 1,
             };
+            // Windows' extra "this came from the internet, run it?" makes no sense for an update the person chose and
+            // Burnish checked, and on a quiet one nobody expects it. Asking for admin rights is another question, and stays.
+            if (!command.IsShown) start.Flags |= 0x800000;
+            int error = 0;
+            var thread = new Thread(() => { if (!ShellExecuteEx(ref start)) error = Marshal.GetLastWin32Error(); });
+            thread.SetApartmentState(ApartmentState.STA); // as the shell wants it
+            thread.Start();
+            thread.Join();
+            if (error == 1223) return null;
+            if (error != 0 || start.Process == IntPtr.Zero) throw new IOException("Windows didn't start the installer" + (error == 0 ? "" : ": " + new Win32Exception(error).Message));
             try
             {
-                using (var process = Process.Start(start))
-                {
-                    if (process == null) throw new IOException("Windows didn't start the installer");
-                    process.WaitForExit(); // however long it takes: stopping one half way does the damage
-                    return process.ExitCode;
-                }
+                WaitForSingleObject(start.Process, -1); // however long it takes: stopping one half way does the damage
+                return GetExitCodeProcess(start.Process, out int code) ? code : throw new IOException("Windows didn't say how the installer ended");
             }
-            catch (Win32Exception e) when (e.NativeErrorCode == 1223) { return null; }
-            catch (Win32Exception e) { throw new IOException("Windows didn't start the installer: " + e.Message, e); }
+            finally { CloseHandle(start.Process); }
         }
 
         public List<InstalledApp> Apps() => Inventory.Read(new List<string>());
@@ -255,6 +262,23 @@ namespace Burnish.Windows
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string ServicePack;
         }
 
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct Execute
+        {
+            public int Size, Flags;
+            public IntPtr Window;
+            [MarshalAs(UnmanagedType.LPWStr)] public string Verb;
+            [MarshalAs(UnmanagedType.LPWStr)] public string File;
+            [MarshalAs(UnmanagedType.LPWStr)] public string Arguments;
+            [MarshalAs(UnmanagedType.LPWStr)] public string Folder;
+            public int Show;
+            public IntPtr Instance, List;
+            [MarshalAs(UnmanagedType.LPWStr)] public string Class;
+            public IntPtr ClassKey;
+            public int HotKey;
+            public IntPtr Icon, Process;
+        }
+
         [ComImport, Guid("4125DD96-E03A-4103-8F70-E0597D803B9C")]
         class AttachmentServices { }
 
@@ -272,6 +296,14 @@ namespace Burnish.Windows
             [PreserveSig] int Save();
         }
 
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "ShellExecuteExW")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool ShellExecuteEx(ref Execute start);
+        [DllImport("kernel32.dll")]
+        static extern int WaitForSingleObject(IntPtr handle, int milliseconds);
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        static extern bool GetExitCodeProcess(IntPtr process, out int code);
         [DllImport("ntdll.dll", CharSet = CharSet.Unicode)]
         static extern int RtlGetVersion(ref OsVersion version);
         [DllImport("kernel32.dll")]

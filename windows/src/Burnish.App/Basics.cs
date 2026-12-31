@@ -61,6 +61,16 @@ namespace Burnish.App
             GC.WaitForPendingFinalizers();
             GC.Collect();
         }
+
+        /// <summary>For when only the bell is left: Windows also takes back what was needed to start and draw, until it's needed again.</summary>
+        public static void Rest()
+        {
+            GiveBack();
+            using (var me = Process.GetCurrentProcess()) SetProcessWorkingSetSize(me.Handle, new IntPtr(-1), new IntPtr(-1));
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr least, IntPtr most);
     }
 
     /// <summary>Shows something only when there is something to show; with "not", only when there isn't.</summary>

@@ -113,6 +113,7 @@ foreach ($light in 1, 0) {
     $used = ($p.TotalProcessorTime - $cpu).TotalSeconds; $mb = [math]::Round($p.WorkingSet64 / 1MB); $own = [math]::Round($p.PrivateMemorySize64 / 1MB)
     Write-Host "Idle for 10 s in the tray: $([math]::Round($used, 2)) s of CPU, $mb MB of memory, $own MB of it its own"
     Check 'under 100 MB with the window closed' ($mb -lt 100)
+    Check 'and at most 75 MB of that its own' ($own -le 75)
     Check 'quiet when idle' ($used -lt 0.5)
     # A window that isn't let go of when it closes would show here.
     $sizes = foreach ($i in 1..6) {
@@ -408,9 +409,14 @@ foreach ($id in '7zip.7zip', 'Kitware.CMake', 'JRSoftware.InnoSetup', 'LLVM.LLVM
   if (-not $row) { Write-Host "NOT TESTED  $id has no update here"; continue }
   $wasOpen = $id -eq '7zip.7zip' -and (Test-Path $fm)
   if ($wasOpen) { Start-Process $fm; Start-Sleep 3 }
-  $time = Measure-Command { $script:said = & $Cli update $id --yes 2>&1 | Out-String }
-  $code = $LASTEXITCODE
-  Write-Host "---- $id after $([math]::Round($time.TotalSeconds)) s, code $code`n$script:said"
+  $script:code = 'none: it was stopped'
+  $time = Measure-Command {
+    $u = Start-Process $Cli -ArgumentList 'update', $id, '--yes' -PassThru -NoNewWindow -RedirectStandardOutput "hands-on\update-$id.txt"
+    [void]$u.Handle # or PowerShell forgets the code
+    if ($u.WaitForExit(240000)) { $script:code = $u.ExitCode } else { Shot "install-stuck-$id"; & taskkill /pid $u.Id /t /f | Out-Null }
+  }
+  $said = Get-Content -Raw "hands-on\update-$id.txt"
+  Write-Host "---- $id after $([math]::Round($time.TotalSeconds)) s, code $code`n$said"
   Check "install: $id is updated" ($code -eq 0)
   if ($code -eq 0) { $done++ }
   if ($wasOpen) { Start-Sleep 3; Check 'install: 7-Zip was closed for it and is open again' ([bool](Get-Process 7zFM -ErrorAction SilentlyContinue)); Get-Process 7zFM -ErrorAction SilentlyContinue | Stop-Process }
@@ -459,6 +465,11 @@ $doneButton = (Window-Of $p).FindFirst([Windows.Automation.TreeScope]::Descendan
 $after = Import-Csv hands-on\after-install.csv
 foreach ($w in $wanted) {
   $now = $after | Where-Object package -eq $w.package | Select-Object -First 1
+  if ($w.package -eq 'StrawberryPerl.StrawberryPerl') {
+    # Its old version has to be removed first, so it must be left alone, with the reason.
+    $why = & $Cli update $w.package --yes 2>&1 | Out-String
+    Check 'install: Strawberry Perl is left to the person, and says why' ($now.listed -eq $w.listed -and $why -match 'has to be removed before'); continue
+  }
   Check "install: $($w.name) went from $($w.listed) to $($now.listed) in the app" ($now.status -eq 'UpToDate')
   if ($now.status -ne 'UpToDate') { Write-Host "Why: $(& $Cli update $w.package --yes 2>&1 | Out-String)" }
 }
