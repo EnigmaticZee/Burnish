@@ -50,10 +50,10 @@ Apps you installed with `brew install --cask` show as **Managed by Homebrew**; B
 
 ## Before you click Update
 
-Pick an app and its details slide in beside the list:
+Pick an app and its details open beside the list:
 
-- **Hallmarks.** Where the download comes from and each check it must pass: the developer's signature, the published checksum, the same developer as your copy, Gatekeeper, and a build for your Mac's chip. The three that matter most show first; a check the source can't offer says so instead of quietly passing.
-- **A quick read.** The developer's notes sorted into security fixes, new things, fixes and improvements, marked as a summary and built only from what the developer wrote. The full notes sit folded underneath, and if you skipped versions, so do theirs.
+- **Hallmarks.** Where the download comes from and each check it must pass: the developer's signature, the published checksum, the same developer as your copy, Gatekeeper, and a build for your Mac's chip. The ones that matter most show first; a check the source can't offer says so instead of quietly passing.
+- **A quick read.** The developer's notes sorted into security fixes, new things, fixes and improvements, marked as a summary and built only from what the developer wrote. The full notes are a click away, and if you skipped versions, so are theirs.
 - **Its own rules.** Install this app's updates automatically or only announce them, stay on the major version you have, or include betas where the developer publishes them.
 - **Intel only?** Apps built only for Intel chips are flagged, since Rosetta is going away for most apps after macOS 27.
 

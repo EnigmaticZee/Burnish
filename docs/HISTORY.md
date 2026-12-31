@@ -1,5 +1,47 @@
 # Version history
 
+## 1.1.0 — 2026-12-30
+A new look, and Burnish stops updating itself without asking.
+
++ Every window is redrawn: the lists sit across the top, the app you pick opens in full beside
+  them, and you tick what to update.
++ Burnish now tells you when there's a new version of itself, and installs it only if you say so.
++ Apps whose copy isn't signed by its developer can be updated too, after a clear warning.
++ Big apps are unpacked and checked much faster: one browser went from about 25 seconds to 7.
++ Fixes for clicking the Dock icon, for Put Back, and for links that open Burnish.
+
+- **Fixed: a link that opened Burnish could check with the wrong settings.** If Burnish was closed
+  and a Shortcut opened `burnish://check`, the check began before your settings were read. If you had
+  turned App Store lookups off, that one check still asked Apple about your App Store apps. Burnish
+  now reads your settings first. Checks started any other way were not affected.
+- **Fixed: Put Back could be undone or lost.** If you put an app back while a still newer version
+  was waiting, automatic updates could install that one. And if you quit Burnish in the moment an
+  updated app was reopening, the old version went safely to the Trash but Put Back was never offered.
+- **Fixed: automatic updates could open Apple's Installer.** An update that comes as an installer
+  package now waits for you, like a major upgrade.
+- **Fixed: on a nearly full disk, a file could be left out while unpacking.** The signature check
+  refused the incomplete copy, so nothing broken was installed, but the reason you saw was wrong.
+  Burnish now notices at once, and says the disk is full.
+- **A new look.** The lists are tabs across the top. The app you pick shows its release notes, its
+  checks, its details and its history. The menu bar panel and Settings match.
+- **Tick what you want.** Every update Burnish can install has a tick, and one button installs the
+  ticked ones. Major upgrades keep a button of their own.
+- **Burnish asks before it updates itself.** You get one notification and a note in the menu bar
+  panel, then choose Install, Remind Me Later or Skip. Coming from 1.0.0 is the last time it
+  happens by itself.
+- **Copies their developer didn't sign.** Burnish used to send you to the website. Now it warns you,
+  and if you agree it downloads the version Homebrew lists, holds it to the published checksum, and
+  installs it only if the new copy is signed and Gatekeeper accepts it. If it isn't signed either,
+  Burnish saves the download and leaves the rest to you.
+- **Put Back asks first.** You choose whether to skip the newer version. Leave it on offer and it
+  stays in Updates, unticked, until you want it.
+- **Keep Burnish out of the Dock.** Settings has a switch for it. The bell stays in the menu bar.
+- **Fixed: clicking the Dock icon did nothing.** It opens the window now, as Dock icons tend to.
+- **Fixed: 1.2.0-beta no longer counts as newer than 1.2-beta.** They're the same version, written
+  by two different people on two different days.
+- **Fixed: "Open Burnish at login" could look on when macOS had refused it.** The switch now shows
+  what macOS did, and why.
+
 ## 1.0.0 — 2026-12-30
 Out of beta. The bell is officially on the desk.
 
