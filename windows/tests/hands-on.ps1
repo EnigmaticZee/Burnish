@@ -112,6 +112,11 @@ foreach ($light in 1, 0) {
     $p.Refresh(); $cpu = $p.TotalProcessorTime; Start-Sleep 10; $p.Refresh()
     $used = ($p.TotalProcessorTime - $cpu).TotalSeconds; $mb = [math]::Round($p.WorkingSet64 / 1MB); $own = [math]::Round($p.PrivateMemorySize64 / 1MB)
     Write-Host "Idle for 10 s in the tray: $([math]::Round($used, 2)) s of CPU, $mb MB of memory, $own MB of it its own"
+    # How much .NET keeps ready depends on the processor's cache, and every round gets another machine.
+    $chip = Get-CimInstance Win32_Processor | Select-Object -First 1; Write-Host "Processor: $($chip.Name), $($chip.L3CacheSize / 1024) MB cache, $($chip.NumberOfLogicalProcessors) threads"
+    foreach ($name in '# Total committed Bytes', '# Bytes in all Heaps', 'Gen 0 heap size', 'Large Object Heap size') {
+      try { Write-Host "  ${name}: $([math]::Round((New-Object Diagnostics.PerformanceCounter '.NET CLR Memory', $name, $p.ProcessName, $true).NextValue() / 1MB, 1)) MB" } catch { Write-Host "  ${name}: $_" }
+    }
     Check 'under 100 MB with the window closed' ($mb -lt 100)
     Check 'and at most 75 MB of that its own' ($own -le 75)
     Check 'quiet when idle' ($used -lt 0.5)
