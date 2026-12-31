@@ -3,7 +3,7 @@ import Scheduler
 import Store
 import UserNotifications
 
-/// At most one notification a day: what Burnish updated on its own, and what's still waiting,
+/// At most one notification a day about the apps: what Burnish updated on its own, and what's still waiting,
 /// with an Update All button when there's something it can install. Permission is asked the
 /// first time there's something to say, never at launch.
 @MainActor

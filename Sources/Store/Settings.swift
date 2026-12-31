@@ -127,7 +127,7 @@ public struct IgnoreRules: Sendable, Codable, Equatable {
 /// Small bits of state that aren't settings.
 public struct AppState: Sendable, Codable, Equatable {
     public var lastCheck: Date?
-    /// At most one notification a day.
+    /// At most one notification a day about the apps.
     public var lastNotification: Date?
     /// Notifications are requested on the first update found, not at launch.
     public var askedForNotifications = false

@@ -136,7 +136,7 @@ struct SettingsPane: View {
             }
             .disabled(locked(.checkFrequency))
             Hairline()
-            SettingsSwitch(title: "Notify me when updates are found", detail: "At most one notification a day.", isOn: $model.settings.notificationsEnabled)
+            SettingsSwitch(title: "Notify me when updates are found", detail: "At most one notification a day about your apps.", isOn: $model.settings.notificationsEnabled)
                 .disabled(locked(.notificationsEnabled))
         }
         SettingsGroup {
