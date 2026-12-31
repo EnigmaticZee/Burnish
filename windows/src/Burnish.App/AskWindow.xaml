@@ -11,8 +11,8 @@
             <StackPanel Margin="32,28,32,26">
                 <Image x:Name="Bell" Width="60" Height="60" HorizontalAlignment="Left" Margin="-2,0,0,14" RenderOptions.BitmapScalingMode="HighQuality" />
                 <TextBlock Text="How should updates install?" Style="{StaticResource Title}" />
-                <TextBlock Text="Either way, every download is checked before anything runs. You can change this in Settings." Style="{StaticResource Body}" Foreground="{DynamicResource Muted}" Margin="0,8,0,18" />
-                <RadioButton x:Name="RunThem" IsChecked="True" GroupName="Install" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
+                <TextBlock Text="Either way, every download is checked before anything runs. You can change this in Settings, under Silent updates." Style="{StaticResource Body}" Foreground="{DynamicResource Muted}" Margin="0,8,0,18" />
+                <RadioButton x:Name="RunThem" IsChecked="True" GroupName="Install" Content="Update silently" Tag="One click on Update does it all. Windows may still ask for permission." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
                 <RadioButton GroupName="Install" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." Background="{DynamicResource Box}" Style="{StaticResource Answer}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
                     <Button Content="Not now" IsCancel="True" Style="{StaticResource SoftButton}" Height="38" local:Round.Corner="19" Margin="0,0,12,0" />

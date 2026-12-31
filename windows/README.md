@@ -9,9 +9,10 @@ in [HISTORY.md](HISTORY.md).
 
 What there is:
 
-- **The check command**, `burnish-cli check`: lists the apps on a PC and which are out of date, using
-  Microsoft's WinGet catalogue. It only reads. `burnish-cli update <package>` updates one app,
-  and `burnish-cli back <package>` puts the earlier version back.
+- **The `burnish` command:** `burnish check` lists the apps on a PC and which are out of date. `burnish update <app>`
+  updates one, `burnish update --all` updates everything except major upgrades and what you skipped, and `burnish back <app>`
+  puts the earlier version back. It keeps to the app's settings and never updates at the same time as the app.
+  The installer puts it in `bin` and adds that folder to your own Path; removing Burnish takes it off again.
 - **The app:** the bell by the clock with its pop-up, and a window with Updates, Installed, Questions,
   Skipped and Settings, in pale and dark, with a glass effect on Windows 11. The big box takes a light tint
   of the picked app's icon. It checks for updates and installs them: quietly, or by opening each installer. Installed shows what

@@ -39,7 +39,8 @@ jobs:
       - name: Build the app and its installer
         run: |
           dotnet publish src/Burnish.App -c Release -o out/app
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DVersion=$((Get-Content VERSION).Trim())" "/DApp=$PWD\out\app" "/DOut=$PWD\out\setup" installer\Burnish.iss
+          dotnet publish src/Burnish.Cli -c Release -o out/cli
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DVersion=$((Get-Content VERSION).Trim())" "/DApp=$PWD\out\app" "/DCli=$PWD\out\cli" "/DOut=$PWD\out\setup" installer\Burnish.iss
           Get-FileHash out\setup\Burnish-Setup.exe | Format-List
       - uses: actions/upload-artifact@v7
         with:
@@ -52,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [window, tray, pages, check, rough, install, install-app, back, sources, unasked, command, self]
+        part: [window, tray, pages, check, rough, install, install-app, back, sources, unasked, all-apps, command, self]
     runs-on: windows-latest
     timeout-minutes: 40
     defaults:
@@ -63,7 +64,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build the app
         run: dotnet publish src/Burnish.App -c Release -o out/app
-      - name: Build the check command
+      - name: Build the burnish command
         run: dotnet publish src/Burnish.Cli -c Release -o out/cli
       - name: Use it like a person would
         shell: powershell

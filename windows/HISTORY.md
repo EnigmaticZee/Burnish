@@ -16,8 +16,12 @@ The bell now rings on Windows.
   thrown away. Burnish tells you why, or, when it updates without asking, which app needs you.
 - **Going back.** Burnish remembers what an app was updated from and can put it back. Some apps lose
   settings or refuse, and Burnish says so before it starts.
+- **Silent updates.** With the switch in Settings on, one click on Update does everything. With it off,
+  each installer opens for you. An installer without a silent way opens either way.
 - **Updates without asking, if you like.** Off unless you switch it on. Burnish waits three days after a
   release, leaves open apps alone and never installs a major upgrade by itself.
+- **It works from a terminal as well.** `burnish check`, `burnish update <app>`, `burnish update --all` and
+  `burnish back <app>` use the same checks and the same settings as the window.
 - **Burnish updates itself too.** It looks once a day and tells you. You choose when.
 - **Windows will warn you the first time.** Burnish is free and has no paid certificate, so Windows
   says it doesn't know the maker. Choose **More info**, then **Run anyway**.

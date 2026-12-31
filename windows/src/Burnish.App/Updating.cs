@@ -22,6 +22,25 @@ namespace Burnish.App
         public async Task RunAsync(UpdateRun run, bool runInstallers, bool keep)
         {
             updater.KeepInstallers = keep;
+            var mine = await MyTurn(run);
+            try { await RunAll(run, runInstallers); }
+            finally { mine?.Dispose(); }
+        }
+
+        /// <summary>Waits while the burnish command is updating something. Null when the person stopped first, or when nobody can tell.</summary>
+        static async Task<Turn> MyTurn(UpdateRun run)
+        {
+            while (!run.Stopping)
+            {
+                try { if (Turn.Take() is Turn mine) return mine; }
+                catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { return null; }
+                await Task.Delay(500);
+            }
+            return null;
+        }
+
+        async Task RunAll(UpdateRun run, bool runInstallers)
+        {
             var turn = new SemaphoreSlim(1);
             var going = new List<Task>();
             foreach (var item in run.Items)

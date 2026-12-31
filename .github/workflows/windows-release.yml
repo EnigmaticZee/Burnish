@@ -30,7 +30,8 @@ jobs:
       - name: Build the app and its installer
         run: |
           dotnet publish src/Burnish.App -c Release -o out/app
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$((Get-Content VERSION).Trim())" "/DApp=$PWD\out\app" "/DOut=$PWD\out\setup" installer\Burnish.iss
+          dotnet publish src/Burnish.Cli -c Release -o out/cli
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DVersion=$((Get-Content VERSION).Trim())" "/DApp=$PWD\out\app" "/DCli=$PWD\out\cli" "/DOut=$PWD\out\setup" installer\Burnish.iss
       - uses: actions/upload-artifact@v7
         with:
           name: setup

@@ -8,31 +8,46 @@ using Burnish.Windows;
 
 namespace Burnish.Cli
 {
-    /// <summary>The checker without a window, for testing. Only "update" and "back" change anything.</summary>
+    /// <summary>
+    /// The burnish command: the app's own checks and updates, without its window. The installer puts it in a folder of
+    /// its own, because "burnish.exe" and "Burnish.exe" are one name to Windows.
+    /// </summary>
     static class Program
     {
-        const string Help = @"burnish-cli check [--all] [--csv] [--without-catalogue]   list installed apps and what's out of date
-    --all   include command-line tools and runtimes
-    --csv   every column, for a spreadsheet
-    --without-catalogue   only the apps' own feeds and the community file, to try those
-burnish-cli update <package> [--show] [--yes]   check, then update one app, such as 7zip.7zip, or by its name when the catalogue doesn't have it
-    --show  open the installer instead of running it quietly
-    --yes   go on when Burnish has a question
-    --without-catalogue, --from-github   to try those ways of finding it
-burnish-cli back <package> [--show] [--yes]   put back the version it had before Burnish last updated it
-burnish-cli newest <package>   work out a package's newest release on GitHub from the version before it, and compare
-burnish-cli inspect <file>   what Windows says about a file's signature, and its virus scan
-burnish-cli unpack <file> <database>   take the database out of a WinGet catalogue file, if Microsoft signed it";
+        const string Help = @"burnish check              what's installed and what's out of date
+    --all                  command-line tools and runtimes too
+    --csv                  every column, for a spreadsheet
+burnish update <app>       update one app, by its name or package, such as 7zip.7zip
+burnish update --all       update everything, except major upgrades and what you skipped
+burnish back <app>         put back the version it had before its last update
+    --show                 open the installer instead of running it quietly
+    --yes                  for one app: answer yes when Burnish has a question";
+
+        // For the tests on GitHub's machines, and left out of the help:
+        //   newest <package>          work out a package's newest release on GitHub from the version before it, and compare
+        //   inspect <file>            what Windows says about a file's signature, and its virus scan
+        //   unpack <file> <database>  take the database out of a WinGet catalogue file, if Microsoft signed it
+        //   --without-catalogue, --from-github   to try those ways of finding an update
+
+        static string ChoicesFile => Path.Combine(Checker.DataFolder, "choices.json");
 
         static int Main(string[] args)
         {
+            var before = Console.OutputEncoding;
             Console.OutputEncoding = new UTF8Encoding(false);
+            using (new System.Threading.Mutex(false, "Burnish.Command")) // Burnish's installer waits for it
             try
             {
                 if (args.Length > 0 && args[0] == "check") return Check(args.Contains("--all"), args.Contains("--csv"), !args.Contains("--without-catalogue"));
                 if (args.Length == 2 && args[0] == "newest") return Newest(args[1]);
-                if (args.Length > 1 && args[0] == "update") return Update(args[1], !args.Contains("--show"), args.Contains("--yes"), !args.Contains("--without-catalogue"), args.Contains("--from-github"));
-                if (args.Length > 1 && args[0] == "back") return Back(args[1], !args.Contains("--show"), args.Contains("--yes"));
+                if (args.Length > 0 && args[0] == "update" && args.Contains("--all"))
+                {
+                    if (args.Skip(1).All(a => a == "--all" || a == "--show")) return UpdateAll(args.Contains("--show"));
+                    Console.WriteLine("--all goes with --show only: each app's questions are yours to answer.");
+                    return 2;
+                }
+                if (args.Length > 1 && args[0] == "update" && !args[1].StartsWith("--")) return Update(args[1], args.Contains("--show"), args.Contains("--yes"), !args.Contains("--without-catalogue"), args.Contains("--from-github"));
+                if (args.Length > 1 && args[0] == "back" && !args[1].StartsWith("--")) return Back(args[1], args.Contains("--show"), args.Contains("--yes"));
                 if (args.Length == 2 && args[0] == "inspect")
                 {
                     var pc = new Pc();
@@ -56,15 +71,17 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
                 Console.Error.WriteLine("Burnish couldn't finish: " + e.Message);
                 return 1;
             }
+            finally { Console.OutputEncoding = before; } // the terminal's next program may count on it
         }
 
         static int Check(bool all, bool csv, bool catalogue)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            var report = Checker.Run(true, catalogue);
-            Console.Error.WriteLine($"Checked in {clock.Elapsed.TotalSeconds:0.0} s, {report.Results.Count(r => r.Offer != null)} answers from apps' own places, {report.Late} too late");
+            var choices = Choices.Load(ChoicesFile);
+            var report = Checker.Run(choices.CommunityFixes, catalogue);
+            if (csv) Console.Error.WriteLine($"Checked in {clock.Elapsed.TotalSeconds:0.0} s, {report.Results.Count(r => r.Offer != null)} answers from apps' own places, {report.Late} too late");
             report.Notes.ForEach(Console.Error.WriteLine);
-            var results = report.Results;
+            var results = choices.Apply(report.Results);
             var shown = results.Where(r => all || !r.IsTool).ToList();
             if (csv)
             {
@@ -82,48 +99,116 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             {
                 Console.WriteLine($"{Title(group.Key)} ({group.Count()})");
                 foreach (var r in group)
-                    Console.WriteLine($"  {r.App.Name}  {r.App.Version}{(r.NewVersion == null ? "" : " -> " + r.NewVersion)}{(r.Reason.Length == 0 ? "" : "  · " + r.Reason)}");
+                    Console.WriteLine($"  {r.App.Name}  {r.App.Version}{(r.NewVersion == null ? "" : " -> " + r.NewVersion)}{(choices.PlaceOf(r) == Place.Skipped ? "  · Skipped" : r.IsMajorUpgrade && r.Status == Status.UpdateAvailable ? "  · Major upgrade, may cost money" : "")}{(r.Reason.Length == 0 ? "" : "  · " + r.Reason)}");
                 Console.WriteLine();
             }
             if (!all && results.Count > shown.Count) Console.WriteLine($"{results.Count - shown.Count} command-line tools and runtimes left out (--all shows them)");
             return 0;
         }
 
-        static int Update(string id, bool quietly, bool yes, bool catalogue, bool github)
+        /// <summary>By its package, by the name Windows lists it under, or by a word of that name when only one app has it.</summary>
+        static List<CheckResult> Called(string name, IEnumerable<CheckResult> results)
         {
-            var found = Checker.Run(true, catalogue).Results.Select(r => github && r.Match.CanRaiseAlert && r.Match.Package.Id.Equals(id, StringComparison.OrdinalIgnoreCase) ? FromGitHub(r) : r).Where(r => r.Status == Status.UpdateAvailable
-                && (r.Match.Package?.Id ?? r.App.Name).Equals(id, StringComparison.OrdinalIgnoreCase)).ToList();
+            var found = results.Where(r => name.Equals(r.Match.Package?.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (found.Count == 0) found = results.Where(r => name.Equals(r.App.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (found.Count > 0) return found;
+            found = results.Where(r => (" " + r.App.Name + " ").IndexOf(" " + name + " ", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            if (found.Count < 2) return found;
+            Console.WriteLine("More than one app fits: " + string.Join(", ", found.Select(r => r.App.Name)));
+            return new List<CheckResult>();
+        }
+
+        static int Update(string name, bool show, bool yes, bool catalogue, bool github)
+        {
+            var choices = Choices.Load(ChoicesFile);
+            var called = Called(name, choices.Apply(Checker.Run(choices.CommunityFixes, catalogue).Results));
+            var found = called.Select(r => github && r.Match.CanRaiseAlert ? FromGitHub(r) : r).Where(r => r.Status == Status.UpdateAvailable).ToList();
             if (found.Count == 0)
             {
-                Console.WriteLine("No update for " + id);
+                Console.WriteLine(called.Count == 0 ? "No app called " + name + ". \"burnish check --all\" lists them." : $"No update for {called[0].App.Name} {called[0].App.Version}. {called[0].Reason}".TrimEnd());
                 return 3;
             }
-            Console.WriteLine($"{found[0].App.Name} {found[0].App.Version} -> {found[0].NewVersion}, from {(found[0].UsesOffer ? found[0].Offer.Kind.ToString() : "Catalogue")}");
-            var outcome = new Updater(new Pc()) { KeepInstallers = true }.Run(found[0], quietly, new Follow { Yes = yes });
-            Past.Note(found[0], outcome);
+            using (var turn = Turn.Take())
+                return turn == null ? Busy() : One(found[0], show, yes, choices) ? 0 : 4;
+        }
+
+        static int Busy()
+        {
+            Console.WriteLine("Burnish is already updating something. Try again when that is done.");
+            return 5;
+        }
+
+        /// <summary>What the app's own button would take, one after another. Without somebody to answer, a question means no.</summary>
+        static int UpdateAll(bool show)
+        {
+            var choices = Choices.Load(ChoicesFile);
+            var report = Checker.Run(choices.CommunityFixes);
+            report.Notes.ForEach(Console.Error.WriteLine);
+            var updates = choices.Apply(report.Results).Where(r => !r.IsTool && choices.PlaceOf(r) == Place.Update).ToList();
+            var chosen = updates.Where(choices.IsInUpdateAll).ToList();
+            var others = updates.Except(chosen).ToList();
+            var left = new List<string>();
+            if (chosen.Count > 0)
+                using (var turn = Turn.Take())
+                {
+                    if (turn == null) return Busy();
+                    foreach (var result in chosen)
+                    {
+                        // Whatever goes wrong with one app must not stop the others.
+                        try { if (One(result, show, false, choices)) continue; }
+                        catch (Exception e) { Console.WriteLine("Something went wrong: " + e.Message); }
+                        left.Add(result.App.Name);
+                    }
+                }
+            else Console.WriteLine(others.Count == 0 ? "Everything is up to date" : "Nothing here for Burnish to install by itself");
+            if (others.Count > 0) Console.WriteLine("Left for you:");
+            foreach (var r in others) Console.WriteLine($"  {r.App.Name} {r.App.Version} -> {r.NewVersion}  · {(r.IsMajorUpgrade ? "Major upgrade, may cost money" : "Updates itself")}");
+            if (left.Count > 0) Console.WriteLine("Not updated: " + string.Join(", ", left));
+            return left.Count == 0 ? 0 : 4;
+        }
+
+        static bool One(CheckResult result, bool show, bool yes, Choices choices)
+        {
+            Console.WriteLine($"{result.App.Name} {result.App.Version} -> {result.NewVersion}, from {(result.UsesOffer ? result.Offer.Kind.ToString() : "Catalogue")}");
+            return Told(result, new Updater(new Pc()) { KeepInstallers = choices.KeepOldVersions }.Run(result, Quietly(show, choices), new Follow { Yes = yes }));
+        }
+
+        /// <summary>Unless the person said in Settings that they want to click through each installer.</summary>
+        static bool Quietly(bool show, Choices choices) => !show && choices.RunInstallers != false;
+
+        static bool Told(CheckResult result, Outcome outcome)
+        {
+            Past.Note(result, outcome);
             Console.WriteLine($"{outcome.Ending}. {outcome.Why}");
-            return outcome.Ending == Ending.Updated || outcome.Ending == Ending.NeedsRestart ? 0 : 4;
+            return outcome.Ending == Ending.Updated || outcome.Ending == Ending.NeedsRestart;
         }
 
         /// <summary>Puts back the version an app had before Burnish last updated it.</summary>
-        static int Back(string id, bool quietly, bool yes)
+        static int Back(string name, bool show, bool yes)
         {
             var history = Past.Read();
-            var found = Checker.Run().Results.Where(r => (r.Match.Package?.Id ?? r.App.Name).Equals(id, StringComparison.OrdinalIgnoreCase) && history.Of(r).Count > 0).ToList();
+            var choices = Choices.Load(ChoicesFile);
+            var found = Called(name, choices.Apply(Checker.Run(choices.CommunityFixes).Results)).Where(r => history.Of(r).Count > 0).ToList();
             foreach (var r in found)
                 foreach (var v in history.Of(r)) Console.WriteLine($"{r.App.Name}: {v.Version}, {(v.Since == null ? "from before Burnish" : "since " + v.Since.Value.ToString("yyyy-MM-dd"))}, {(v.Used != null && Past.IsKept(v.Used.Checksum) ? "kept on this PC" : v.Again != null ? "can be downloaded again" : "no installer")}");
             var result = found.FirstOrDefault(r => history.Of(r).Any(v => v.WayBack(r.App, Past.IsKept) != null));
             if (result == null)
             {
-                Console.WriteLine("No way back for " + id);
+                Console.WriteLine("No way back for " + name);
                 return 3;
             }
             var past = history.Of(result).First(v => v.WayBack(result.App, Past.IsKept) != null);
             Console.WriteLine($"{result.App.Name} {result.App.Version} -> {past.Version}");
-            var outcome = new Updater(new Pc()) { KeepInstallers = true }.GoBack(result, past, quietly, new Follow { Yes = yes });
-            Past.Note(result, outcome);
-            Console.WriteLine($"{outcome.Ending}. {outcome.Why}");
-            return outcome.Ending == Ending.Updated || outcome.Ending == Ending.NeedsRestart ? 0 : 4;
+            using (var turn = Turn.Take())
+            {
+                if (turn == null) return Busy();
+                if (!Told(result, new Updater(new Pc()) { KeepInstallers = choices.KeepOldVersions }.GoBack(result, past, Quietly(show, choices), new Follow { Yes = yes }))) return 4;
+            }
+            // Whoever goes back from a version doesn't want it offered again the next minute. Read again: that took a while.
+            choices = Choices.Load(ChoicesFile);
+            choices.SkipAfterGoingBack(result);
+            choices.Save(ChoicesFile);
+            return 0;
         }
 
         /// <summary>The app's verdict if the catalogue still had the version before its newest, so the update has to come from GitHub.</summary>
@@ -188,6 +273,12 @@ burnish-cli unpack <file> <database>   take the database out of a WinGet catalog
             public void Installing() => Console.WriteLine("Installing");
             public bool Ask(string question, string yes)
             {
+                if (!Yes && !Console.IsInputRedirected)
+                {
+                    Console.Write($"Question: {question} {yes}? [y/N] ");
+                    string said = Console.ReadLine()?.Trim() ?? "";
+                    return said.Equals("y", StringComparison.OrdinalIgnoreCase) || said.Equals("yes", StringComparison.OrdinalIgnoreCase);
+                }
                 Console.WriteLine($"Question: {question} [{yes}] -> {(Yes && asked < 5 ? "yes" : "no")}");
                 return Yes && asked++ < 5; // an app that never closes must not keep this going for ever
             }

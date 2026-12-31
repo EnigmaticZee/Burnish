@@ -24,10 +24,6 @@ namespace Burnish.App
         /// <summary>For the pictures: which group is open.</summary>
         internal void Open(int group) => Groups.SelectedIndex = group;
 
-        // Checked, not Click: screen readers choose an answer without clicking it.
-        void ChooseRun(object sender, RoutedEventArgs e) => ((Model)DataContext).Settings.ChooseInstaller(true);
-        void ChooseShow(object sender, RoutedEventArgs e) => ((Model)DataContext).Settings.ChooseInstaller(false);
-
         void SaveDiagnostics(object sender, RoutedEventArgs e)
         {
             var dialog = new SaveFileDialog { FileName = "Burnish diagnostics.txt", Filter = "Text|*.txt" };

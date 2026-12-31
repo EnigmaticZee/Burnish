@@ -28,6 +28,23 @@ namespace Burnish.Core.Tests
         }
 
         [TestMethod]
+        public void UpdateAllLeavesWhatThePersonHasToChoose()
+        {
+            var choices = new Choices();
+            Assert.IsTrue(choices.IsInUpdateAll(Update("1.1")));
+            var major = Update("2.0"); major.IsMajorUpgrade = true;
+            Assert.IsFalse(choices.IsInUpdateAll(major), "it may cost money");
+            var tool = Update("1.1"); tool.IsTool = true;
+            Assert.IsFalse(choices.IsInUpdateAll(tool), "the app doesn't list it either");
+            var itself = Update("1.1"); itself.UsesOffer = true; itself.Offer = new Offer { Kind = OfferKind.UpdatesItself };
+            Assert.IsFalse(choices.IsInUpdateAll(itself), "Burnish can't install it");
+            choices.Skip(Update("1.1"));
+            Assert.IsFalse(choices.IsInUpdateAll(Update("1.1")), "it was skipped");
+            choices.SetPolicy(Update("1.1"), Policy.Never);
+            Assert.IsFalse(choices.IsInUpdateAll(Update("1.2")), "never tell me");
+        }
+
+        [TestMethod]
         public void SkippingOneAppLeavesTheOthersAlone()
         {
             var choices = new Choices();

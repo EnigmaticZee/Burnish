@@ -1,13 +1,14 @@
-# Uses the app and the check command on a clean Windows machine the way a person would. A screenshot of
+# Uses the app and the burnish command on a clean Windows machine the way a person would. A screenshot of
 # each step goes to hands-on/. Meant for a throwaway machine: it adds and removes its own test entries
 # in this user's list of installed apps, replaces Burnish's saved choices, and changes the light or dark setting.
-# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back, sources, unasked, command or self.
-# The last six really update apps on this machine.
-param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish-cli.exe', [string]$Part = 'all')
+# -Part runs one part of it, so they can go side by side: window, tray, pages, check, rough, install, install-app, back, sources, unasked, all-apps, command or self.
+# The last seven really update apps on this machine.
+param([string]$App = 'out\app\Burnish.exe', [string]$Cli = 'out\cli\burnish.exe', [string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 New-Item -ItemType Directory -Force hands-on | Out-Null
 $script:n = 0; $script:failures = @()
+$nobody = "$PWD\hands-on\nobody.txt"; Set-Content $nobody '' # the command asks when somebody can type an answer
 
 function Check($what, $ok) {
   if ($ok) { Write-Host "PASS  $what" } else { Write-Host "FAIL  $what"; $script:failures += $what }
@@ -251,7 +252,12 @@ Choose (Find $p 'Updates'); Shot 'maximised-updates'; Choose (Find $p 'Settings'
 $r = (Window-Of $p).Current.BoundingRectangle; $b = [Windows.Forms.SystemInformation]::WorkingArea
 Check "pages: maximised is $($r.Width) x $($r.Height), the free part of the screen" ($r.Width -eq $b.Width -and $r.Height -eq $b.Height)
 $size.SetWindowVisualState('Normal'); Start-Sleep 1
-Choose (Find $p 'Installing'); Choose (Find $p 'Show me each installer'); Start-Sleep 1; Shot 'settings-installing'
+Choose (Find $p 'Installing'); function Silent { (Find $p 'Silent updates').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
+function Saved { Get-Content -Raw "$env:LOCALAPPDATA\Burnish\choices.json" }
+Check 'pages: silent updates are off until somebody switches them on' ((Silent).Current.ToggleState -eq 'Off')
+(Silent).Toggle(); Start-Sleep 1; Shot 'settings-installing'
+Check 'pages: switched on, it is saved' ((Silent).Current.ToggleState -eq 'On' -and (Saved) -match '"RunInstallers":true')
+(Silent).Toggle(); Start-Sleep 1
 Stop-Process -Id $p.Id -Force; $p.WaitForExit()
 Set-ItemProperty $themes AppsUseLightTheme 0 -Type DWord
 $p = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 2; Shot 'updates-dark'
@@ -496,7 +502,7 @@ $ErrorActionPreference = 'Continue'
 # ---- Going back: update real apps, put the earlier version back, and ask the apps themselves ----
 function Cli-Says($what, $id, $answer) {
   $script:turn++; $file = "hands-on\back-$script:turn-$what-$id.txt"
-  $u = Start-Process $Cli -ArgumentList (@($what, $id) + $answer) -PassThru -NoNewWindow -RedirectStandardOutput $file
+  $u = Start-Process $Cli -ArgumentList (@($what, $id) + $answer) -PassThru -NoNewWindow -RedirectStandardInput $nobody -RedirectStandardOutput $file
   [void]$u.Handle
   if (-not $u.WaitForExit(300000)) { Shot "back-stuck-$id"; & taskkill /pid $u.Id /t /f | Out-Null }
   $script:code = $u.ExitCode; $script:said = Get-Content -Raw $file; Write-Host "---- $what $id, code $script:code`n$script:said"
@@ -578,7 +584,7 @@ foreach ($a in $apps | Where-Object { $_.Kind -ne 'None' }) {
   if (-not $row) { continue }
   function Try-Update($answer) {
     $file = "hands-on\sources-$($a.Name)-$(if ($answer) { 'yes' } else { 'no' }).txt"
-    $u = Start-Process $Cli -ArgumentList (@('update', "`"$($row.name)`"", '--without-catalogue') + $answer) -PassThru -NoNewWindow -RedirectStandardOutput $file
+    $u = Start-Process $Cli -ArgumentList (@('update', "`"$($row.name)`"", '--without-catalogue') + $answer) -PassThru -NoNewWindow -RedirectStandardInput $nobody -RedirectStandardOutput $file
     [void]$u.Handle
     if (-not $u.WaitForExit(240000)) { Shot "sources-stuck-$($a.Name)"; & taskkill /pid $u.Id /t /f | Out-Null }
     $script:code = $u.ExitCode; $script:said = Get-Content -Raw $file; Write-Host "---- $($a.Name), code $script:code`n$script:said"
@@ -619,7 +625,7 @@ Stop-Process -Id $p.Id -Force
 # ---- Really installing what GitHub has. Where the catalogue has it too, it is treated as one version behind ----
 function From-GitHub($id, $name, $answer) {
   $file = "hands-on\github-$name-$(if ($answer) { 'yes' } else { 'no' }).txt"
-  $u = Start-Process $Cli -ArgumentList (@('update', $id, '--from-github') + $answer) -PassThru -NoNewWindow -RedirectStandardOutput $file
+  $u = Start-Process $Cli -ArgumentList (@('update', $id, '--from-github') + $answer) -PassThru -NoNewWindow -RedirectStandardInput $nobody -RedirectStandardOutput $file
   [void]$u.Handle
   if (-not $u.WaitForExit(240000)) { Shot "github-stuck-$name"; & taskkill /pid $u.Id /t /f | Out-Null }
   $script:code = $u.ExitCode; $script:said = Get-Content -Raw $file; Write-Host "---- $id, code $script:code`n$script:said"
@@ -662,6 +668,35 @@ Check 'unasked: a major upgrade stays with the person' ($before['LLVM.LLVM'] -eq
 Check 'unasked: no window came up' (-not (Window-Of $p))
 $again = Start-Process $App -PassThru; [void](Checked $p); Start-Sleep 3; Shot 'unasked-afterwards'
 Stop-Process -Id $p.Id -Force
+}
+
+if ($Part -in 'all', 'all-apps') {
+$ErrorActionPreference = 'Continue'
+# ---- burnish update --all: what the app's button would take, and nothing else ----
+function Listed { $v = @{}; & $Cli check --all --csv 2>$null | ConvertFrom-Csv | Where-Object package | ForEach-Object { $v[$_.package] = $_ }; $v }
+$before = Listed; $file = "$env:LOCALAPPDATA\Burnish\choices.json"
+$rest = @{}; $before.Values | Where-Object { $_.status -eq 'UpdateAvailable' -and $_.package -notin 'Kitware.CMake', 'JRSoftware.InnoSetup', 'LLVM.LLVM' } | ForEach-Object { $rest[$_.package] = $_.new }
+[IO.File]::WriteAllText($file, (@{ Skipped = $rest } | ConvertTo-Json -Compress))
+function Update-All {
+  $u = Start-Process $Cli -ArgumentList 'update', '--all' -PassThru -NoNewWindow -RedirectStandardInput $nobody -RedirectStandardOutput hands-on\all-apps.txt
+  [void]$u.Handle
+  if (-not $u.WaitForExit(480000)) { Shot 'all-apps-stuck'; & taskkill /pid $u.Id /t /f | Out-Null }
+  $script:code = $u.ExitCode; $script:said = Get-Content -Raw hands-on\all-apps.txt; Write-Host "code $script:code`n$script:said"
+}
+& $Cli update --all --yes | Out-Null; Check 'all-apps: it takes no yes for everything at once' ($LASTEXITCODE -eq 2)
+$lock = [IO.File]::Open("$env:LOCALAPPDATA\Burnish\updating.lock", 'OpenOrCreate', 'ReadWrite', 'None')
+Update-All; Check 'all-apps: it waits its turn while the app is updating' ($code -eq 5); $lock.Dispose()
+Check 'all-apps: and nothing went in' ((Listed)['Kitware.CMake'].listed -eq $before['Kitware.CMake'].listed)
+Update-All; $now = Listed
+$changed = @($before.Keys | Where-Object { $now[$_] -and $before[$_].listed -ne $now[$_].listed })
+foreach ($id in $changed) { Write-Host "$id went from $($before[$id].listed) to $($now[$id].listed)" }
+Check 'all-apps: CMake is updated' ('Kitware.CMake' -in $changed)
+# Inno Setup may have a question, and with nobody there the answer is no.
+Check 'all-apps: Inno Setup is too, or it says that it is not' (('JRSoftware.InnoSetup' -in $changed -and $code -eq 0) -or ($code -eq 4 -and $said -match 'Not updated: .*Inno Setup'))
+Check 'all-apps: and no others' (-not ($changed | Where-Object { $_ -notin 'Kitware.CMake', 'JRSoftware.InnoSetup' }))
+if ($before['LLVM.LLVM'].major) { Check 'all-apps: a major upgrade is named, not installed' ($said -match 'LLVM.*Major upgrade') } else { Write-Host 'NOT TESTED  a major upgrade: LLVM has none today' }
+Update-All; Check 'all-apps: a second time CMake is left as it is' ($said -notmatch 'CMake')
+$said = & $Cli update CMake 2>&1 | Out-String; Check 'all-apps: one word of a name is enough' ($LASTEXITCODE -eq 3 -and $said -match 'No update for CMake')
 }
 
 if ($Part -in 'all', 'command') {
@@ -721,7 +756,8 @@ Import-Certificate out\web.crt -CertStoreLocation Cert:\LocalMachine\Root | Out-
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 foreach ($v in '1.0.0', '1.1.0') {
   dotnet publish src/Burnish.App -c Release -o "out/self-$v" "/p:Version=$v" "/p:UpdateKey=$key" '/p:ReleaseList=https://localhost:8443/releases.json' '/p:ReleaseFiles=https://localhost:8443/' | Select-Object -Last 1 | Write-Host
-  & $iscc /Q "/DVersion=$v" "/DApp=$PWD\out\self-$v" "/DOut=$PWD\out\setup-$v" installer\Burnish.iss
+  dotnet publish src/Burnish.Cli -c Release -o "out/self-cli-$v" "/p:Version=$v" | Select-Object -Last 1 | Write-Host
+  & $iscc /Q "/DVersion=$v" "/DApp=$PWD\out\self-$v" "/DCli=$PWD\out\self-cli-$v" "/DOut=$PWD\out\setup-$v" installer\Burnish.iss
   Check "self: the installer of $v is made" (Test-Path "out\setup-$v\Burnish-Setup.exe")
 }
 Write-Host "The installer is $([math]::Round((Get-Item 'out\setup-1.1.0\Burnish-Setup.exe').Length / 1MB, 1)) MB"
@@ -751,12 +787,18 @@ $home1 = "$env:LOCALAPPDATA\Programs\Burnish"; $exe = "$home1\Burnish.exe"
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 function Starts { (Get-ItemProperty $run -ErrorAction SilentlyContinue).Burnish }
 function Mine { Get-Process Burnish -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Select-Object -First 1 }
+function Raw-Path { (Get-Item HKCU:\Environment).GetValue('Path', $null, 'DoNotExpandEnvironmentNames') }
+$pathWas = Raw-Path
+Set-ItemProperty HKCU:\Environment Path '%USERPROFILE%\my tools;C:\Other' -Type ExpandString; $pathBefore = Raw-Path
 $setup = Start-Process 'out\setup-1.0.0\Burnish-Setup.exe' -PassThru
 Check 'self: the installer opens its own window, without asking for admin rights' (Wait-Until { $setup.Refresh(); -not $setup.HasExited -and (Get-Process | Where-Object { $_.MainWindowTitle -match 'Setup - Burnish' }) } 80)
 Start-Sleep 1; Shot 'installer'
 Get-Process | Where-Object { $_.MainWindowTitle -match 'Setup - Burnish' } | Stop-Process -Force; Start-Sleep 1
 $setup = Start-Process 'out\setup-1.0.0\Burnish-Setup.exe' -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru
 Check 'self: it installs' ($setup.WaitForExit(60000) -and $setup.ExitCode -eq 0 -and (Test-Path $exe))
+Check 'self: the burnish command is on the Path, and the rest of it is untouched' ((Raw-Path) -eq "$pathBefore;$home1\bin")
+$asked = & cmd /c "set PATH=$home1\bin;%PATH%&& burnish check" 2>&1 | Out-String
+Check 'self: and typing burnish check works' ($asked -match 'Up to date \(\d+\)')
 Check 'self: Burnish starts by the clock' (Wait-Until { Mine })
 Check 'self: and with Windows' ((Starts) -eq "`"$exe`" --minimized")
 $listed = Get-ItemProperty "$list\*" | Where-Object DisplayName -eq 'Burnish'
@@ -789,6 +831,7 @@ Check 'self: Burnish quits for its installer' ($p.WaitForExit(60000))
 Check 'self: the new version is in' (Wait-Until { (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -match '^1\.1\.0' } 240)
 Check 'self: and running again' (Wait-Until { Mine } 240)
 Start-Sleep 3
+Check 'self: the command is the new one too, and still once on the Path' ((Get-Item "$home1\bin\burnish.exe").VersionInfo.ProductVersion -match '^1\.1\.0' -and (Raw-Path) -eq "$pathBefore;$home1\bin")
 Check 'self: it still does not start with Windows' (-not (Starts))
 Check 'self: the choices are still there' (Test-Path "$env:LOCALAPPDATA\Burnish\choices.json")
 $p = Mine; Start-Process $exe; [void](Wait-Until { Window-Of $p })
@@ -803,6 +846,8 @@ $listed = Get-ItemProperty "$list\*" | Where-Object DisplayName -eq 'Burnish'
 $remove = Start-Process ($listed.UninstallString -replace '"', '') -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES' -PassThru
 [void]$remove.WaitForExit(60000)
 Check 'self: removing it takes everything away' (Wait-Until { -not (Test-Path $home1) -and -not (Test-Path "$env:LOCALAPPDATA\Burnish") -and -not (Starts) -and -not (Mine) } 120)
+Check 'self: and the Path is what it was' ((Raw-Path) -eq $pathBefore)
+if ($pathWas) { Set-ItemProperty HKCU:\Environment Path $pathWas -Type ExpandString } else { Remove-ItemProperty HKCU:\Environment Path }
 Stop-Process -Id $server.Id -Force
 }
 

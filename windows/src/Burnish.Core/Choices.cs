@@ -210,6 +210,9 @@ namespace Burnish.Core
             return changed;
         }
 
+        /// <summary>What "update --all" takes: nothing that was skipped, that Burnish can't install, or that is a major upgrade, which may cost money.</summary>
+        public bool IsInUpdateAll(CheckResult result) => PlaceOf(result) == Place.Update && !result.IsTool && !result.IsMajorUpgrade && !(result.UsesOffer && !result.Offer.CanInstall);
+
         /// <summary>Whether Burnish will install this by itself, now or once it has been out long enough. Never a major upgrade, which may cost money.</summary>
         public bool WillInstall(CheckResult result) => PlaceOf(result) == Place.Update && !result.IsMajorUpgrade && !(result.UsesOffer && !result.Offer.CanInstall)
             && (PolicyOf(result) == Policy.Install || (UpdateWithoutAsking && RunInstallers == true))

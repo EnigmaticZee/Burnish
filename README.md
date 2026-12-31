@@ -62,9 +62,26 @@ Apps from the Microsoft Store are left to the Store.
 
 If a check fails, the file is thrown away and Burnish tells you why. When it updates without asking, it only says which app needs you; update that one yourself to see the reason. Major upgrades may cost money, so they're left out until you choose them.
 
+## Silent updates
+
+Switch on **Settings → Installing → Silent updates** and one click on Update does the rest: Burnish downloads, checks and installs, without an installer to click through. Windows may still ask for admin rights, and Burnish still asks when it isn't sure. The few installers without a silent way open as usual.
+
 ## Updates without asking
 
 Off until you turn it on, for every app or just one. Burnish then waits until an update has been out for three days, or as long as you choose. Open apps, major upgrades and anything that needs an answer wait for you. Windows may still ask for admin rights.
+
+## From a terminal
+
+The installer adds a `burnish` command. Open a new terminal window afterwards.
+
+```powershell
+burnish check              # what's out of date
+burnish update Firefox     # one app, by its name or package
+burnish update --all       # everything except major upgrades and what you skipped
+burnish back Firefox       # the version before
+```
+
+It runs the same checks as the window, and asks before anything the window would ask about.
 
 ## Where your data goes
 

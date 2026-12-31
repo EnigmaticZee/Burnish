@@ -32,7 +32,7 @@ windows/
     Burnish.Core/         rules, matching, sources, decisions; no Windows calls
     Burnish.Windows/      registry, signatures, installing, notifications
     Burnish.App/          tray, window, settings
-    Burnish.Cli/          burnish check, for testing and IT admins
+    Burnish.Cli/          the burnish command, installed beside the app
   tests/
   overrides/              community match fixes for Windows apps
 ```
@@ -138,8 +138,8 @@ change the system. Three promises have to be reworded for that.
 | 7 | Old version goes to the Trash | **Changed:** Burnish keeps each installer it used, and notes the catalogue's own installer of the version it replaces, so that one can be put back |
 | 8 | Password only through macOS | Admin rights only through Windows' own prompt, one per app that needs it; no background service with admin rights |
 
-- **The installer setting** is asked once, before the first update, and can be changed in Settings:
-  "Install verified updates for me" or "Show me each installer".
+- **The installer setting** is asked once, before the first update: "Update silently" or "Show me each installer".
+  In Settings it is one switch, Silent updates. An installer without known silent options opens either way.
 - **Going back** reinstalls the earlier version, from the installer Burnish kept (30 days, 3 GB at most) or
   from the catalogue's own entry for that version. The same checks as for an update come first. It can't
   promise to keep an app's settings, and says so before anything starts.

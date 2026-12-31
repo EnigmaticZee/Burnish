@@ -37,8 +37,7 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="Installing" Style="{StaticResource Title}" Margin="0,0,0,14" />
-                        <RadioButton GroupName="Installers" Content="Install verified updates for me" Tag="Burnish runs each installer quietly. Windows may still ask for permission." IsChecked="{Binding RunThem, Mode=OneWay}" Checked="ChooseRun" Style="{StaticResource Answer}" />
-                        <RadioButton GroupName="Installers" Content="Show me each installer" Tag="Burnish opens it and you click through it yourself." IsChecked="{Binding ShowThem, Mode=OneWay}" Checked="ChooseShow" Style="{StaticResource Answer}" Margin="0,0,0,16" />
+                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Silent updates" Tag="One click on Update does it all. A few installers still open, and Windows may ask for permission." IsChecked="{Binding Silent}" Style="{StaticResource Switch}" /></Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"><CheckBox Content="Update apps without asking" Tag="On the regular checks, when an app is closed. Never major upgrades, which may cost money." IsChecked="{Binding WithoutAsking}" Style="{StaticResource Switch}" /></Border>
                         <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" MinHeight="58">
                             <DockPanel>

@@ -965,16 +965,14 @@ namespace Burnish.App
         public bool Glass { get => Choices.Glass && CanGlass; set => Keep(() => { Choices.Glass = value; Theme.UseGlass(value); }); }
         public bool CanGlass => Theme.CanGlass;
         public bool KeepBurnishUpdated { get => Choices.KeepBurnishUpdated; set => Keep(() => Choices.KeepBurnishUpdated = value); }
-        // Two answers to one question, neither chosen until the person has been asked.
-        public bool RunThem => Choices.RunInstallers == true;
-        public bool ShowThem => Choices.RunInstallers == false;
-        public void ChooseInstaller(bool run)
+        /// <summary>Off until the person switches it on here, or says so before the first update.</summary>
+        public bool Silent
         {
-            if (Choices.RunInstallers == run) return;
-            Keep(() =>
+            get => Choices.RunInstallers == true;
+            set => Keep(() =>
             {
-                Choices.RunInstallers = run;
-                if (!run) Choices.UpdateWithoutAsking = false; // the two can't both be so
+                Choices.RunInstallers = value;
+                if (!value) Choices.UpdateWithoutAsking = false; // that needs silent installers
             });
         }
         public bool WithoutAsking
